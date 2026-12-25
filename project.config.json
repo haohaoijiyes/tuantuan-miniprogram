@@ -1,0 +1,8 @@
+{
+  "appid": "touristappid",
+  "projectname": "tuantuan-miniprogram",
+  "description": "不做米糊糊 · 给团团的小程序",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": { "es6": true }
+}

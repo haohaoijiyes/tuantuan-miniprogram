@@ -1,0 +1,41 @@
+<view class="screen">
+  <view class="hero">
+    <view class="illustration {{hugging ? 'illustration--hug' : ''}}" aria-hidden="true">
+      <view class="halo"></view>
+      <view class="sparkle sparkle--left">✦</view>
+      <view class="sparkle sparkle--right">✧</view>
+      <view class="heart">{{hugging ? '♥' : '♡'}}</view>
+      <view class="shadow"></view>
+      <view class="rice">
+        <view class="eye eye--left"></view>
+        <view class="eye eye--right"></view>
+        <view class="cheek cheek--left"></view>
+        <view class="cheek cheek--right"></view>
+        <view class="smile"></view>
+      </view>
+      <view class="arm arm--left"></view>
+      <view class="arm arm--right"></view>
+    </view>
+    <view class="greeting">团团，来这儿坐坐。</view>
+  </view>
+
+  <view class="moods" aria-label="选一个现在的心情">
+    <button
+      wx:for="{{choices}}" wx:key="id"
+      class="mood {{moodId === item.id ? 'mood--active' : ''}}"
+      aria-label="{{item.label}}{{moodId === item.id ? '，已选' : ''}}"
+      data-id="{{item.id}}" bindtap="selectMood" hover-class="press"
+    >{{item.label}}</button>
+  </view>
+
+  <view class="note" aria-role="status" aria-live="polite">
+    <view class="note-icon" aria-hidden="true">{{hugging ? '♥' : '✦'}}</view>
+    <view class="note-title">{{note.title}}</view>
+    <view class="note-body">{{note.body}}</view>
+  </view>
+
+  <view class="actions">
+    <button class="hug-button" bindtap="giveHug" hover-class="press">给团团一个抱抱</button>
+    <button class="next-button" bindtap="showNextNote" hover-class="press">换一句</button>
+  </view>
+</view>
