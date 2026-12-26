@@ -422,12 +422,17 @@ test('hunger changes after 4 and 8 hours, snacks affect mood only, mood fades af
 
 test('one bond per local day unlocks kneading and rubbing, without streaks or idle writes', t => {
   const { room, storage } = setup(t)
-  let writes = 0
-  wx.setStorageSync = (key, data) => { writes++; storage.set(key, data) }
+  let writes = 0, rewards = 0
+  wx.setStorageSync = (key, data) => {
+    if (key === 'tuantuan.market') rewards++
+    else writes++
+    storage.set(key, data)
+  }
   room.openCat()
   room.adopt()
   for (let i = 0; i < 15; i++) care(room, 'stroke')
   assert.equal(writes, 2)
+  assert.equal(rewards, 1)
   assert.equal(room.data.cat.bond, 1)
   for (const bond of [2, 3, 4]) {
     room.closeCat()
@@ -448,6 +453,7 @@ test('one bond per local day unlocks kneading and rubbing, without streaks or id
   t.mock.timers.tick(18000)
   assert.equal(room.data.catAction, '')
   assert.equal(writes, 5)
+  assert.equal(rewards, 4)
 })
 
 test('an interrupted food drag cannot award a meal or play an idle scene in the background', t => {
@@ -636,4 +642,137 @@ test('diary protects corrupt and newer local data and preserves drafts on failed
   assert.equal(page.data.form.value, '汤圆')
   assert.match(page.data.lifeError, /未保存/)
   assert.equal(page.data.timeline.length, 0)
+})
+
+const marketKey = 'tuantuan.market'
+const spend = (room, product) => room.selectProduct(event({ product }))
+
+test('five play rewards, no diary rewards, no duplicate payouts and no missed-day penalty', t => {
+  const { page, room, storage } = setup(t)
+  page.switchTab('diary')
+  page.logWater(event({ ml: 200 }))
+  assert.equal(storage.has(marketKey), false)
+  page.switchTab('home')
+  room.hop()
+  assert.match(room.data.coinToast, /10 枚萝萝币/)
+  room.hug()
+  for (let i = 0; i < 20; i++) room.punch()
+  assert.equal(room.data.balance, 30)
+  assert.equal(room.data.earnedCount, 2)
+  room.edit(event({ mode: 'decor' }))
+  room.saveDesign()
+  room.openCat()
+  room.adopt()
+  care(room, 'collar')
+  assert.equal(room.data.balance, 40)
+  care(room, 'play')
+  assert.equal(room.data.todayEarned, 50)
+  room.closeCat()
+  component.lifetimes.attached.call(room)
+  room.hug()
+  assert.equal(room.data.balance, 50)
+  for (const gap of [1, 8]) {
+    t.mock.timers.tick(gap * 24 * hour)
+    room.hug()
+    room.openCat()
+    care(room, 'stroke')
+    room.closeCat()
+    assert.equal(room.data.todayEarned, 20)
+  }
+  assert.equal(room.data.balance, 90)
+  assert.equal(room.data.earnedCount, 4)
+  assert.equal(storage.get(marketKey).cares, 3)
+})
+
+test('shop blocks unowned items, duplicate confirmations, stale balances and failed purchases', t => {
+  const { room, storage } = setup(t)
+  room.edit(event({ mode: 'closet' }))
+  room.choose(event({ field: 'outfit', id: 'tea' }))
+  assert.equal(room.data.outfit, 'plain')
+  room.cancelDesign()
+  room.hug()
+  room.hop()
+  room.openShop()
+  let confirm
+  wx.showModal = ({ success }) => { confirm = () => success({ confirm: true }) }
+  spend(room, 'tea')
+  assert.equal(confirm, undefined)
+  assert.equal(room.data.section, 'tasks')
+  room.selectShelf(event({ section: 'goods' }))
+  spend(room, 'sprout')
+  const before = storage.get(marketKey)
+  storage.set(marketKey, { ...before, balance: 10 })
+  confirm()
+  assert.deepEqual(room.data.owned, [])
+  assert.equal(room.data.balance, 10)
+  storage.set(marketKey, before)
+  const write = wx.setStorageSync
+  wx.setStorageSync = () => { throw Error('full') }
+  spend(room, 'sprout')
+  confirm()
+  assert.match(room.data.walletError, /失败/)
+  assert.deepEqual(storage.get(marketKey).owned, [])
+  assert.equal(room.data.balance, 20)
+  wx.setStorageSync = write
+  spend(room, 'sprout')
+  confirm()
+  confirm()
+  assert.deepEqual(storage.get(marketKey).owned, ['sprout'])
+  assert.equal(storage.get(marketKey).balance, 0)
+  assert.ok(room.data.hats.some(i => i.id === 'sprout'))
+})
+
+test('all six purchases persist and can be equipped through studio and kitten controls', t => {
+  const { goods } = require('../components/room/market')
+  const { room, storage } = setup(t)
+  room.openCat()
+  room.adopt()
+  care(room, 'bath')
+  room.closeCat()
+  const price = goods.reduce((sum, g) => sum + g.price, 0)
+  storage.set(marketKey, { ...storage.get(marketKey), balance: price })
+  room.openShop()
+  for (const item of room.data.products) {
+    assert.ok(existsSync(join(root, 'assets/room', item.icon + '.png')))
+    spend(room, item.id)
+  }
+  assert.equal(room.data.balance, 0)
+  assert.deepEqual(room.data.awards.slice(-2).map(a => a.earned), [true, true])
+  room.setData({ mode: '' })
+  for (const g of goods) {
+    const cat = ['bed', 'collar'].includes(g.type)
+    const filename = (cat ? g.type + '-' : '') + g.id + '.png'
+    assert.ok(existsSync(join(root, 'assets/room', filename)), filename)
+    if (cat) room.openCat()
+    room.useProduct(g.id)
+    if (cat) room.closeCat()
+    else room.saveDesign()
+  }
+  component.lifetimes.attached.call(room)
+  assert.equal(room.data.cat.collar, 'sunset')
+  assert.equal(room.data.cat.bed, 'melon')
+  assert.equal(room.saved.accessory, 'sprout')
+  assert.equal(room.saved.outfit, 'tea')
+  assert.deepEqual(Object.keys(room.saved.layout).sort(), ['globe', 'tulip'])
+  room.openCat()
+  for (let i = 0; i < 4; i++) {
+    care(room, 'collar')
+    care(room, 'bed')
+  }
+  assert.equal(room.data.cat.collar, 'sunset')
+  assert.equal(room.data.cat.bed, 'melon')
+})
+
+test('broken wallets are never overwritten by playing or shopping', t => {
+  const broken = { balance: -10, owned: ['bad'] }
+  const { room, storage } = setup(t, new Map([[marketKey, broken]]))
+  room.hug()
+  room.openShop()
+  spend(room, 'sprout')
+  assert.match(room.data.walletError, /读写失败/)
+  assert.equal(storage.get(marketKey), broken)
+  storage.delete(marketKey)
+  room.retryWallet()
+  assert.equal(room.data.walletError, '')
+  assert.equal(room.data.balance, 0)
 })

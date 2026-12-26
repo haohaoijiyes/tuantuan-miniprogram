@@ -1,3 +1,4 @@
+const market = require('./market')
 const gestures = require('./gestures')
 const studio = require('./studio')
 const kitten = require('./kitten')
@@ -52,6 +53,7 @@ Component({
   data: {
     ...studio.design(),
     ...kitten.data,
+    ...market.data,
     mode: '',
     moving: '',
     notice: '',
@@ -84,10 +86,12 @@ Component({
         // Storage may be disabled. Keep the default look available for play.
       }
       this.setData(this.saved)
+      this.updateWallet()
       this.loadCat()
     },
     ready() { this.measure() },
     detached() {
+      clearTimeout(this.coinTimer)
       clearTimeout(this.catTimer)
       clearTimeout(this.visitTimer)
       this.foodDrag = null
@@ -98,7 +102,7 @@ Component({
   },
 
   pageLifetimes: {
-    show() { this.resumeCat() },
+    show() { this.resumeCat(); this.updateWallet() },
     resize() { this.cancelFood(); this.endMove(); this.rest(); this.measure() },
     hide() {
       if (this.data.mode === 'kitten') this.pauseCat()
@@ -110,6 +114,16 @@ Component({
 
   methods: {
     ...kitten.methods,
+    ...market.methods,
+
+    inventory(owned) {
+      const unlocked = type => market.goods.filter(g => g.type === type && owned.includes(g.id))
+      return {
+        outfits: studio.catalog.outfit.concat(unlocked('outfit')),
+        hats: studio.catalog.accessory.concat(unlocked('accessory')),
+        pieces: studio.pieces.concat(unlocked('piece')),
+      }
+    },
 
     stopMotion() {
       clearTimeout(this.timer)
@@ -146,6 +160,8 @@ Component({
       else if (isHit) eyes = 'squint'
       this.setData({ action, eyes, alternate: !this.data.alternate, line: message, hits,
         trick, effects, pose: '', squeeze: '' })
+      if (hits === 5) this.earn('combo')
+      if (hits === 20) this.earn('streak20')
       if (isHit || action === 'land') this.feedback()
       this.timer = setTimeout(() => this.rest(), isHit ? 1250 : 2200)
     },
@@ -255,7 +271,7 @@ Component({
       this.rest()
     },
 
-    hop() { this.react('hop') },
+    hop() { this.react('hop'); this.earn('hop') },
     pet() {
       if (!this.ignoreTap && this.data.action !== 'fly') this.react('pet')
       this.ignoreTap = false
@@ -265,10 +281,12 @@ Component({
     hug() {
       this.react('hug')
       this.triggerEvent('hug')
+      this.earn('hug')
     },
 
-    edit(event) {
-      const mode = event.currentTarget.dataset.mode
+    edit(event) { this.openEditor(event.currentTarget.dataset.mode) },
+
+    openEditor(mode) {
       if (this.data.mode || !['closet', 'decor'].includes(mode)) return
       this.rest()
       this.setData({ mode, notice: '' })
@@ -280,7 +298,8 @@ Component({
       const { field, id } = event.currentTarget.dataset
       const allowed = this.data.mode === 'closet' ? ['accessory', 'outfit'] : ['background']
       if (!this.data.mode || !allowed.includes(field)) return
-      if (studio.catalog[field].some(item => item.id === id)) {
+      const options = { outfit: this.data.outfits, accessory: this.data.hats, background: this.data.backgrounds }
+      if (options[field].some(item => item.id === id)) {
         this.setData({ [field]: id, notice: '' })
       }
     },
@@ -288,15 +307,17 @@ Component({
     shuffle() {
       if (this.data.mode !== 'closet') return
       this.setData({
-        outfit: studio.different(studio.catalog.outfit, this.data.outfit),
-        accessory: studio.different(studio.catalog.accessory, this.data.accessory),
+        outfit: studio.different(this.data.outfits, this.data.outfit),
+        accessory: studio.different(this.data.hats, this.data.accessory),
         notice: '',
       })
     },
 
-    togglePiece(event) {
+    togglePiece(event) { this.toggleFurniture(event.currentTarget.dataset.piece) },
+
+    toggleFurniture(id) {
       if (this.data.mode !== 'decor') return
-      const piece = studio.pieces.find(item => item.id === event.currentTarget.dataset.piece)
+      const piece = this.data.pieces.find(item => item.id === id)
       if (!piece) return
       this.endMove()
       const layout = { ...this.data.layout }
@@ -306,7 +327,7 @@ Component({
     },
 
     startMove(event) {
-      const piece = studio.pieces.find(item => item.id === event.currentTarget.dataset.piece)
+      const piece = this.data.pieces.find(item => item.id === event.currentTarget.dataset.piece)
       if (this.data.mode !== 'decor' || !piece || this.move || !event.touches.length) return
       const point = this.data.layout[piece.id]
       if (!point) return
@@ -342,7 +363,7 @@ Component({
     },
 
     saveDesign() {
-      if (!this.data.mode) return
+      if (!['closet', 'decor'].includes(this.data.mode)) return
       this.endMove()
       const next = studio.design(this.data)
       try {
@@ -354,6 +375,7 @@ Component({
       this.saved = next
       const closet = this.data.mode === 'closet'
       this.setData({ mode: '', notice: '' })
+      this.earn('design')
       this.react('hop', closet ? '新造型穿好啦！' : '小屋布置好啦！')
     },
 

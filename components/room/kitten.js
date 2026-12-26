@@ -1,4 +1,5 @@
 // Only the current kitten is persisted. Happiness and animations live in this session.
+const { goods } = require('./market')
 const key = 'tuantuan.kitten'
 const hour = 3600000
 const collars = ['mint', 'pink', 'sky']
@@ -40,8 +41,8 @@ function readCat(value) {
     mealAt: validTime(value.mealAt) ? value.mealAt : null,
     bond: Number.isSafeInteger(value.bond) && value.bond > 0 ? value.bond : 0,
     lastCareDay: Number.isInteger(value.lastCareDay) ? value.lastCareDay : 0,
-    collar: collars.includes(value.collar) ? value.collar : blank.collar,
-    bed: beds.includes(value.bed) ? value.bed : blank.bed,
+    collar: (collars.includes(value.collar) || goods.some(g => g.type === 'collar' && g.id === value.collar)) ? value.collar : blank.collar,
+    bed: (beds.includes(value.bed) || goods.some(g => g.type === 'bed' && g.id === value.bed)) ? value.bed : blank.bed,
   }
 }
 
@@ -151,8 +152,10 @@ const methods = {
     const cat = this.data.cat
     const now = Date.now()
     if (action === 'bed' || action === 'collar') {
-      const choices = action === 'bed' ? beds : collars
+      const extra = goods.filter(g => g.type === action && this.data.owned.includes(g.id))
+      const choices = (action === 'bed' ? beds : collars).concat(extra.map(g => g.id))
       const labels = action === 'bed' ? ['蜜桃猫垫', '奶黄猫垫', '香芋猫垫'] : ['薄荷铃铛', '爱心项圈', '星星项圈']
+      labels.push(...extra.map(g => g.label))
       const index = (choices.indexOf(cat[action]) + 1) % choices.length
       this.keepCat({ ...cat, [action]: choices[index] })
       this.catReact(action, '换上了' + labels[index] + '！')
@@ -181,6 +184,7 @@ const methods = {
       this.lastRub = reaction === 'rub'
     }
     this.catReact(reaction)
+    this.earn('care')
     this.feedback()
   },
 

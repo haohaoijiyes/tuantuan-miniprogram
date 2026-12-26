@@ -1,4 +1,4 @@
-<view class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
+<view wx:if="{{mode !== 'shop'}}" class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
   <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : background}}.png" mode="scaleToFill" aria-hidden="true" />
   <block wx:if="{{mode !== 'closet' && mode !== 'kitten'}}">
     <block wx:for="{{pieces}}" wx:key="id">
@@ -148,13 +148,13 @@
 </view>
 <view wx:if="{{mode === 'closet' || mode === 'decor'}}" class="editor">
   <view wx:if="{{mode === 'closet'}}">
-    <view class="choices">
+    <view class="choices {{outfits.length > 5 ? 'extra-options' : ''}}">
       <button wx:for="{{outfits}}" wx:key="id" class="choice {{item.id === outfit ? 'chosen' : ''}}"
         aria-pressed="{{item.id === outfit}}" data-field="outfit" data-id="{{item.id}}" bindtap="choose" hover-class="press">
         <image class="sample" src="/assets/room/mini-{{item.id}}.png" aria-hidden="true" />{{item.label}}
       </button>
     </view>
-    <view class="choices">
+    <view class="choices {{hats.length > 5 ? 'extra-options' : ''}}">
       <button wx:for="{{hats}}" wx:key="id" class="choice {{item.id === accessory ? 'chosen' : ''}}"
         aria-pressed="{{item.id === accessory}}" data-field="accessory" data-id="{{item.id}}" bindtap="choose" hover-class="press">
         <image class="sample" src="/assets/room/mini-{{item.id}}.png" aria-hidden="true" />{{item.label}}
@@ -168,7 +168,7 @@
         <image class="swatch" src="/assets/room/{{item.id}}.png" mode="aspectFill" aria-hidden="true" />{{item.label}}
       </button>
     </view>
-    <view class="choices">
+    <view class="choices {{pieces.length > 5 ? 'extra-options' : ''}}">
       <button wx:for="{{pieces}}" wx:key="id" class="choice {{layout[item.id] ? 'chosen' : ''}}"
         aria-pressed="{{layout[item.id] ? true : false}}" data-piece="{{item.id}}" bindtap="togglePiece" hover-class="press">
         <image class="sample" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
@@ -179,5 +179,56 @@
   <view class="choices">
     <button class="cancel-design" bindtap="cancelDesign" hover-class="press">取消</button>
     <button class="save-design" bindtap="saveDesign" hover-class="press">{{mode === 'closet' ? '保存造型' : '保存布置'}}</button>
+  </view>
+</view>
+<view wx:if="{{coinToast && (!mode || mode === 'kitten')}}" class="coin-toast" aria-live="polite">
+  <image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />{{coinToast}}
+</view>
+<view wx:if="{{mode === 'shop'}}" class="market">
+  <view class="stall">
+    <image class="awning" src="/assets/room/awning.png" aria-hidden="true" />
+    <view class="shop-title">萝萝小铺</view>
+    <button class="wallet" data-section="tasks" bindtap="selectShelf" aria-label="余额 {{balance}} 枚萝萝币，查看赚币方式">
+      <image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />{{walletError ? '—' : balance}}<text class="wallet-add">＋</text>
+    </button>
+    <view class="shopkeeper" aria-hidden="true">
+      <image class="layer" src="/assets/room/bunny.png" />
+      <image class="layer" src="/assets/room/sprout.png" />
+      <image class="layer blink" src="/assets/room/smile.png" />
+    </view>
+    <image class="helper-cat" src="/assets/room/kitty-icon.png" wx:if="{{hasCat}}" aria-hidden="true" />
+    <view class="counter"></view>
+  </view>
+  <view class="shop-tabs">
+    <button wx:for="{{sections}}" wx:key="id" class="shelf {{item.id === section ? 'shelf-on' : ''}}" data-section="{{item.id}}" bindtap="selectShelf" hover-class="press">{{item.label}}</button>
+  </view>
+  <button wx:if="{{walletError}}" class="wallet-error" bindtap="retryWallet">{{walletError}} 点此重新读取</button>
+  <view wx:if="{{!walletError}}" class="shop-info" aria-live="polite">
+    {{marketNote || (section === 'tasks' ? '今天已赚 ' + todayEarned + ' / ' + dailyMax + ' 枚，每项每天一次。' : (section === 'badges' ? '已点亮 ' + earnedCount + ' / ' + awards.length + ' 枚勋章，不用连续打卡。' : '已收藏 ' + owned.length + ' / ' + products.length + ' 件，兑换后可一直用。'))}}
+  </view>
+  <view wx:if="{{section === 'goods'}}" class="merch">
+    <button wx:for="{{products}}" wx:key="id" class="product product-{{item.type}} {{item.bought ? 'collected' : ''}}" bindtap="selectProduct" data-product="{{item.id}}" hover-class="press"
+      aria-label="{{item.label}}，{{item.bought ? '已拥有' : item.price + '枚萝萝币'}}">
+      <view class="shelf-art"><image class="product-pic" src="/assets/room/{{item.icon}}.png" aria-hidden="true" /></view>
+      <view class="product-name">{{item.label}}</view>
+      <view wx:if="{{item.bought}}" class="price use">{{(item.type === 'bed' || item.type === 'collar') && !hasCat ? '去领养' : item.use}} ›</view>
+      <view wx:else class="price {{item.missing ? 'saving' : ''}}"><image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />{{item.price}}</view>
+    </button>
+  </view>
+  <view wx:if="{{section === 'tasks'}}" class="shop-list">
+    <button wx:for="{{daily}}" wx:key="id" class="goal" data-task="{{item.id}}" bindtap="visitTask" hover-class="press">
+      <image class="badge-art" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+      <view class="goal-text">{{item.label}}</view>
+      <view wx:if="{{item.complete}}" class="claimed">已到账 ✓</view>
+      <view wx:else class="price"><image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />+{{reward}} ›</view>
+    </button>
+    <view class="shop-foot">完成后自动到账。漏掉一天也不会扣币。</view>
+  </view>
+  <view wx:if="{{section === 'badges'}}" class="shop-list">
+    <view wx:for="{{awards}}" wx:key="label" class="goal {{item.earned ? 'lit' : 'unlit'}}">
+      <image class="badge-art" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+      <view class="goal-text">{{item.label}}<view class="goal-hint">{{item.hint}}</view></view>
+      <view class="badge-state">{{item.earned ? '已点亮' : item.progress}}</view>
+    </view>
   </view>
 </view>

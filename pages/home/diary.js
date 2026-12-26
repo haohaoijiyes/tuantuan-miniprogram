@@ -135,6 +135,7 @@ const data = {
   tabs: [
     { id: 'home', label: '小屋', icon: 'room/cottage' },
     { id: 'kitten', label: '小乖', icon: 'room/kitty-icon' },
+    { id: 'shop', label: '小铺', icon: 'room/luoluo' },
     { id: 'diary', label: '日记', icon: 'icons/book' },
     { id: 'review', label: '回顾', icon: 'room/calendar' },
   ],
@@ -172,6 +173,15 @@ const methods = {
   visitCat() { this.switchTab('kitten') },
   visitHome() { this.switchTab('home') },
 
+  shopTrip(event) {
+    if (this.data.tab !== 'shop') return
+    const { tab, design, product } = event.detail
+    this.switchTab(tab)
+    const room = this.selectComponent('#my-room')
+    if (product) room.useProduct(product)
+    if (design) room.openEditor('closet')
+  },
+
   switchTab(tab) {
     if (tab === this.data.tab || !this.data.tabs.some(item => item.id === tab)) return
     const room = this.selectComponent && this.selectComponent('#my-room')
@@ -179,9 +189,11 @@ const methods = {
     const proceed = () => {
       if (designing) room.cancelDesign()
       if (room && room.data.mode === 'kitten') room.closeCat()
+      if (room && room.data.mode === 'shop') room.setData({ mode: '' })
       if (room) room.rest()
       this.stopBreathing()
       this.setData({ tab, panel: '', form: emptyForm, hasKitten: !!(room && room.data.hasCat) })
+      if (tab === 'shop' && room) room.openShop()
       if (tab === 'kitten' && room) room.openCat()
       if (tab === 'diary' || tab === 'review') {
         const date = this.data.lifeReady && this.data.date !== this.data.today ? this.data.date : today()

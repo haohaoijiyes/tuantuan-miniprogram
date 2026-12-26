@@ -174,7 +174,7 @@ shadow.append(document.getElementById('room-style').content.cloneNode(true))
 const actor = {
   data: { ...room.data, mood: host.getAttribute('mood') },
   ...room.methods,
-  triggerEvent(name) { page[host.getAttribute('bind:' + name)]() },
+  triggerEvent(name, detail) { page[host.getAttribute('bind:' + name)]({ detail }) },
 }
 page.selectComponent = selector => selector === '#my-room' ? actor : null
 mount('room', shadow, actor, roomBindings)
@@ -212,9 +212,9 @@ function makeBackup() {
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
   return {
     format: 'tuantuan',
-    version: 4,
+    version: 5,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
+    data: { ...actor.saved, market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
   }
 }
 
@@ -245,7 +245,7 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    status.textContent = '已请求下载，包含造型、小屋' + (backup.data.kitten ? '、小乖' : '') +
+    status.textContent = '已请求下载，包含造型、小屋、萝萝币和收藏' + (backup.data.kitten ? '、小乖' : '') +
       '、' + backup.data.life.entries.length + ' 条生活记录和 ' + backup.data.moodRecords.length +
       ' 条心情记录。请在浏览器下载列表中查看。' +
       (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') +

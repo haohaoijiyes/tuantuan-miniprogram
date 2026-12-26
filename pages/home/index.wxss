@@ -163,7 +163,7 @@ button::after { border: 0; }
   box-sizing: border-box;
 }
 .destination {
-  width: 22%;
+  width: 19%;
   border-radius: 34rpx;
   color: #805644;
   font-weight: bold;

@@ -1,6 +1,6 @@
 <view class="screen">
-  <view class="{{tab === 'home' || tab === 'kitten' ? '' : 'room-away'}}">
-    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" />
+  <view class="{{tab === 'home' || tab === 'kitten' || tab === 'shop' ? '' : 'room-away'}}">
+    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" bind:trip="shopTrip" />
   </view>
   <view class="content" wx:if="{{tab === 'home'}}">
     <view class="greeting">团团，今天心情怎么样？</view>

@@ -1,3 +1,4 @@
+const { goods } = require('./market')
 // Positions are the centre of each item, in percentages of the 750 × 540 room.
 const outfits = [
   { id: 'plain', label: '原装' },
@@ -41,9 +42,9 @@ function position(piece, x, y) {
 function design(source = {}) {
   const result = { ...defaults, layout: {} }
   for (const key of Object.keys(catalog)) {
-    if (catalog[key].some(item => item.id === source[key])) result[key] = source[key]
+    if (catalog[key].some(item => item.id === source[key]) || goods.some(g => g.type === key && g.id === source[key])) result[key] = source[key]
   }
-  for (const piece of pieces) {
+  for (const piece of pieces.concat(goods.filter(g => g.type === 'piece'))) {
     const point = source.layout && source.layout[piece.id]
     if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
       result.layout[piece.id] = position(piece, point.x, point.y)
