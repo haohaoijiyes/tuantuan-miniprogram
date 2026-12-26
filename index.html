@@ -3,9 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffdebc">
-<link rel="icon" href="data:,">
-<title>团团和小狮子 V2.11 · 网页试玩</title>
+<meta name="theme-color" content="#fff1dc">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-title" content="团团小屋">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>#app-bar, .app-version, .platforms { display: flex; align-items: center; justify-content: space-between; }
+#app-bar {
+  padding: calc(.12rem + env(safe-area-inset-top)) .32rem .12rem;
+  gap: .18rem;
+  background: #fff1dc;
+  color: #613b2d;
+}
+body:has(.arcade:not([hidden])) #app-bar { display: none; }
+#app-bar img { border-radius: 12px; }
+.app-label { display: grid; gap: 2px; flex: 1; }
+.app-label strong { font-size: max(.29rem, 14px); }
+#offline-state { font-size: 12px; color: #875336; }
+#offline-state.ready { color: #376045; }
+#offline-state.ready::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px;
+  background: #69a05e; border-radius: 50%; vertical-align: 1px;
+}
+#install-menu, #go-saves, #install-now, #apply-release {
+  border-radius: 24px; background: #ffcf85; color: #61321e; font-size: 14px; font-weight: bold;
+  padding: 0 14px; min-height: 40px; border: 1px solid #b9693d; box-shadow: 0 2px #d09867;
+}
+#install-menu.update { background: #b8ebd4; border-color: #71aa8c; box-shadow: 0 2px #80b492; }
+#install-sheet {
+  width: min(90vw, 385px); max-height: 86vh; max-height: 86dvh; box-sizing: border-box; overflow-y: auto;
+  padding: 22px 20px 12px; color: #603625; background: #fffbf3; border: 2px solid #eab48f; border-radius: 26px;
+  text-align: center; font-size: 14px; line-height: 1.55; overscroll-behavior: contain;
+}
+#install-sheet::backdrop { background: #4a282287; }
+#install-sheet img { border-radius: 18px; }
+#install-sheet h2 { margin: 5px 0; font-size: 21px; }
+#install-sheet p { margin: 10px 0; }
+#install-sheet p:empty { display: none; }
+#close-install { position: absolute; top: 8px; right: 10px; width: 44px; height: 44px; font-size: 28px; }
+#offline-detail { color: #376045; font-size: 13px; }
+.platforms { border-radius: 18px; padding: 3px; background: #f8e9d8; margin: 13px 0; }
+.platforms button { width: 50%; min-height: 38px; border-radius: 15px; font-size: 14px; }
+.platforms button[aria-pressed=true] { background: white; font-weight: bold; box-shadow: 0 2px 4px #88503120; }
+#install-steps p, .save-tip { text-align: left; }
+.save-tip { border-radius: 16px; padding: 12px; background: #f5eadf; font-size: 13px; }
+#go-saves { background: #fff8e9; margin: 14px 0; min-width: 70%; }
+.app-version { font-size: 13px; border-top: 1px dashed #ebc8ad; }
+#check-release { color: #8b412b; font-size: 14px; min-height: 44px; font-weight: bold; }
+#apply-release { margin-bottom: 14px; }
+</style>
+<title>团团和小狮子 V2.12</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -50,7 +100,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   border-top: 1px dashed #e5c8b3;
   text-align: center;
 }
-#export-save {
+#export-save, #import-save {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,6 +114,8 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.28rem, 14px);
   font-weight: 600;
 }
+#import-save { background: #e3f5e7; border-color: #a3c9af; color: #385c46; }
+#previous-save button { color: #824731; font-size: 13px; min-height: 44px; padding: 0 .15rem; text-decoration: underline; }
 .backup p {
   margin: .15rem 0 0;
   color: #845942;
@@ -556,6 +608,40 @@ button::after { border: 0; }
 </style>
 </head>
 <body>
+<header id="app-bar">
+  <img src="icon-192.png" alt="" width="38" height="38">
+  <div class="app-label">
+    <strong>团团和小狮子</strong>
+    <span id="offline-state" role="status">正在准备离线资源…</span>
+  </div>
+  <button type="button" id="install-menu" aria-haspopup="dialog">添加到桌面</button>
+</header>
+<dialog id="install-sheet" aria-labelledby="install-title">
+  <form method="dialog">
+    <button id="close-install" aria-label="关闭" value="close">×</button>
+  </form>
+  <img src="icon-192.png" alt="" width="64" height="64">
+  <h2 id="install-title">把团团带到桌面</h2>
+  <p id="offline-detail" role="status"></p>
+  <section id="install-steps">
+    <button type="button" id="install-now" hidden>安装团团小屋</button>
+    <div class="platforms">
+      <button type="button" data-platform="ios">苹果手机</button>
+      <button type="button" data-platform="android">安卓手机</button>
+    </div>
+    <p id="ios-tip">用 Safari 打开，点「分享」→「添加到主屏幕」。若看到「作为网页 App 打开」，请保持开启，再点「添加」。</p>
+    <p id="android-tip" hidden>用 Edge 或 Chrome 打开，点浏览器菜单，选择「添加到手机」或「添加到主屏幕」，再选「安装」。若菜单里没有安装选项，试试 Chrome。</p>
+    <p>安装后先联网从桌面打开一次，等到「离线已就绪」。</p>
+  </section>
+  <div class="save-tip">存档只在本机。换入口前请先导出，桌面版进度为空时再导入。清理网站数据可能丢失进度。</div>
+  <button type="button" id="go-saves">去管理存档</button>
+  <div class="app-version">
+    <span>团团小屋 · V2.12</span>
+    <button type="button" id="check-release">检查更新</button>
+  </div>
+  <p id="release-info" role="status"></p>
+  <button type="button" id="apply-release" hidden>保存好进度后，更新并重新打开</button>
+</dialog>
 <main></main>
 <footer class="backup">
   <button id="export-save" type="button" aria-describedby="backup-info">
@@ -564,7 +650,18 @@ button::after { border: 0; }
     </svg>
     导出存档
   </button>
-  <p id="backup-info">含小屋、菜园、背包与日记等，明文存到本机</p>
+  <button id="import-save" type="button" aria-describedby="backup-info">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 15V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+    </svg>
+    导入存档
+  </button>
+  <input type="file" id="save-file" accept=".json,application/json" hidden>
+  <p id="backup-info">含小屋、菜园、背包与日记，明文保存在本机。<br>导入会替换当前存档，请先导出备份。</p>
+  <div id="previous-save" hidden>
+    <button id="undo-import" type="button">还原导入前存档</button>
+    <button id="clear-previous" type="button">删除旧备份</button>
+  </div>
   <p id="backup-status" role="status"></p>
 </footer>
 <p id="storage-warning" role="status" hidden>浏览器未开放本地存储，本次游戏进度与日记仅在这次打开时有效。</p>
@@ -1359,7 +1456,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   border-top: 1px dashed #e5c8b3;
   text-align: center;
 }
-#export-save {
+#export-save, #import-save {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1373,6 +1470,8 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.28rem, 14px);
   font-weight: 600;
 }
+#import-save { background: #e3f5e7; border-color: #a3c9af; color: #385c46; }
+#previous-save button { color: #824731; font-size: 13px; min-height: 44px; padding: 0 .15rem; text-decoration: underline; }
 .backup p {
   margin: .15rem 0 0;
   color: #845942;
@@ -2252,8 +2351,7 @@ const fish = [
   { icon: 'bluefin', label: '蓝莓鱼', points: 2 },
   { icon: 'sunfin', label: '小金鱼', points: 3 },
 ]
-function records() {
-  const stored = wx.getStorageSync(key)
+function records(stored = wx.getStorageSync(key)) {
   if (stored === '') return { stars: 0, fishing: 0 }
   if (!stored || ![stored.stars, stored.fishing].every(n => Number.isSafeInteger(n) && n >= 0)) {
     throw Error('Invalid game scores')
@@ -2884,7 +2982,7 @@ const methods = {
   },
 }
 
-module.exports = { data, methods, readLife, today, stamp }
+module.exports = { data, methods, readLife, today, stamp, valid }
  })(diaryModule)
     const noteModule = { exports: {} }
     ;(function(module) { const moods = [
@@ -3672,8 +3770,7 @@ function day() {
   const d = new Date()
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
 }
-function read() {
-  const value = wx.getStorageSync(key)
+function read(value = wx.getStorageSync(key)) {
   if (value === '') return fresh()
   const allowed = (list, catalog) => Array.isArray(list) && new Set(list).size === list.length &&
     list.every(id => catalog.some(item => item.id === id))
@@ -4087,7 +4184,7 @@ const methods = {
   },
 }
 
-module.exports = { data, methods }
+module.exports = { data, methods, readCat }
  })(kitten, marketRequire)
     const studio = { exports: {} }
     ;(function(module, require) { const { goods } = require('./market')
@@ -5219,18 +5316,28 @@ Component({
 ({deal}, item) => (deal.button)]
     // Browser equivalents of the WeChat APIs used by the home page.
 const memory = new Map()
-let storage
+const importKey = 'tuantuan.importTime'
+let storage, openedAt
 try {
   storage = window.localStorage
+  openedAt = storage.getItem(importKey)
 } catch {
+  storage = null
   document.querySelector('#storage-warning').hidden = false
 }
+function sessionChanged() {
+  return storage && storage.getItem(importKey) !== openedAt
+}
+window.addEventListener('storage', event => {
+  if (event.key === importKey && sessionChanged()) location.reload()
+})
 const wx = {
   getStorageSync(key) {
     const value = storage ? storage.getItem(key) : memory.get(key)
     return value ? JSON.parse(value) : ''
   },
   setStorageSync(key, data) {
+    if (sessionChanged()) throw Error('Stale save')
     if (storage) storage.setItem(key, JSON.stringify(data))
     else memory.set(key, JSON.stringify(data))
   },
@@ -5427,17 +5534,21 @@ window.addEventListener('pagehide', () => {
 // Read only this game's saved fields. Other sites on the same GitHub Pages
 // origin can share localStorage, and the records panel may never have opened.
 function makeBackup() {
-  if (!actor.data.hasCat && actor.data.catWarning) throw Error('Unreadable kitten save')
+  const look = wx.getStorageSync('tuantuan.studio')
+  const savedLook = look === '' ? studio.exports.design({ accessory: wx.getStorageSync('tuantuan.accessory') }) : look
+  const cat = wx.getStorageSync('tuantuan.kitten')
   const life = diaryModule.exports.readLife(wx.getStorageSync('tuantuan.life'))
   const saved = wx.getStorageSync('tuantuan.moodRecords')
   const moodRecords = saved === '' ? [] : saved
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
-  return {
+  const backup = {
     format: 'tuantuan',
     version: 7,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, games: gamesModule.exports.records(), market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
+    data: { ...savedLook, games: gamesModule.exports.records(), market: market.exports.read(), kitten: cat === '' ? null : cat, life, moodRecords },
   }
+  parseSave(backup)
+  return backup
 }
 
 document.querySelector('#export-save').addEventListener('click', () => {
@@ -5454,11 +5565,24 @@ document.querySelector('#export-save').addEventListener('click', () => {
 
   try {
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' })
+    const name = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    // Standalone iOS apps may have no download manager. Offer the system Files destination.
+    if (navigator.standalone && navigator.canShare && navigator.share && window.File) {
+      const files = [new File([file], name, { type: 'application/json' })]
+      if (navigator.canShare({ files })) {
+        navigator.share({ files }).then(() => {
+          status.textContent = '请确认文件已保存到安全位置。存档包含私人日记。'
+        }).catch(error => {
+          status.textContent = error.name === 'AbortError' ? '已取消导出。' : '无法分享文件，请检查系统设置后重试。'
+        })
+        return
+      }
+    }
     const link = document.createElement('a')
     if (!('download' in link)) throw Error('Download unavailable')
     const url = URL.createObjectURL(file)
     link.href = url
-    link.download = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    link.download = name
     document.body.append(link)
     try {
       link.click()
@@ -5478,6 +5602,294 @@ document.querySelector('#export-save').addEventListener('click', () => {
   }
 })
 
+    // Reuse the game's parsers. Reject files that would be silently repaired or lose fields.
+function sameData(a, b) {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(k =>
+    Object.prototype.hasOwnProperty.call(b, k) && sameData(a[k], b[k]))
+}
+
+function parseSave(backup) {
+  if (backup?.format !== 'tuantuan' || backup.version !== 7 ||
+      typeof backup.exportedAt !== 'string' || !Number.isFinite(Date.parse(backup.exportedAt))) throw Error('Unknown backup')
+  const d = backup.data
+  const life = diaryModule.exports.readLife(d.life)
+  const moodRecords = d.moodRecords.map(({ id, when, mood, text }) => {
+    if (typeof id !== 'string' || !id || !diaryModule.exports.valid(when) ||
+        typeof mood !== 'string' || typeof text !== 'string') throw Error('Invalid mood')
+    return { id, when, mood, text }
+  })
+  for (const list of [life.entries, moodRecords]) {
+    if (new Set(list.map(row => row.id)).size !== list.length) throw Error('Duplicate record')
+  }
+  const design = studio.exports.design(d)
+  const fields = {
+    kitten: d.kitten === null ? null : kitten.exports.readCat(d.kitten),
+    games: gamesModule.exports.records(d.games), market: market.exports.read(d.market), life, moodRecords,
+  }
+  if (!sameData(d, { ...design, ...fields })) throw Error('Incomplete data')
+  return { studio: design, ...fields }
+}
+
+const filePicker = document.querySelector('#save-file')
+const feedback = document.querySelector('#backup-status')
+const previousKey = 'tuantuan.beforeImport'
+const previous = document.querySelector('#previous-save')
+function reportImport(message, error = false) {
+  feedback.classList.toggle('error', error)
+  feedback.textContent = message
+  feedback.scrollIntoView({ block: 'nearest' })
+}
+
+function replaceSave(input) {
+  let next
+  try {
+    next = parseSave(input)
+  } catch {
+    reportImport('存档格式不支持或数据不完整。请选择团团导出的格式 7 文件。', true)
+    return
+  }
+  if (!storage || sessionChanged()) return reportImport('本机存储不可用或别处刚导入存档，请刷新后再试。', true)
+  const keys = Object.keys(next).map(key => 'tuantuan.' + key)
+  const original = new Map(keys.map(key => [key, storage.getItem(key)]))
+  const haveProgress = [...original.values(), storage.getItem('tuantuan.accessory')].some(value => value !== null)
+  const info = new Date(input.exportedAt).toLocaleString() + ' 的存档\n' +
+    next.market.balance + ' 枚萝萝币，' + next.life.entries.length + ' 条生活记录，' +
+    next.moodRecords.length + ' 条心情记录。\n\n'
+  if (!window.confirm('导入 ' + info + '将替换本机进度和日记，未保存的草稿会丢失。' +
+    (haveProgress ? '本机会保留一份替换前的备份，覆盖上一次备份。' : '') + '确认继续吗？')) return
+  if (sessionChanged() || keys.some(key => original.get(key) !== storage.getItem(key))) {
+    return reportImport('本机存档刚有变化，请重新选择文件。', true)
+  }
+  const written = []
+  const write = (key, raw) => raw === null ? storage.removeItem(key) : storage.setItem(key, raw)
+  try {
+    if (haveProgress) {
+      // Read from persistent storage, never export unsaved previews as an undo point.
+      const current = makeBackup()
+      original.set(previousKey, storage.getItem(previousKey))
+      write(previousKey, JSON.stringify(current))
+      written.push(previousKey)
+    }
+    for (const [name, value] of Object.entries(next)) {
+      const key = 'tuantuan.' + name
+      write(key, value === null ? null : JSON.stringify(value))
+      written.push(key)
+    }
+    storage.setItem(importKey, String(Date.now()))
+  } catch {
+    // Free the newly written space first, so rollback also works on quota errors.
+    try {
+      for (const key of written) storage.removeItem(key)
+      for (const key of written) write(key, original.get(key))
+      reportImport('未能导入，已保留原存档。请检查可用空间和本机数据。', true)
+    } catch {
+      reportImport('存储异常，请保留备份文件并检查本机存档。', true)
+    }
+    return
+  }
+  location.reload()
+}
+
+document.querySelector('#import-save').onclick = () => filePicker.click()
+filePicker.onchange = async () => {
+  const file = filePicker.files[0]
+  filePicker.value = ''
+  if (!file) return
+  if (file.size > 16 * 1024 * 1024) return reportImport('文件太大，请选择 16 MB 以内的团团存档。', true)
+  try {
+    replaceSave(JSON.parse(await file.text()))
+  } catch {
+    reportImport('无法读取文件，请选择导出的 JSON 存档。', true)
+  }
+}
+if (storage && storage.getItem(previousKey)) previous.hidden = false
+document.querySelector('#undo-import').onclick = () => {
+  try { replaceSave(JSON.parse(storage.getItem(previousKey))) }
+  catch { reportImport('无法读取本机备份。', true) }
+}
+document.querySelector('#clear-previous').onclick = () => {
+  if (!window.confirm('删除上一次导入前的本机备份？当前进度会保留。')) return
+  storage.removeItem(previousKey)
+  previous.hidden = true
+  reportImport('已删除旧备份。')
+}
+
   </script>
+<script type="module">
+// This runs only on the hosted page. The downloadable HTML remains self-contained.
+const byId = id => document.getElementById(id)
+const sheet = byId('install-sheet')
+const menu = byId('install-menu')
+const state = byId('offline-state')
+const release = byId('release-info')
+const apply = byId('apply-release')
+const check = byId('check-release')
+const installed = matchMedia('(display-mode: standalone)')
+let installPrompt, registration, updating = false
+
+function renderInstall() {
+  const standalone = installed.matches || navigator.standalone
+  menu.textContent = !apply.hidden ? '新版可用' : standalone ? '应用设置' : '添加到桌面'
+  menu.classList.toggle('update', !apply.hidden)
+  byId('install-title').textContent = standalone ? '团团小屋' : '把团团带到桌面'
+  byId('install-steps').hidden = !!standalone
+  byId('install-now').hidden = !installPrompt
+}
+
+function platform(id) {
+  for (const button of sheet.querySelectorAll('[data-platform]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.platform === id))
+    byId(button.dataset.platform + '-tip').hidden = button.dataset.platform !== id
+  }
+}
+for (const button of sheet.querySelectorAll('[data-platform]')) {
+  button.onclick = () => platform(button.dataset.platform)
+}
+platform(/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : 'android')
+menu.onclick = () => {
+  renderInstall()
+  sheet.showModal()
+  sheet.scrollTop = 0
+}
+byId('go-saves').onclick = () => {
+  sheet.close()
+  byId('export-save').focus()
+  document.querySelector('.backup').scrollIntoView({ block: 'center' })
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault()
+  installPrompt = event
+  renderInstall()
+})
+window.addEventListener('appinstalled', () => {
+  installPrompt = null
+  sheet.close()
+  renderInstall()
+})
+byId('install-now').onclick = async () => {
+  const promptEvent = installPrompt
+  installPrompt = null
+  renderInstall()
+  try {
+    if (promptEvent) await promptEvent.prompt()
+  } catch {
+    release.textContent = '请用浏览器菜单添加到桌面。'
+  }
+}
+renderInstall()
+
+function offlineStatus(label, detail, ready = false) {
+  state.textContent = label
+  state.classList.toggle('ready', ready)
+  byId('offline-detail').textContent = detail
+}
+function unready() {
+  offlineStatus('离线尚未就绪', '请联网后重试，或换用 Safari、Edge、Chrome 打开。')
+}
+async function verifyCache() {
+  const active = registration?.active
+  if (!active || active.state !== 'activated') return
+  const channel = new MessageChannel()
+  const timer = setTimeout(() => { channel.port1.close(); unready() }, 30000)
+  channel.port1.onmessage = ({ data }) => {
+    clearTimeout(timer)
+    channel.port1.close()
+    if (!data) return unready()
+    offlineStatus('离线已就绪', '游戏资源已保存在此浏览器，断网也能重新打开。', true)
+  }
+  active.postMessage('STATUS', [channel.port2])
+}
+function offerUpdate() {
+  apply.hidden = false
+  release.textContent = '新版已下载。更新会刷新当前页面，请先保存草稿。'
+  renderInstall()
+}
+function watch(worker) {
+  function changed() {
+    if (worker.state === 'installed' && registration.active) offerUpdate()
+    if (worker.state === 'activated') {
+      if (updating) return
+      release.textContent = ''
+      apply.hidden = true
+      renderInstall()
+      verifyCache()
+    }
+    if (worker.state === 'redundant') {
+      if (!registration.active) unready()
+      if (!registration.waiting) release.textContent = '下载未完成，请稍后联网重试。'
+    }
+  }
+  worker.addEventListener('statechange', changed)
+  changed()
+}
+async function connect() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+    check.hidden = true
+    return unready()
+  }
+  try {
+    registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+  } catch {
+    // A fully cached launch must still work when an update check is offline.
+    registration = await navigator.serviceWorker.getRegistration('./')
+    if (!registration || registration.scope !== new URL('./', location.href).href) return unready()
+  }
+  registration.onupdatefound = () => {
+    if (!registration.installing) return
+    release.textContent = '正在下载游戏资源…'
+    watch(registration.installing)
+  }
+  if (registration.installing) watch(registration.installing)
+  if (registration.waiting) offerUpdate()
+  if (registration.active?.state === 'activating') watch(registration.active)
+  if (registration.active) verifyCache()
+  else if (!registration.installing && !registration.waiting) unready()
+}
+check.onclick = async () => {
+  check.disabled = true
+  release.textContent = '正在检查更新…'
+  try {
+    if (!navigator.onLine) throw Error('Offline')
+    if (!registration) await connect()
+    if (!registration) throw Error('No service worker')
+    await registration.update()
+    if (registration.waiting) offerUpdate()
+    else if (!registration.installing) release.textContent = '已是最新版本。'
+    else release.textContent = '正在下载游戏资源…'
+    verifyCache()
+  } catch {
+    release.textContent = '检查失败，请联网后再试。'
+  } finally {
+    check.disabled = false
+  }
+}
+apply.onclick = () => {
+  if (!window.confirm('重新打开团团小屋？本机存档会保留，未保存的草稿将丢失。')) return
+  if (!registration.waiting) return location.reload()
+  updating = true
+  registration.waiting.postMessage('APPLY')
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (updating) location.reload()
+    else if (registration) verifyCache()
+  })
+}
+window.addEventListener('online', () => {
+  if (!registration) connect().catch(unready)
+  else verifyCache()
+})
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && registration && !registration.installing && !registration.waiting) {
+    verifyCache()
+    if (navigator.onLine) registration.update().catch(() => {})
+  }
+})
+connect().catch(unready)
+</script>
 </body>
 </html>
