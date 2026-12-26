@@ -55,7 +55,7 @@ body:has(.arcade:not([hidden])) #app-bar { display: none; }
 #check-release { color: #8b412b; font-size: 14px; min-height: 44px; font-weight: bold; }
 #apply-release { margin-bottom: 14px; }
 </style>
-<title>团团和小狮子 V2.12</title>
+<title>团团和小狮子 V2.12.1</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -68,6 +68,8 @@ body {
   font-size: .3rem;
 }
 tuantuan-room { display: block; }
+/* WXML block groups bindings without adding a box to the parent layout. */
+wx-block { display: contents; }
 [hidden] { display: none !important; }
 button, textarea {
   box-sizing: border-box;
@@ -636,7 +638,7 @@ button::after { border: 0; }
   <div class="save-tip">存档只在本机。换入口前请先导出，桌面版进度为空时再导入。清理网站数据可能丢失进度。</div>
   <button type="button" id="go-saves">去管理存档</button>
   <div class="app-version">
-    <span>团团小屋 · V2.12</span>
+    <span>团团小屋 · V2.12.1</span>
     <button type="button" id="check-release">检查更新</button>
   </div>
   <p id="release-info" role="status"></p>
@@ -728,7 +730,7 @@ button::after { border: 0; }
 
     <div wx:if="{{24}}" class="extra-panel">
       <div class="panel-copy">只存在这台设备上。可以只记下心情，也可以写一句。</div>
-      <div wx:if="{{25}}">
+      <wx-block wx:if="{{25}}">
         <div class="record-mood">现在的心情 · {{26}}</div>
         <textarea class="record-input" value="{{27}}" bindinput="editDraft" maxlength="120" auto-height placeholder="想给自己留句话吗？（选填）" aria-label="记录一句话，选填" ></textarea>
         <button class="small-button" bindtap="saveRecord" hover-class="press">保存这次心情</button>
@@ -744,7 +746,7 @@ button::after { border: 0; }
             <div class="record-text" wx:if="{{34}}">{{35}}</div>
           </div>
         </div>
-      </div>
+      </wx-block>
       <div wx:if="{{36}}" class="record-message" aria-live="polite">{{37}}</div>
     </div>
   </div>
@@ -770,7 +772,7 @@ button::after { border: 0; }
     <div class="life-error" wx:if="{{48}}">{{49}}
       <button class="life-save" bindtap="retryLife">重新读取</button>
     </div>
-    <div wx:if="{{50}}">
+    <wx-block wx:if="{{50}}">
       <div wx:if="{{51}}">
         <div class="date-row" wx:if="{{52}}">
           <button class="jump-day" aria-label="前一天" data-step="-1" bindtap="pickDay">‹</button>
@@ -890,7 +892,7 @@ button::after { border: 0; }
         </div>
       </div>
       <div wx:if="{{157}}" class="life-error" aria-live="polite">{{158}}</div>
-    </div>
+    </wx-block>
   </div>
   <div wx:if="{{159}}" class="arcade {{160}} {{161}}">
     <div class="game-toolbar">
@@ -906,7 +908,7 @@ button::after { border: 0; }
     </div>
     <div class="game-board" bindtouchstart="slideGame" catchtouchmove="slideGame">
       <img class="game-layer" data-asset="/assets/room/{{169}}.png" aria-hidden="true" />
-      <div wx:if="{{170}}">
+      <wx-block wx:if="{{170}}">
         <img wx:for="{{171}}" wx:key="*this" class="falling" data-asset="/assets/room/{{172}}.png"
           style="left:{{173}}%;top:{{174}}%" aria-hidden="true" />
         <div class="runner" style="left:{{175}}%">
@@ -918,8 +920,8 @@ button::after { border: 0; }
             <img class="game-layer" data-asset="/assets/room/{{181}}.png" aria-hidden="true" />
           </div>
         </div>
-      </div>
-      <div wx:if="{{182}}">
+      </wx-block>
+      <wx-block wx:if="{{182}}">
         <div class="fisher">
           <div class="game-shadow"></div>
           <div class="puppet {{183}}">
@@ -940,7 +942,7 @@ button::after { border: 0; }
           <img wx:if="{{188}}" class="landed" data-asset="/assets/room/{{189}}.png" aria-hidden="true" />
         </div>
         <img class="swimmer" data-asset="/assets/room/bluefin.png" aria-hidden="true" />
-      </div>
+      </wx-block>
       <div wx:if="{{190}}" class="game-card">
         <div class="game-heading">{{191}}</div>
         <div class="game-detail" wx:if="{{192}}">本局 {{193}} 分 · 本机最佳 {{194}} 分</div>
@@ -955,7 +957,7 @@ button::after { border: 0; }
       <button class="step" data-step="-16" bindtap="stepGame">‹ 向左</button>
       <button class="step" data-step="16" bindtap="stepGame">向右 ›</button>
     </div>
-    <div wx:if="{{203}}">
+    <wx-block wx:if="{{203}}">
       <button wx:if="{{204}}" class="game-primary reel {{205}}" bindtap="reel">{{206}}</button>
       <div class="catch-list">
         <div wx:for="{{207}}" wx:key="icon" class="catch-row">
@@ -963,7 +965,7 @@ button::after { border: 0; }
           {{209}} {{210}}
         </div>
       </div>
-    </div>
+    </wx-block>
     <button wx:if="{{211}}" class="exit-match" bindtap="leaveGame">{{212}}</button>
     <div wx:if="{{213}}" class="game-warning">{{214}}</div>
   </div>
@@ -977,15 +979,15 @@ button::after { border: 0; }
 </template>
 <template id="room"><div wx:if="{{0}}" class="scene {{1}} cat-{{2}} {{3}} {{4}} {{5}} trick-{{6}} {{7}}">
   <img class="layer backdrop" data-asset="/assets/room/{{8}}.png" mode="scaleToFill" aria-hidden="true" />
-  <div wx:if="{{9}}">
+  <wx-block wx:if="{{9}}">
     <div class="skylight phase-{{10}} sky-{{11}}" aria-hidden="true">
       <div wx:if="{{12}}" class="drifting">
         <div wx:for="{{13}}" wx:key="id" class="flake" style="left:{{14}}%;animation-delay:-{{15}}s"></div>
       </div>
     </div>
-  </div>
-  <div wx:if="{{16}}">
-    <div wx:for="{{17}}" wx:key="id">
+  </wx-block>
+  <wx-block wx:if="{{16}}">
+    <wx-block wx:for="{{17}}" wx:key="id">
       <div wx:if="{{18}}" class="furniture {{19}} {{20}} {{21}}"
         style="left:{{22}}%;top:{{23}}%;width:{{24}}%;height:{{25}}%">
         <img class="layer" data-asset="/assets/room/{{26}}.png" aria-hidden="true" />
@@ -993,8 +995,8 @@ button::after { border: 0; }
         <button wx:if="{{30}}" class="target move-piece" data-piece="{{31}}" aria-label="拖动{{32}}"
           bindtouchstart="startMove" catchtouchmove="movePiece" bindtouchend="endMove" bindtouchcancel="endMove" hover-class="none"></button>
       </div>
-    </div>
-  </div>
+    </wx-block>
+  </wx-block>
   <button wx:if="{{33}}" class="corner cat-back" aria-label="返回小屋" bindtap="leaveKitten" hover-class="press">
     <img class="corner-icon" data-asset="/assets/room/kitty-back.png" aria-hidden="true" />
   </button>
@@ -1091,11 +1093,11 @@ button::after { border: 0; }
   <div wx:if="{{98}}" class="day-sheet">
     <div class="day-caption">先在「布置」里摆好家具，再点它玩一玩。</div>
     <div class="placed-list">
-      <div wx:for="{{99}}" wx:key="id">
+      <wx-block wx:for="{{99}}" wx:key="id">
         <button wx:if="{{100}}" class="piece-chip" data-play="{{101}}" bindtap="playPiece">
           <img class="day-icon" data-asset="/assets/room/{{102}}.png" aria-hidden="true" />{{103}}
         </button>
-      </div>
+      </wx-block>
       <button class="piece-chip to-decor" data-mode="decor" bindtap="edit">＋ 去布置</button>
     </div>
   </div>
@@ -1309,7 +1311,7 @@ button::after { border: 0; }
     <button wx:for="{{262}}" wx:key="id" class="farm-tab {{263}}" data-panel="{{264}}" bindtap="goFarm">{{265}}</button>
   </div>
   <button wx:if="{{266}}" class="wallet-error" bindtap="resumeFarm">{{267}} 点此重试</button>
-  <div wx:if="{{268}}">
+  <wx-block wx:if="{{268}}">
     <div wx:if="{{269}}" class="outing">
       <div class="farm-note" aria-live="polite">{{270}}</div>
       <div wx:if="{{271}}" class="lion-order unlock-mat">
@@ -1318,7 +1320,7 @@ button::after { border: 0; }
         <div class="farm-help">也可以在背包里把它铺到菜园里。</div>
         <button class="farm-btn mat-buy" data-op="buy" data-id="mat" bindtap="farmAction">购买 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{272}}</button>
       </div>
-      <div wx:if="{{273}}">
+      <wx-block wx:if="{{273}}">
         <div class="farm-between serve-actions">
           <button class="feed-btn" data-diner="bunny" bindtap="shareDish">喂团团</button>
           <button wx:if="{{274}}" class="feed-btn cat-snack" data-diner="kitty" bindtap="shareDish">喂小乖猫条</button>
@@ -1337,10 +1339,10 @@ button::after { border: 0; }
           <div wx:if="{{280}}" class="farm-help">篮子空啦，去种点草莓或逛逛集市吧。</div>
           <div class="farm-help">点餐盘选中，再点收回。吃掉才会从背包扣除。</div>
         </div>
-      </div>
+      </wx-block>
     </div>
     <div wx:if="{{281}}" class="farm-note" aria-live="polite">{{282}}</div>
-    <div wx:if="{{283}}">
+    <wx-block wx:if="{{283}}">
       <div class="garden-bed">
         <div class="farm-between">
           <div class="farm-heading">我的田地</div>
@@ -1369,7 +1371,7 @@ button::after { border: 0; }
         </div>
         <div class="farm-help">浇水快 1/3，施肥立刻成熟。草莓种子用完可免费播种。</div>
       </div>
-    </div>
+    </wx-block>
     <div wx:if="{{300}}" class="lion-order">
       <div class="farm-heading">小狮子的心愿单</div>
       <img class="order-icon" data-asset="/assets/room/{{301}}.png" aria-hidden="true" />
@@ -1395,7 +1397,7 @@ button::after { border: 0; }
       <button wx:if="{{328}}" class="stock-act" data-panel="bag" bindtap="goFarm">去背包</button>
       <button wx:if="{{329}}" class="stock-act {{330}}" data-op="cook" data-id="{{331}}" bindtap="farmAction">{{332}}</button>
     </div>
-  </div>
+  </wx-block>
   <div wx:if="{{333}}" class="deal-overlay">
     <div class="deal-box">
       <img class="stock-img" data-asset="/assets/room/{{334}}.png" aria-hidden="true" />
@@ -1424,6 +1426,8 @@ body {
   font-size: .3rem;
 }
 tuantuan-room { display: block; }
+/* WXML block groups bindings without adding a box to the parent layout. */
+wx-block { display: contents; }
 [hidden] { display: none !important; }
 button, textarea {
   box-sizing: border-box;
