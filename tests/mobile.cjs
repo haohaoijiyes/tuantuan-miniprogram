@@ -129,6 +129,15 @@ async function checkDailyAndPicnic(page) {
   for (const id of ['sofa', 'cot']) await tap('.choice[data-piece=' + id + ']')
   await tap('.save-design')
   await tap('[data-daily=furniture]')
+  // The WXML loop must not squeeze a chip into a percentage of its own wrapper.
+  const chips = await el('.placed-list .piece-chip:visible').evaluateAll(buttons =>
+    buttons.map(button => [button.offsetWidth, button.offsetHeight, button.scrollWidth]))
+  assert.ok(chips.length >= 3)
+  const [width, height] = chips.at(-1) // The standalone “去布置” button shares the same size.
+  for (const [w, h, contentWidth] of chips) {
+    assert.deepEqual([w, h], [width, height])
+    assert.ok(contentWidth <= w)
+  }
   await tap('.piece-chip[data-play=sofa]')
   assert.ok(await el('.using-sofa .comfy').isVisible())
   await page.clock.fastForward(10 * 3600000)

@@ -10,6 +10,8 @@ body {
   font-size: .3rem;
 }
 tuantuan-room { display: block; }
+/* WXML block groups bindings without adding a box to the parent layout. */
+wx-block { display: contents; }
 [hidden] { display: none !important; }
 button, textarea {
   box-sizing: border-box;

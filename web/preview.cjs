@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
 const { buildSite, names } = require('./site.cjs')
-const version = 'V2.12'
+const version = 'V2.12.1'
 const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
@@ -32,7 +32,7 @@ function template(name, dir) {
       return '{{' + (expressions.length - 1) + '}}'
     })
     .replace(/<(\/?)(view|text|block|image)\b/g, (_, slash, tag) =>
-      '<' + slash + ({view: 'div', text: 'span', block: 'div', image: 'img'})[tag])
+      '<' + slash + ({view: 'div', text: 'span', block: 'wx-block', image: 'img'})[tag])
     .replace(/<(textarea|tuantuan-room)\b([^>]*?)\/>/g, '<$1$2></$1>')
     .replace(/ src="/g, ' data-asset="')
     .replace(/aria-role=/g, 'role=')
