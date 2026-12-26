@@ -1,6 +1,6 @@
 <view class="screen">
   <view class="hero">
-    <view class="illustration {{hugging ? 'illustration--hug' : ''}}" aria-hidden="true">
+    <view class="illustration {{hugging ? 'illustration--hug' : ''}} {{petReply ? 'illustration--pet' : ''}}" aria-role="button" aria-label="摸摸团团" bindtap="petTuantuan">
       <view class="halo"></view>
       <view class="sparkle sparkle--left">✦</view>
       <view class="sparkle sparkle--right">✧</view>
@@ -17,6 +17,9 @@
       <view class="arm arm--right"></view>
     </view>
     <view class="greeting">团团，来这儿坐坐。</view>
+    <button class="pet-button" bindtap="petTuantuan" hover-class="press" aria-label="摸摸团团">
+      <text aria-live="polite">{{petReply || '摸摸团团'}}</text>
+    </button>
   </view>
 
   <view class="moods" aria-label="选一个现在的心情">
@@ -37,5 +40,42 @@
   <view class="actions">
     <button class="hug-button" bindtap="giveHug" hover-class="press">给团团一个抱抱</button>
     <button class="next-button" bindtap="showNextNote" hover-class="press">换一句</button>
+  </view>
+  <view class="extras">
+    <button class="quiet-button" data-panel="breath" bindtap="togglePanel" hover-class="press">{{panel === 'breath' ? '收起呼吸' : '一起呼吸'}}</button>
+    <button class="quiet-button" data-panel="records" bindtap="togglePanel" hover-class="press">{{panel === 'records' ? '收起记录' : '心情小记录'}}</button>
+  </view>
+
+  <view wx:if="{{panel === 'breath'}}" class="extra-panel breath-panel">
+    <view class="breath-orb {{breathState === 'running' ? (breathPhase === '吸气' ? 'breath-orb--in' : 'breath-orb--out') : ''}}">
+      <text aria-live="polite">{{breathPhase || (breathState === 'done' ? '完成啦' : '24 秒')}}</text>
+    </view>
+    <view class="panel-copy" wx:if="{{breathState === 'running'}}">慢慢来，还有 {{breathRemaining}} 秒</view>
+    <view class="panel-copy" wx:elif="{{breathState === 'done'}}">谢谢团团，给自己留了这一小会儿。</view>
+    <view class="panel-copy" wx:else>跟着圆圈慢慢吸气、呼气，按舒服的节奏来。</view>
+    <button wx:if="{{breathState === 'running'}}" class="small-button" bindtap="stopBreathing" hover-class="press">提前结束</button>
+    <button wx:else class="small-button" bindtap="startBreathing" hover-class="press">{{breathState === 'done' ? '再来一次' : '开始'}}</button>
+  </view>
+
+  <view wx:if="{{panel === 'records'}}" class="extra-panel">
+    <view class="panel-copy">只存在这台设备上。可以只记下心情，也可以写一句。</view>
+    <block wx:if="{{recordsReady}}">
+      <view class="record-mood">现在的心情 · {{moodLabel}}</view>
+      <textarea class="record-input" value="{{draft}}" bindinput="editDraft" maxlength="120" auto-height placeholder="想给自己留句话吗？（选填）" aria-label="记录一句话，选填" />
+      <button class="small-button" bindtap="saveRecord" hover-class="press">保存这次心情</button>
+      <view class="records-list" wx:if="{{records.length}}">
+        <view class="record" wx:for="{{records}}" wx:key="id">
+          <view class="record-header">
+            <view>
+              <view class="record-mood">{{item.mood}}</view>
+              <view class="record-time">{{item.when}}</view>
+            </view>
+            <button class="delete-button" data-id="{{item.id}}" bindtap="deleteRecord" hover-class="press" aria-label="删除这条{{item.mood}}记录">删除</button>
+          </view>
+          <view class="record-text" wx:if="{{item.text}}">{{item.text}}</view>
+        </view>
+      </view>
+    </block>
+    <view wx:if="{{recordMessage}}" class="record-message" aria-live="polite">{{recordMessage}}</view>
   </view>
 </view>

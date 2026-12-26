@@ -140,7 +140,7 @@ button {
 button::after { border: 0; }
 
 .mood {
-  flex: 1 0 110rpx;
+  flex: 0 0 calc((100% - 24rpx) / 3);
   box-sizing: border-box;
   padding: 0 9rpx;
   border: 2rpx solid #e8d1c1;
@@ -198,6 +198,89 @@ button::after { border: 0; }
 
 .press { opacity: 0.74; }
 
+.pet-button, .quiet-button, .delete-button {
+  background: transparent;
+  color: #754539;
+  font-size: 27rpx;
+  line-height: 76rpx;
+}
+
+.pet-button { margin: 4rpx auto 0; }
+.illustration--pet .eye { height: 6rpx; transform: translateY(6rpx); }
+.illustration--pet .cheek { background: #ee978a; }
+.illustration--pet .rice { animation: pet-bob 400ms ease; }
+
+@keyframes pet-bob {
+  50% { transform: translateY(-8rpx) rotate(-3deg); }
+}
+
+.extras {
+  display: flex;
+  justify-content: center;
+  border-top: 2rpx solid #ecd8c8;
+}
+
+.quiet-button { flex: 1; }
+
+.extra-panel {
+  margin-top: 8rpx;
+  padding: 24rpx;
+  border: 2rpx solid #ecd8c8;
+  border-radius: 28rpx;
+  background: #fffdf9;
+}
+
+.breath-panel { text-align: center; }
+
+.breath-orb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120rpx;
+  height: 120rpx;
+  margin: 28rpx auto 32rpx;
+  border-radius: 50%;
+  background: #ffe2d4;
+  color: #7f392f;
+  font-size: 26rpx;
+}
+
+.breath-orb--in, .breath-orb--out { transition: transform 4s ease-in-out; }
+.breath-orb--in { transform: scale(1.35); }
+.breath-orb--out { transform: scale(1); }
+.panel-copy, .record-message { color: #664d42; font-size: 27rpx; line-height: 1.55; }
+
+.small-button {
+  margin-top: 18rpx;
+  padding: 0 24rpx;
+  border-radius: 40rpx;
+  background: #ffe2d4;
+  color: #7f392f;
+  font-size: 27rpx;
+  line-height: 76rpx;
+}
+
+.record-mood { margin-top: 12rpx; font-size: 27rpx; font-weight: 700; }
+.record-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96rpx;
+  margin-top: 12rpx;
+  padding: 18rpx;
+  border: 2rpx solid #ecd8c8;
+  border-radius: 18rpx;
+  background: #fff8ef;
+  font-size: 27rpx;
+}
+.records-list, .record-message { margin-top: 18rpx; }
+.record { padding: 12rpx 0; border-top: 2rpx solid #ecd8c8; }
+.record-header { display: flex; align-items: center; justify-content: space-between; }
+.record .record-mood { margin-top: 0; }
+.record-time { color: #785a50; font-size: 23rpx; }
+.delete-button { padding: 0 12rpx; }
+.record-text { font-size: 27rpx; line-height: 1.55; white-space: pre-wrap; word-break: break-all; }
+
 @media (prefers-reduced-motion: reduce) {
-  .arm, .heart { transition: none; }
+  .arm, .heart, .breath-orb { transition: none; }
+  .illustration--pet .rice { animation: none; }
 }
