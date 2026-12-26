@@ -135,6 +135,7 @@ const data = {
   tabs: [
     { id: 'home', label: '小屋', icon: 'room/cottage' },
     { id: 'kitten', label: '小乖', icon: 'room/kitty-icon' },
+    { id: 'farm', label: '农场', icon: 'room/seedling' },
     { id: 'shop', label: '小铺', icon: 'room/luoluo' },
     { id: 'diary', label: '日记', icon: 'icons/book' },
     { id: 'review', label: '回顾', icon: 'room/calendar' },
@@ -183,7 +184,7 @@ const methods = {
   },
 
   switchTab(tab) {
-    if (tab === this.data.tab || (tab !== 'farm' && !this.data.tabs.some(item => item.id === tab))) return
+    if (tab === this.data.tab || !this.data.tabs.some(item => item.id === tab)) return
     const room = this.selectComponent && this.selectComponent('#my-room')
     const designing = room && ['closet', 'decor'].includes(room.data.mode)
     const proceed = () => {

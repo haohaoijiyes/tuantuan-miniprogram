@@ -671,9 +671,9 @@ button::after { border: 0; }
 
 /* Countryside and market */
 .farm { padding: 0 30rpx 24rpx; color: #5e3828; }
-.farm-shortcut { color: #48632e; background: #eef2ca; font-size: 27rpx; font-weight: bold; line-height: 72rpx; margin: 22rpx auto 0; border-radius: 24rpx; }
+.farm-shortcut { display: block; width: 100%; color: #48632e; background: #eef2ca; font-size: 27rpx; font-weight: bold; line-height: 72rpx; margin: 22rpx auto 0; border-radius: 24rpx; }
 .meadow { position: relative; height: 300rpx; overflow: hidden; margin: 0 -30rpx; border-radius: 0 0 36rpx 36rpx; }
-.farm-title { position: absolute; top: 32rpx; left: 32rpx; font-weight: bold; font-size: 40rpx; letter-spacing: 2rpx; color: #58422c; text-shadow: 0 3rpx #fffbe3; }
+.farm-title { position: absolute; top: 24rpx; left: 32rpx; font-weight: bold; font-size: 36rpx; letter-spacing: 1rpx; color: #58422c; text-shadow: 0 3rpx #fffbe3; }
 .farm-balance { position: absolute; top: 29rpx; right: 30rpx; padding: 7rpx 24rpx 7rpx 10rpx; background: #fffcef; border: 3rpx solid #bc8344; border-radius: 46rpx; font-size: 30rpx; font-weight: bold; display: flex; align-items: center; }
 .gardener, .garden-lion { position: absolute; width: 196rpx; height: 229rpx; bottom: 15rpx; left: 174rpx; transform-origin: center bottom; }
 .garden-lion { left: 390rpx; }
@@ -701,9 +701,39 @@ button::after { border: 0; }
   align-items: center;
   justify-content: space-between;
 }
-.farm-nav { margin-top: 20rpx; background: #f5e6d6; border-radius: 32rpx; padding: 6rpx; }
-.farm-tab { width: 16.66%; font-size: 28rpx; font-weight: 600; line-height: 72rpx; border-radius: 26rpx; color: #82553e; }
+/* A common place bar across the farm, with filters for the selected inventory. */
+.farm-nav { margin: 16rpx -12rpx 0; background: #f6e9d8; border-radius: 32rpx; padding: 6rpx; }
+.farm-tab { position: relative; flex: 1; padding: 8rpx 0 6rpx; font-size: 25rpx; font-weight: 600; line-height: 36rpx; border-radius: 26rpx; color: #79513c; }
+.farm-nav-icon { display: block; margin: 0 auto 3rpx; width: 49rpx; height: 49rpx; }
+.ranch-dot { position: absolute; top: 6rpx; right: 10rpx; width: 14rpx; height: 14rpx; border-radius: 50%; background: #e65d41; border: 3rpx solid #fffbed; }
 .picked-tab { background: #fffefa; color: #476832; box-shadow: 0 4rpx 8rpx #bc704541; }
+.field-hen, .field-cow { position: absolute; bottom: 16rpx; left: 38rpx; width: 137rpx; height: 137rpx; }
+.field-cow { left: 563rpx; width: 174rpx; height: 174rpx; }
+.pen { border-radius: 34rpx; padding: 24rpx; display: flex; align-items: center; margin-bottom: 22rpx; background: #fff4d6; border: 2rpx solid #ecd1a0; box-shadow: 0 6rpx #f5e2c6; }
+.pen-cow { background: #e6f5e8; border-color: #abd3b5; box-shadow: 0 6rpx #cde6d9; }
+.pen-face { position: relative; width: 180rpx; height: 180rpx; flex-shrink: 0; border-radius: 50%; background: #fffdf4b8; overflow: visible; }
+.pen-art { width: 164rpx; height: 164rpx; display: block; margin: auto; transform-origin: center bottom; }
+.pen-face:active .pen-art { transform: scale(.96,.87) rotate(-5deg); }
+.pen-product { position: absolute; width: 66rpx; height: 66rpx; bottom: -4rpx; right: -4rpx; border-radius: 50%; background: #fffdf5; border: 3rpx solid #eed5a9; }
+.pen-body { flex: 1; margin-left: 28rpx; }
+.pen-stock { background: #fffdf2; border-radius: 20rpx; padding: 0 14rpx; font-size: 23rpx; line-height: 44rpx; color: #7c5134; }
+.pen-info, .pen-detail { font-size: 25rpx; line-height: 38rpx; color: #75503a; margin: 5rpx 0 12rpx; }
+.pen-detail { font-size: 22rpx; margin: 11rpx 0 0; line-height: 32rpx; }
+.pen-btn { width: 100%; border-radius: 36rpx; background: #ffcf79; border: 2rpx solid #d99445; box-shadow: 0 4rpx #d99445; line-height: 70rpx; font-size: 27rpx; font-weight: bold; color: #663722; }
+.pen-btn:active { transform: translateY(3rpx); box-shadow: none; }
+.basic-feed { width: 43%; }
+.rich-feed, .grow-feed { width: 53%; background: #fffdf6; color: #476832; border-color: #9db774; box-shadow: 0 4rpx #9db774; }
+.pen-track { height: 19rpx; background: #fffefa; border: 2rpx solid #ecd7b5; border-radius: 16rpx; overflow: hidden; }
+.pen-progress { height: 100%; border-radius: 16rpx; background: #8cc364; transition: width .3s; }
+.collect { margin-top: 20rpx; }
+.ranch-links { padding: 8rpx 0 20rpx; }
+.pen-waiting .pen-art { animation: graze 3.5s ease-in-out infinite; }
+.pen-ready .pen-product { animation: pop-produce 1.6s ease-in-out infinite; }
+@keyframes graze { 30%,50% { transform: rotate(-7deg) scaleY(.94); } 40% { transform: rotate(-4deg); } }
+@keyframes pop-produce { 45% { transform: translateY(-10rpx) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pen-art, .pen-product { animation: none !important; }
+}
 .farm-note, .farm-help { text-align: center; font-size: 25rpx; padding: 16rpx 0; color: #815341; line-height: 37rpx; }
 .garden-bed, .seed-card, .stock-row, .lion-order {
   background: #fffefa;
@@ -742,9 +772,12 @@ button::after { border: 0; }
 .stock-num, .stock-info { font-weight: normal; font-size: 23rpx; color: #88543d; line-height: 34rpx; }
 .stock-act { min-width: 106rpx; padding: 0 12rpx; margin-left: 12rpx; line-height: 70rpx; border-radius: 30rpx; background: #d8f1db; color: #346244; }
 .selling { background: #ffe09c; color: #6f3b23; }
-.shortage { color: #886552; background: #f4ece2; }
+.shortage { color: #814c37; background: #fff1dd; font-size: 23rpx; }
+.recipe-row .stock-info { margin-top: 5rpx; }
+.recipe-row .stock-name { margin-left: 12rpx; }
+.shelf-group { display: block; font-size: 22rpx; font-weight: normal; color: #875643; }
 .shops { margin-bottom: 18rpx; }
-.store { width: 31.8%; font-size: 26rpx; font-weight: bold; line-height: 69rpx; border-radius: 30rpx; border: 2rpx solid #edc9aa; background: #fffdfa; color: #82513a; }
+.store { flex: 1; margin: 0 4rpx; font-size: 25rpx; font-weight: bold; line-height: 69rpx; border-radius: 30rpx; border: 2rpx solid #edc9aa; background: #fffdfa; color: #82513a; }
 .store-on { background: #ffddcb; border-color: #e18d66; color: #883621; }
 .lion-order, .deal-box { text-align: center; padding: 40rpx; }
 .order-icon { display: block; margin: 25rpx auto; width: 150rpx; height: 150rpx; }

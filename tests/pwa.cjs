@@ -54,6 +54,9 @@ async function main() {
     await tap('.cuddle')
     await tap('.farm-link')
     await tap('.plot-box[data-slot="0"]')
+    await tap('.farm-tab[data-panel=ranch]')
+    await tap('[data-op=adopt][data-id=cow]')
+    await tap('[data-op=nurse][data-id=cow]')
     await tap('.destination[data-tab=home]')
     await tap('.journal')
     await el('.record-input').fill('离线测试 <b>一朵云</b>')
@@ -67,6 +70,7 @@ async function main() {
     assert.equal(backup.data.market.balance, 10)
     assert.equal(backup.data.market.farm.fields[0].id, 'berryfruit')
     assert.equal(backup.data.moodRecords.length, 1)
+    assert.ok(backup.data.market.farm.herd.cow.started > 0)
     const original = await saved()
     // Simulated OS dialogs only. No access to the host file system or real share targets.
     const device = await context.newPage()
@@ -204,6 +208,14 @@ async function main() {
     assert.equal((await saved())['tuantuan.market'], original['tuantuan.market'])
     await reloadAfter(() => tap('#undo-import'))
     assert.equal((await saved())['tuantuan.market'], before['tuantuan.market'])
+    const legacy = structuredClone(backup)
+    delete legacy.data.market.farm.herd
+    await reloadAfter(() => pick(legacy))
+    const oldFarm = JSON.parse((await saved())['tuantuan.market']).farm
+    assert.deepEqual(oldFarm, legacy.data.market.farm)
+    await reloadAfter(() => tap('#undo-import'))
+    assert.deepEqual(JSON.parse((await saved())['tuantuan.market']).farm.herd, backup.data.market.farm.herd)
+    console.log('OK: pre-ranch backup and recovery of offline feeding times')
     const afterUndo = await saved()
     const corrupt = structuredClone(backup)
     corrupt.data.market.farm.bag.feed = -1

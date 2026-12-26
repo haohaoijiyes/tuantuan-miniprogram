@@ -949,7 +949,7 @@ test('fertilizer needs water and confirmation, and is saved if crops ripen while
   assert.equal(room.data.plots[0].action, 'harvest')
 })
 
-test('all five recipes consume the correct ingredients without writing life records', t => {
+test('the five original recipes consume the correct ingredients without writing life records', t => {
   const { room, storage, act, wallet } = garden(t)
   const life = { entries: [], sleepSince: '' }
   storage.set('tuantuan.life', life)
@@ -1216,4 +1216,126 @@ test('a failed or stale picnic write keeps food in the bag and skips the animati
   assert.match(room.data.picnicLine, /刷新/)
   assert.equal(wallet().farm.bag.milk, 1)
   assert.equal(room.data.diner, '')
+})
+
+test('a legacy farm keeps its original shape until adoption, and pens progress offline', t => {
+  const { room, page, wallet, act, storage, deal } = garden(t)
+  const original = structuredClone(wallet())
+  assert.equal(original.farm.herd, undefined)
+  room.goFarm(event({ panel: 'ranch' }))
+  assert.deepEqual(wallet(), original)
+  act('adopt', 'hen')
+  act('adopt', 'cow')
+  assert.deepEqual(wallet().farm.bag, original.farm.bag)
+  act('nurse', 'hen')
+  act('nurse', 'cow')
+  const fed = wallet()
+  act('collect', 'hen')
+  act('adopt', 'hen')
+  act('nurse', 'hen')
+  assert.equal(wallet(), fed)
+  page.switchTab('home')
+  t.mock.timers.tick(60000)
+  page.visitFarm()
+  assert.ok(room.data.ranchReady)
+  act('collect', 'hen')
+  act('collect', 'hen')
+  assert.equal(wallet().farm.bag.egg, 2)
+  assert.equal(room.data.ranchReady, false)
+  t.mock.timers.tick(60000)
+  act('collect', 'cow')
+  assert.equal(wallet().farm.bag.milk, 2)
+  deal('sell', 'egg')
+  deal('sell', 'milk')
+  assert.equal(wallet().balance, 5)
+  assert.equal(storage.has('tuantuan.life'), false)
+})
+
+test('crops halve the production time and repeated feeding or collecting never duplicates stock', t => {
+  const { room, wallet, act } = garden(t)
+  for (const [animal, crop, product, duration] of [['hen', 'wheat', 'egg', 30], ['cow', 'corn', 'milk', 60]]) {
+    act('adopt', animal)
+    const before = wallet()
+    act('boost', animal)
+    assert.equal(wallet(), before)
+    room.chooseSeed(event({ seed: crop }))
+    act('plant')
+    t.mock.timers.tick(120000)
+    act('harvest')
+    act('boost', animal)
+    act('boost', animal)
+    assert.equal(wallet().farm.bag[crop], 1)
+    t.mock.timers.tick(duration * 1000 - 1)
+    act('collect', animal)
+    assert.equal(wallet().farm.bag[product], 1)
+    t.mock.timers.tick(1)
+    act('collect', animal)
+    act('collect', animal)
+    assert.equal(wallet().farm.bag[product], 4)
+  }
+  assert.equal(wallet().balance, 0)
+})
+
+test('failed, stale and invalid ranch writes preserve the stored wallet', t => {
+  const { room, storage, wallet, act } = garden(t)
+  act('adopt', 'hen')
+  act('nurse', 'hen')
+  t.mock.timers.tick(60000)
+  const before = structuredClone(wallet())
+  const write = wx.setStorageSync
+  wx.setStorageSync = () => { throw Error('full') }
+  act('collect', 'hen')
+  assert.ok(room.data.walletError)
+  assert.deepEqual(wallet(), before)
+  wx.setStorageSync = write
+  room.refreshFarm()
+  const secondTab = structuredClone(before)
+  secondTab.farm.rev++
+  storage.set(marketKey, secondTab)
+  act('collect', 'hen')
+  assert.match(room.data.farmNote, /已刷新/)
+  assert.deepEqual(wallet(), secondTab)
+  for (const herd of [{ dog: { started: null, extra: false } }, { hen: { started: -1, extra: false } },
+    { cow: { started: null, extra: true } }, null]) {
+    const bad = { ...before, farm: { ...before.farm, herd } }
+    storage.set(marketKey, bad)
+    room.refreshFarm()
+    assert.ok(room.data.walletError)
+    assert.equal(wallet(), bad)
+  }
+})
+
+test('farm categories cover every item exactly once and eleven recipes consume real quantities', t => {
+  const { room, storage, wallet, act, deal } = garden(t, 20)
+  const show = (panel, store) => {
+    room.goFarm(event({ panel, store }))
+    return room.data.farmRows
+  }
+  const book = show('cook')
+  assert.equal(book.length, 11)
+  assert.deepEqual(show('cook', 'ready').map(r => r.id), ['pudding'])
+  const menu = ['meal', 'sweet', 'drink'].flatMap(cat => show('cook', cat).map(r => r.id))
+  assert.deepEqual(menu.sort(), book.map(r => r.id).sort())
+  for (const { icon } of [...book, ...room.data.farmTabs]) assert.ok(existsSync(join(root, 'assets/room', icon + '.png')))
+  const supply = { berryfruit: 1, wheat: 3, corn: 1, apple: 1, egg: 4, milk: 4 }
+  const start = structuredClone(wallet())
+  Object.assign(start.farm.bag, supply)
+  storage.set(marketKey, start)
+  room.refreshFarm()
+  for (const id of ['cake', 'cookie', 'pudding', 'chowder', 'pancakes', 'applemilk']) {
+    act('cook', id)
+    assert.equal(wallet().farm.bag[id], 1)
+  }
+  for (const id of Object.keys(supply)) assert.equal(wallet().farm.bag[id], undefined)
+  const cooked = wallet()
+  act('cook', 'applemilk')
+  assert.equal(wallet(), cooked)
+  deal('sell', 'chowder')
+  assert.equal(wallet().balance, 32)
+  const bag = show('bag').map(row => row.id)
+  const filtered = room.data.stores.slice(1).flatMap(({ id }) => show('bag', id).map(row => row.id))
+  assert.deepEqual(filtered.sort(), bag.sort())
+  assert.deepEqual(show('fair', 'grocer').map(row => row.id), ['apple', 'egg', 'milk'])
+  assert.ok(show('fair', 'tools').every(row => row.id.endsWith('Seed') || row.id === 'feed'))
+  assert.equal(storage.has('tuantuan.life'), false)
 })

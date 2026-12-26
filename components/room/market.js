@@ -17,7 +17,7 @@ const tasks = [
   { id: 'design', label: '保存一次造型或布置', icon: 'closet' },
 ]
 const reward = 10
-const sections = [{ id: 'goods', label: '逛小铺' }, { id: 'tasks', label: '赚萝萝币' }, { id: 'badges', label: '成就' }]
+const sections = [{ id: 'goods', label: '换装扮' }, { id: 'tasks', label: '赚萝萝币' }, { id: 'badges', label: '成就' }]
 const fresh = () => ({ balance: 0, day: 0, done: [], owned: [], hugs: 0, cares: 0, streak20: false })
 function day() {
   const d = new Date()
@@ -56,7 +56,8 @@ function display(w) {
   return {
     rewardDay: w.day, balance: w.balance, owned: w.owned, awards, earnedCount: awards.filter(b => b.earned).length,
     daily: tasks.map(t => ({ ...t, complete: done.includes(t.id) })), todayEarned: done.length * reward,
-    products: goods.map(item => ({ ...item, icon: item.type === 'piece' ? item.id : 'mini-' + item.id,
+    products: goods.map(item => ({ ...item,
+      shelf: item.type === 'piece' ? '家具' : ['bed', 'collar'].includes(item.type) ? '小乖' : '团团', icon: item.type === 'piece' ? item.id : 'mini-' + item.id,
       bought: w.owned.includes(item.id), missing: Math.max(0, item.price - w.balance) })),
   }
 }
