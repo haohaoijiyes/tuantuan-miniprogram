@@ -83,3 +83,5 @@ main .screen { padding-bottom: 0; }
 main .bottom-nav { max-width: 450px; }
 body { scroll-padding-bottom: 1.5rem; }
 html { scroll-padding-bottom: 1.5rem; }
+
+main:has(.arcade:not([hidden])) + .backup { display: none; }

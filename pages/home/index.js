@@ -1,5 +1,6 @@
 const { moods, hugNotes } = require('./notes')
 
+const games = require('./games')
 const diary = require('./diary')
 
 const startingMood = moods.find(mood => mood.id === 'hug')
@@ -7,8 +8,10 @@ const recordKey = 'tuantuan.moodRecords'
 const breathSeconds = 24
 
 Page({
+  ...games.methods,
   ...diary.methods,
   data: {
+    ...games.data,
     ...diary.data,
     choices: moods.map(({ id, label }) => ({ id, label })),
     moodId: startingMood.id,
@@ -33,11 +36,15 @@ Page({
     }
   },
 
+  onResize() { this.measureBoard() },
+
   onHide() {
+    this.pauseGame()
     this.stopBreathing()
   },
 
   onUnload() {
+    clearInterval(this.gameTimer)
     clearInterval(this.breathTimer)
   },
 

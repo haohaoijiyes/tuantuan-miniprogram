@@ -48,6 +48,8 @@ function build() {
   const script = `
     'use strict'
     const assets = ${JSON.stringify(loadAssets())}
+    const gamesModule = { exports: {} }
+    ;(function(module) { ${read('pages/home/games.js')} })(gamesModule)
     const diaryModule = { exports: {} }
     ;(function(module) { ${read('pages/home/diary.js')} })(diaryModule)
     const noteModule = { exports: {} }
@@ -55,6 +57,7 @@ function build() {
     let page, room
     ;(function(Page, require) { ${read('pages/home/index.js')} })(
       config => { page = config }, name => {
+        if (name === './games') return gamesModule.exports
         if (name === './diary') return diaryModule.exports
         if (name === './notes') return noteModule.exports
         throw Error('Unsupported module: ' + name)
@@ -90,7 +93,7 @@ function build() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffdebc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.5 · 网页试玩</title>
+<title>团团和小狮子 V2.7 · 网页试玩</title>
 <style>${base}\n${home.css}</style>
 </head>
 <body>
@@ -102,7 +105,7 @@ function build() {
     </svg>
     导出存档
   </button>
-  <p id="backup-info">含小屋、小乖、萝萝币和日记，明文存到本机</p>
+  <p id="backup-info">含小屋、小乖、日记与游戏纪录，明文存到本机</p>
   <p id="backup-status" role="status"></p>
 </footer>
 <p id="storage-warning" role="status" hidden>浏览器未开放本地存储，造型、小屋、小乖和记录仅在这次打开时有效。</p>

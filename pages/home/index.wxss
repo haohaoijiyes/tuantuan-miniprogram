@@ -319,3 +319,139 @@ button::after { border: 0; }
 .axis, .bar-label { width: 100%; position: absolute; color: #78493c; line-height: 32rpx; }
 .bar-label { top: -36rpx; }
 .axis { top: 100%; margin-top: 5rpx; }
+
+/* Two short games share the board, controls and score strip. */
+.game-links, .game-toolbar, .game-stats, .step-controls, .catch-list, .catch-row, .game-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.game-links { margin: 26rpx 0 -12rpx; }
+.game-link {
+  width: 48.2%;
+  justify-content: center;
+  line-height: 88rpx;
+  font-size: 28rpx;
+  font-weight: bold;
+  border-radius: 28rpx;
+  border: 2rpx solid #b49ac9;
+  color: #61416f;
+  background: #f2eaff;
+  box-shadow: 0 5rpx #d9c8eb;
+}
+.to-pond { color: #265e71; background: #e1f6ff; border-color: #95c8d5; box-shadow: 0 5rpx #bfdee3; }
+.game-icon { width: 62rpx; height: 62rpx; margin-right: 10rpx; }
+.arcade { padding: 20rpx 32rpx 28rpx; color: #603828; }
+.game-toolbar { line-height: 76rpx; }
+.game-back, .game-pause, .game-clock {
+  background: #ffe8d4;
+  border-radius: 40rpx;
+  width: 136rpx;
+  line-height: 74rpx;
+  font-size: 28rpx;
+  font-weight: bold;
+  text-align: center;
+}
+.game-clock { background: transparent; font-size: 24rpx; }
+.game-name { font-size: 38rpx; font-weight: 700; }
+.game-stats { margin: 18rpx 8rpx; font-size: 26rpx; color: #80503d; }
+.stat-value { color: #542f23; font-weight: bold; font-size: 36rpx; }
+.last-seconds, .last-seconds .stat-value { color: #ac3124; }
+.game-board {
+  position: relative;
+  overflow: hidden;
+  height: 766rpx;
+  max-height: 57vh;
+  border-radius: 44rpx;
+  box-shadow: 0 7rpx #e8cfb7;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #a199ce;
+}
+.game-layer, .puppet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.game-shadow { background: #68435944; border-radius: 50%; position: absolute; width: 90%; height: 13%; left: 5%; bottom: -2%; }
+.runner { position: absolute; width: 21%; height: 22%; bottom: 2%; transform: translateX(-50%); }
+.falling { position: absolute; width: 12%; height: 11%; transform: translate(-50%, -50%); }
+.game-card {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 82%;
+  background: #fffdf5f7;
+  border-radius: 42rpx;
+  border: 4rpx solid #fff;
+  box-shadow: 0 9rpx 24rpx #49294f33;
+  padding: 34rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+.game-heading { font-size: 38rpx; font-weight: 800; }
+.game-detail { font-size: 28rpx; line-height: 1.6; margin: 18rpx 0 30rpx; color: #82503f; }
+.game-primary, .step {
+  margin: 0 auto;
+  width: 74%;
+  font-size: 31rpx;
+  line-height: 88rpx;
+  font-weight: bold;
+  border-radius: 50rpx;
+  border: 3rpx solid #a4533c;
+  background: #ffcd7a;
+  box-shadow: 0 6rpx #d78a57, inset 0 6rpx #ffe5a3;
+}
+.step { width: 46%; background: #efe6ff; color: #604178; border-color: #9375a8; box-shadow: 0 6rpx #c6abd9; }
+.game-message, .exit-match, .game-warning {
+  text-align: center;
+  font-size: 28rpx;
+  line-height: 88rpx;
+  font-weight: bold;
+}
+.game-message { margin-top: 8rpx; }
+.game-message.yay, .game-message.bite { color: #1e705c; }
+.game-message.oops, .game-warning { color: #a33e38; }
+.exit-match { margin: auto; color: #905142; }
+.fisher { position: absolute; left: 4%; bottom: 48%; width: 28%; height: 25%; }
+.game-paw { position: absolute; left: 38%; top: 71%; width: 18%; height: 24%; }
+.rod {
+  position: absolute; left: 24%; top: 21%; width: 43%; height: 25%;
+  border-top: 11rpx solid #865033; border-left: 11rpx solid #865033;
+  border-radius: 100% 0 0 0;
+  box-sizing: border-box;
+  box-shadow: inset 0 4rpx #ffce77;
+}
+.line-rig { position: absolute; left: 67%; top: 21%; height: 48%; width: 0; transition: height .16s ease-in-out; }
+.fishing-line { height: 100%; width: 3rpx; background: #664143; }
+.line-rig.idle, .line-rig.missed { height: 15%; }
+.line-rig.caught { height: 20%; }
+.line-rig.bite { height: 54%; }
+.float {
+  position: absolute; bottom: -24rpx; left: -17rpx; width: 34rpx; height: 53rpx;
+  border: 4rpx solid #68392a; border-radius: 50%; box-sizing: border-box;
+  background: linear-gradient(#ff694c 48%,#fff5cc 48%);
+}
+.ripples { width: 120rpx; height: 36rpx; position: absolute; bottom: -30rpx; left: -60rpx; border: 5rpx solid #fffad9; border-radius: 50%; opacity: 0; }
+.waiting .ripples, .bite .ripples { opacity: .85; animation: ripple 1.3s infinite; }
+.bite .ripples { animation-duration: .45s; }
+.bite-mark {
+  position: absolute; bottom: 80rpx; left: -42rpx; width: 84rpx; line-height: 92rpx;
+  border-radius: 45%; background: #fff6c9; color: #dc4b28; font-size: 72rpx; font-weight: bold;
+  text-align: center; box-shadow: 0 6rpx #f49465;
+}
+.landed { position: absolute; width: 160rpx; height: 160rpx; left: -52rpx; bottom: -151rpx; transform: rotate(45deg); }
+.swimmer { position: absolute; width: 17%; height: 15%; bottom: 11%; left: 32%; opacity: .5; animation: swim 4s ease-in-out infinite alternate; }
+.reel { width: 88%; background: #aee8d3; box-shadow: 0 5rpx #6cb299; color: #21533e; border-color: #478166; }
+.reel.bite { color: #73311e; background: #ffce65; border-color: #ae552d; box-shadow: 0 5rpx #cd7944; }
+.catch-list { margin-top: 32rpx; }
+.catch-row { font-size: 23rpx; white-space: nowrap; }
+.fish-icon { width: 66rpx; height: 66rpx; margin-right: 7rpx; }
+.puppet.yay, .bite-mark { animation: hooray .35s ease-out; }
+.puppet.oops { animation: wobble .25s ease-in-out 2; }
+.paused .swimmer, .paused .ripples { animation-play-state: paused; }
+@keyframes hooray { 50% { transform: translateY(-22%) rotate(8deg); } }
+@keyframes wobble { 25% { transform: rotate(-15deg); } 75% { transform: rotate(14deg); } }
+@keyframes ripple { from { transform: scale(.45); } to { transform: scale(1.4); opacity: 0; } }
+@keyframes swim { to { transform: translate(-120%, 15%); } }
+@media (prefers-reduced-motion: reduce) {
+  .puppet.yay, .puppet.oops, .swimmer, .bite-mark, .waiting .ripples, .bite .ripples { animation: none; }
+}

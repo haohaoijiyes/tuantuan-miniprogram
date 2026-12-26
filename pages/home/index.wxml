@@ -3,6 +3,10 @@
     <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" bind:trip="shopTrip" />
   </view>
   <view class="content" wx:if="{{tab === 'home'}}">
+    <view class="game-links">
+      <button class="game-link to-stars" data-game="stars" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/wish.png" aria-hidden="true" />团团接星星 ›</button>
+      <button class="game-link to-pond" data-game="fishing" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/peachfin.png" aria-hidden="true" />小乖钓鱼 ›</button>
+    </view>
     <view class="greeting">团团，今天心情怎么样？</view>
     <view class="moods" aria-label="选一个现在的心情">
       <button wx:for="{{choices}}" wx:key="id"
@@ -217,7 +221,82 @@
       <view wx:if="{{lifeError}}" class="life-error" aria-live="polite">{{lifeError}}</view>
     </block>
   </view>
-  <view class="bottom-nav">
+  <view wx:if="{{game}}" class="arcade {{game}} {{roundState}}">
+    <view class="game-toolbar">
+      <button class="game-back" bindtap="leaveGame">‹ 小屋</button>
+      <view class="game-name">{{game === 'stars' ? '团团接星星' : '小乖钓鱼'}}</view>
+      <button class="game-pause" wx:if="{{roundState === 'playing'}}" bindtap="pauseGame">暂停</button>
+      <view wx:else class="game-clock">{{roundState === 'paused' ? '暂停中' : '30 秒'}}</view>
+    </view>
+    <view class="game-stats">
+      <view>得分 <text class="stat-value">{{score}}</text></view>
+      <view class="{{seconds <= 5 ? 'last-seconds' : ''}}">剩余 <text class="stat-value">{{seconds}}</text> 秒</view>
+      <view>最佳 <text class="stat-value">{{best}}</text></view>
+    </view>
+    <view class="game-board" bindtouchstart="slideGame" catchtouchmove="slideGame">
+      <image class="game-layer" src="/assets/room/{{game === 'stars' ? 'twilight' : 'pond'}}.png" aria-hidden="true" />
+      <block wx:if="{{game === 'stars'}}">
+        <image wx:for="{{slots}}" wx:key="*this" class="falling" src="/assets/room/{{drops[item].icon}}.png"
+          style="left:{{drops[item].x}}%;top:{{drops[item].y}}%" aria-hidden="true" />
+        <view class="runner" style="left:{{playerX}}%">
+          <view class="game-shadow"></view>
+          <view class="puppet {{mood}}">
+            <image class="game-layer" src="/assets/room/bunny.png" aria-hidden="true" />
+            <image wx:if="{{gameCoat !== 'plain'}}" class="game-layer" src="/assets/room/{{gameCoat === 'plain' ? 'jam' : gameCoat}}.png" aria-hidden="true" />
+            <image wx:if="{{gameHat !== 'none'}}" class="game-layer" src="/assets/room/{{gameHat === 'none' ? 'bow' : gameHat}}.png" aria-hidden="true" />
+            <image class="game-layer" src="/assets/room/{{mood === 'oops' ? 'dizzy' : (mood === 'yay' ? 'smile' : 'eyes')}}.png" aria-hidden="true" />
+          </view>
+        </view>
+      </block>
+      <block wx:if="{{game === 'fishing'}}">
+        <view class="fisher">
+          <view class="game-shadow"></view>
+          <view class="puppet {{mood}}">
+            <image class="game-layer" src="/assets/room/kitty-tail.png" aria-hidden="true" />
+            <image class="game-layer" src="/assets/room/kitty.png" aria-hidden="true" />
+            <image class="game-layer" src="/assets/room/collar-{{gameCollar}}.png" aria-hidden="true" />
+            <image class="game-layer" src="/assets/room/kitty-face.png" aria-hidden="true" />
+            <image class="game-layer" src="/assets/room/kitty-{{mood === 'yay' ? 'joy' : (mood === 'oops' ? 'sleep' : 'eyes')}}.png" aria-hidden="true" />
+            <image class="game-paw" src="/assets/room/kitty-paw.png" aria-hidden="true" />
+          </view>
+        </view>
+        <view class="rod"></view>
+        <view class="line-rig {{hook}}">
+          <view class="fishing-line"></view>
+          <view class="ripples"></view>
+          <view class="float"></view>
+          <view wx:if="{{hook === 'bite'}}" class="bite-mark">!</view>
+          <image wx:if="{{hook === 'caught'}}" class="landed" src="/assets/room/{{catchIcon}}.png" aria-hidden="true" />
+        </view>
+        <image class="swimmer" src="/assets/room/bluefin.png" aria-hidden="true" />
+      </block>
+      <view wx:if="{{roundState !== 'playing'}}" class="game-card">
+        <view class="game-heading">{{roundState === 'over' ? (newBest ? '刷新纪录啦！' : '这一局结束啦') : (roundState === 'paused' ? '歇一会儿' : (game === 'stars' ? '星星要落下啦！' : '今天谁会上钩？'))}}</view>
+        <view class="game-detail" wx:if="{{roundState === 'over'}}">本局 {{score}} 分 · 本机最佳 {{best}} 分</view>
+        <view class="game-detail" wx:elif="{{roundState === 'paused'}}">还有 {{seconds}} 秒，准备好了再继续。</view>
+        <view class="game-detail" wx:else>{{game === 'stars' ? '左右滑动或点画面移动团团。接住星星加 1 分，碰到小狮子扣 1 分。' : '点「抛竿」，等鱼漂下沉、出现叹号时，赶快点「收竿」！'}}</view>
+        <button wx:if="{{roundState === 'paused'}}" class="game-primary resume-match" bindtap="resumeGame">继续玩</button>
+        <button wx:else class="game-primary start-match" bindtap="startGame">{{roundState === 'over' ? '再玩一局' : '开始游戏'}}</button>
+      </view>
+    </view>
+    <view class="game-message {{mood}}" aria-live="polite">{{message || (game === 'stars' ? '接住星星，躲开小狮子' : '抛出鱼竿，等鱼漂下沉')}}</view>
+    <view wx:if="{{game === 'stars' && roundState === 'playing'}}" class="step-controls">
+      <button class="step" data-step="-16" bindtap="stepGame">‹ 向左</button>
+      <button class="step" data-step="16" bindtap="stepGame">向右 ›</button>
+    </view>
+    <block wx:if="{{game === 'fishing'}}">
+      <button wx:if="{{roundState === 'playing'}}" class="game-primary reel {{hook}}" bindtap="reel">{{hook === 'bite' ? '快收竿！' : (hook === 'waiting' ? '收竿' : (hook === 'idle' ? '抛竿' : '收线中…'))}}</button>
+      <view class="catch-list">
+        <view wx:for="{{species}}" wx:key="icon" class="catch-row">
+          <image class="fish-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+          {{item.label}} {{roundState === 'ready' ? item.points + '分' : '×' + catches[item.points - 1]}}
+        </view>
+      </view>
+    </block>
+    <button wx:if="{{roundState === 'paused' || roundState === 'over'}}" class="exit-match" bindtap="leaveGame">{{roundState === 'paused' ? '放弃本局，回小屋' : '回到小屋'}}</button>
+    <view wx:if="{{gameWarning}}" class="game-warning">{{gameWarning}}</view>
+  </view>
+  <view wx:if="{{!game}}" class="bottom-nav">
     <button wx:for="{{tabs}}" wx:key="id" class="destination {{tab === item.id ? 'current' : ''}}" data-tab="{{item.id}}" bindtap="navigate"
       aria-label="{{item.label}}{{tab === item.id ? '，当前页面' : ''}}" hover-class="press">
       <image class="nav-image" src="/assets/{{item.icon}}.png" mode="aspectFit" aria-hidden="true" />{{item.label}}

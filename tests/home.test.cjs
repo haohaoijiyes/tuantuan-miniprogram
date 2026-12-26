@@ -776,3 +776,111 @@ test('broken wallets are never overwritten by playing or shopping', t => {
   assert.equal(room.data.walletError, '')
   assert.equal(room.data.balance, 0)
 })
+
+const gameKey = 'tuantuan.games'
+function play(t, game, initial) {
+  const world = setup(t, initial)
+  const { page, room } = world
+  page.selectComponent = () => room
+  page.openGame(event({ game }))
+  page.startGame()
+  return world
+}
+
+test('slide across the playfield, catch stars, avoid lions and pause in the background', t => {
+  const { page, storage } = play(t, 'stars')
+  const slide = x => page.slideGame({ board: { width: 300, left: 30 }, touches: [{ clientX: x }] })
+  slide(0)
+  assert.equal(page.data.playerX, 10)
+  slide(380)
+  assert.equal(page.data.playerX, 90)
+  slide(180)
+  t.mock.timers.tick(2080)
+  assert.equal(page.data.score, 1)
+  page.onHide()
+  const seconds = page.data.seconds
+  t.mock.timers.tick(90000)
+  assert.equal(page.data.seconds, seconds)
+  assert.equal(page.data.roundState, 'paused')
+  page.resumeGame()
+  const objects = page.match.objects
+  for (const drop of objects) drop.x = drop.lion ? 50 : 10
+  t.mock.timers.tick(1800)
+  assert.equal(page.data.score, 0)
+  assert.equal(page.data.mood, 'oops')
+  page.leaveGame()
+  page.leaveGame()
+  t.mock.timers.tick(31000)
+  assert.equal(page.data.tab, 'home')
+  assert.equal(storage.has(gameKey), false)
+})
+
+test('fishing handles early, late, timely and duplicate reels without adoption or coin rewards', t => {
+  const { page, storage } = play(t, 'fishing')
+  page.reel()
+  page.reel()
+  assert.equal(page.data.hook, 'missed')
+  t.mock.timers.tick(1000)
+  page.reel()
+  t.mock.timers.tick(4000)
+  assert.equal(page.data.hook, 'missed')
+  t.mock.timers.tick(1000)
+  page.reel()
+  const wait = page.match.bite + 100 - (Date.now() - page.match.start)
+  t.mock.timers.tick(wait)
+  assert.equal(page.data.hook, 'bite')
+  page.onHide()
+  t.mock.timers.tick(30000)
+  page.resumeGame()
+  page.reel()
+  page.reel()
+  assert.equal(page.data.hook, 'caught')
+  const score = page.data.score
+  assert.ok(score >= 1 && score <= 3)
+  assert.equal(page.data.catches[score - 1], 1)
+  t.mock.timers.tick(30000)
+  assert.equal(page.data.roundState, 'over')
+  assert.equal(page.data.newBest, true)
+  assert.deepEqual(storage.get(gameKey), { stars: 0, fishing: score })
+  page.startGame()
+  t.mock.timers.tick(30000)
+  assert.equal(page.data.newBest, false)
+  assert.equal(page.data.best, score)
+  assert.equal(storage.has('tuantuan.market'), false)
+  assert.equal(storage.has('tuantuan.kitten'), false)
+})
+
+test('scores respect newer records in storage and keep previous outfits', t => {
+  const { page, storage } = play(t, 'stars', new Map([
+    [gameKey, { stars: 4, fishing: 5 }], ['tuantuan.studio', { accessory: 'flower', outfit: 'denim' }],
+  ]))
+  assert.equal(page.data.gameCoat, 'denim')
+  assert.equal(page.data.gameHat, 'flower')
+  storage.set(gameKey, { stars: 45, fishing: 9 })
+  t.mock.timers.tick(30000)
+  assert.equal(page.data.best, 45)
+  assert.equal(page.data.newBest, false)
+  assert.deepEqual(storage.get(gameKey), { stars: 45, fishing: 9 })
+  page.startGame()
+  storage.set(gameKey, { stars: 0, fishing: 9 })
+  t.mock.timers.tick(2200)
+  page.setData({ score: 50 })
+  page.finishGame()
+  assert.deepEqual(storage.get(gameKey), { stars: 50, fishing: 9 })
+})
+
+test('an unreadable score or failed write cannot destroy a previous game record', t => {
+  const bad = { stars: -1, fishing: 7 }
+  const { page, storage } = play(t, 'stars', new Map([[gameKey, bad]]))
+  t.mock.timers.tick(30000)
+  assert.equal(storage.get(gameKey), bad)
+  assert.match(page.data.gameWarning, /未能保存/)
+  storage.set(gameKey, { stars: 0, fishing: 8 })
+  wx.setStorageSync = () => { throw Error('full') }
+  page.startGame()
+  t.mock.timers.tick(2100)
+  page.finishGame()
+  assert.equal(page.data.score, 1)
+  assert.match(page.data.gameWarning, /未能保存/)
+  assert.deepEqual(storage.get(gameKey), { stars: 0, fishing: 8 })
+})

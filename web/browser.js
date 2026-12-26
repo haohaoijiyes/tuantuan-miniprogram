@@ -47,6 +47,7 @@ function bindGestures(node, instance) {
   for (const [type, attribute] of Object.entries(events)) {
     node.addEventListener(type, event => {
       if (type === 'pointerdown') {
+        if (node.classList.contains('game-board') && event.target.closest('button')) return
         if (event.button !== 0) return
         node.setPointerCapture(event.pointerId)
         const scene = node.closest('.scene')
@@ -57,7 +58,9 @@ function bindGestures(node, instance) {
       else points.set(event.pointerId, event)
       const catBox = type === 'pointerup' && instance.foodDrag
         ? node.getRootNode().querySelector('.cat-spot').getBoundingClientRect() : null
+      if (!node.hasAttribute(attribute)) return
       instance[node.getAttribute(attribute)]({
+        board: node.classList.contains('game-board') ? node.getBoundingClientRect() : null,
         currentTarget: node, touches: [...points.values()], changedTouches: [event], catBox,
       })
     })
@@ -212,9 +215,9 @@ function makeBackup() {
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
   return {
     format: 'tuantuan',
-    version: 5,
+    version: 6,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
+    data: { ...actor.saved, games: gamesModule.exports.records(), market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
   }
 }
 
