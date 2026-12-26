@@ -1,27 +1,44 @@
-<view class="scene {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
-  <image class="layer" src="/assets/room/room.png" mode="scaleToFill" aria-hidden="true" />
-  <button class="corner reset" bindtap="rest" aria-label="让小狮子归位，重置连击" hover-class="press">
+<view class="scene {{mode}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
+  <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : background}}.png" mode="scaleToFill" aria-hidden="true" />
+  <block wx:if="{{mode !== 'closet'}}">
+    <block wx:for="{{pieces}}" wx:key="id">
+      <view wx:if="{{layout[item.id]}}" class="furniture {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
+        style="left:{{layout[item.id] ? layout[item.id].x : 0}}%;top:{{layout[item.id] ? layout[item.id].y : 0}}%;width:{{item.size}}%;height:{{item.size / 0.72}}%">
+        <image class="layer" src="/assets/room/{{item.id}}.png" aria-hidden="true" />
+        <button wx:if="{{mode === 'decor'}}" class="target move-piece" data-piece="{{item.id}}" aria-label="拖动{{item.label}}"
+          bindtouchstart="startMove" catchtouchmove="movePiece" bindtouchend="endMove" bindtouchcancel="endMove" hover-class="none"></button>
+      </view>
+    </block>
+  </block>
+  <button wx:if="{{mode}}" class="corner reset-design" bindtap="resetDesign" aria-label="预览初始搭配" hover-class="press">
     <image class="corner-icon" src="/assets/icons/swap.png" aria-hidden="true" />
   </button>
-  <button class="corner sound-toggle" bindtap="toggleSound" aria-label="{{sound ? '关闭' : '开启'}}音效和轻振动" hover-class="press">
+  <button wx:if="{{mode === 'closet'}}" class="corner shuffle" bindtap="shuffle" aria-label="随机试一套" hover-class="press">
+    <image class="corner-icon" src="/assets/room/dice.png" aria-hidden="true" />
+  </button>
+  <button wx:if="{{!mode}}" class="corner reset" bindtap="rest" aria-label="让小狮子归位，重置连击" hover-class="press">
+    <image class="corner-icon" src="/assets/icons/swap.png" aria-hidden="true" />
+  </button>
+  <button wx:if="{{mode !== 'closet'}}" class="corner sound-toggle" bindtap="toggleSound" aria-label="{{sound ? '关闭' : '开启'}}音效和轻振动" hover-class="press">
     <image class="corner-icon" src="/assets/room/{{sound ? 'sound' : 'mute'}}.png" aria-hidden="true" />
   </button>
   <view class="speech" aria-live="polite">
-    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{line || '拖动甩飞，双指捏脸！'}}
+    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{mode === 'closet' ? '团团的衣柜' : (mode === 'decor' ? '拖动家具，再点图标收起' : (line || '拖动甩飞，双指捏脸！'))}}
   </view>
   <view class="actor rabbit">
     <view class="shade"></view>
     <view class="motion">
       <view class="body">
         <image class="layer" src="/assets/room/bunny.png" aria-hidden="true" />
-        <image class="layer" src="/assets/room/{{accessory}}.png" aria-hidden="true" />
+        <image wx:if="{{outfit !== 'plain'}}" class="layer clothes" src="/assets/room/{{outfit === 'plain' ? 'jam' : outfit}}.png" aria-hidden="true" />
+        <image wx:if="{{accessory !== 'none'}}" class="layer hat" src="/assets/room/{{accessory === 'none' ? 'bow' : accessory}}.png" aria-hidden="true" />
         <image class="layer {{action === 'hop' || action === 'hug' ? '' : 'blink'}}" src="/assets/room/{{action === 'hop' || action === 'hug' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
       </view>
     </view>
-    <button class="target" aria-label="摸摸小兔子团团" bindtap="hop" hover-class="none"></button>
-    <button class="accessory" aria-label="更换团团的头饰" bindtap="dress" hover-class="none"></button>
+    <button wx:if="{{!mode}}" class="target" aria-label="摸摸小兔子团团" bindtap="hop" hover-class="none"></button>
+    <button wx:if="{{!mode}}" class="accessory" aria-label="更换团团的头饰" bindtap="dress" hover-class="none"></button>
   </view>
-  <view class="actor lion" style="{{pose}}">
+  <view wx:if="{{mode !== 'closet'}}" class="actor lion" style="{{pose}}">
     <view class="shade"></view>
     <view class="motion" style="{{squeeze}}">
       <image class="layer tail" src="/assets/room/tail.png" aria-hidden="true" />
@@ -30,7 +47,7 @@
         <image class="layer {{!action || action === 'hop' ? 'blink' : ''}}" src="/assets/room/{{action === 'pinch' ? 'squint' : eyes}}.png" aria-hidden="true" />
       </view>
     </view>
-    <button class="target" aria-label="摸摸小狮子，也可以拖动或双指捏脸" bindtap="pet"
+    <button wx:if="{{!mode}}" class="target" aria-label="摸摸小狮子，也可以拖动或双指捏脸" bindtap="pet"
       bindtouchstart="grab" catchtouchmove="drag" bindtouchend="drop" bindtouchcancel="cancelGrab" hover-class="none"></button>
   </view>
   <image wx:if="{{action === 'hug'}}" class="love" src="/assets/icons/heart.png" aria-hidden="true" />
@@ -44,16 +61,57 @@
     <image wx:if="{{trick === 'flag'}}" class="overlay flag" src="/assets/room/flag.png" />
   </view>
 </view>
-<view class="play">
+<view wx:if="{{!mode}}" class="play">
+  <button class="entry open-closet" data-mode="closet" bindtap="edit" hover-class="press">
+    <image class="icon" src="/assets/room/closet.png" aria-hidden="true" />衣柜
+  </button>
   <button class="cuddle" bindtap="hug" hover-class="press">
     <image class="icon" src="/assets/icons/heart.png" aria-hidden="true" />抱抱团团
   </button>
   <button class="box" bindtap="punch" hover-class="press">
     <image class="icon" src="/assets/icons/fist.png" aria-hidden="true" />揍揍狮子
   </button>
+  <button class="entry open-decor" data-mode="decor" bindtap="edit" hover-class="press">
+    <image class="icon" src="/assets/room/cottage.png" aria-hidden="true" />布置
+  </button>
 </view>
-<view class="tools">
+<view wx:if="{{!mode}}" class="tools">
   <button wx:for="{{props}}" wx:key="id" class="tool tool-{{item.id}}" data-tool="{{item.id}}" bindtap="prank" hover-class="press">
     <image class="tool-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
   </button>
+</view>
+<view wx:if="{{mode}}" class="editor">
+  <view wx:if="{{mode === 'closet'}}">
+    <view class="choices">
+      <button wx:for="{{outfits}}" wx:key="id" class="choice {{item.id === outfit ? 'chosen' : ''}}"
+        aria-pressed="{{item.id === outfit}}" data-field="outfit" data-id="{{item.id}}" bindtap="choose" hover-class="press">
+        <image class="sample" src="/assets/room/mini-{{item.id}}.png" aria-hidden="true" />{{item.label}}
+      </button>
+    </view>
+    <view class="choices">
+      <button wx:for="{{hats}}" wx:key="id" class="choice {{item.id === accessory ? 'chosen' : ''}}"
+        aria-pressed="{{item.id === accessory}}" data-field="accessory" data-id="{{item.id}}" bindtap="choose" hover-class="press">
+        <image class="sample" src="/assets/room/mini-{{item.id}}.png" aria-hidden="true" />{{item.label}}
+      </button>
+    </view>
+  </view>
+  <view wx:if="{{mode === 'decor'}}">
+    <view class="choices">
+      <button wx:for="{{backgrounds}}" wx:key="id" class="choice theme {{item.id === background ? 'chosen' : ''}}"
+        aria-pressed="{{item.id === background}}" data-field="background" data-id="{{item.id}}" bindtap="choose" hover-class="press">
+        <image class="swatch" src="/assets/room/{{item.id}}.png" mode="aspectFill" aria-hidden="true" />{{item.label}}
+      </button>
+    </view>
+    <view class="choices">
+      <button wx:for="{{pieces}}" wx:key="id" class="choice {{layout[item.id] ? 'chosen' : ''}}"
+        aria-pressed="{{layout[item.id] ? true : false}}" data-piece="{{item.id}}" bindtap="togglePiece" hover-class="press">
+        <image class="sample" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
+      </button>
+    </view>
+  </view>
+  <view wx:if="{{notice}}" class="notice" aria-live="polite">{{notice}}</view>
+  <view class="choices">
+    <button class="cancel-design" bindtap="cancelDesign" hover-class="press">取消</button>
+    <button class="save-design" bindtap="saveDesign" hover-class="press">{{mode === 'closet' ? '保存造型' : '保存布置'}}</button>
+  </view>
 </view>

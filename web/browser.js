@@ -30,7 +30,8 @@ const wx = {
   vibrateShort() { navigator.vibrate?.(15) },
   prefersReducedMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches },
   nextTick(fn) { requestAnimationFrame(fn) },
-  pageScrollTo({selector}) {
+  pageScrollTo({selector, scrollTop}) {
+    if (scrollTop !== undefined) return window.scrollTo(0, scrollTop)
     document.querySelector(selector)?.scrollIntoView({
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
@@ -53,7 +54,7 @@ function bindGestures(node, instance) {
       if (type === 'pointercancel') points.clear()
       else if (type === 'pointerup') points.delete(event.pointerId)
       else points.set(event.pointerId, event)
-      instance[node.getAttribute(attribute)]({ touches: [...points.values()] })
+      instance[node.getAttribute(attribute)]({ currentTarget: node, touches: [...points.values()] })
     })
   }
 }
@@ -181,9 +182,9 @@ function makeBackup() {
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
   return {
     format: 'tuantuan',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
-    data: { accessory: actor.data.accessory, moodRecords },
+    data: { ...actor.saved, moodRecords },
   }
 }
 
@@ -214,8 +215,8 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    status.textContent = '已请求下载，包含头饰和 ' + backup.data.moodRecords.length +
-      ' 条记录。请在浏览器下载列表中查看。' + (page.data.draft.trim() ? '未保存的草稿未导出。' : '')
+    status.textContent = '已请求下载，包含已保存的造型、小屋和 ' + backup.data.moodRecords.length +
+      ' 条记录。请在浏览器下载列表中查看。' + (actor.data.mode ? '试用中的改动未导出。' : '') + (page.data.draft.trim() ? '未保存的草稿未导出。' : '')
   } catch {
     status.classList.add('error')
     status.textContent = '无法下载存档，请检查当前浏览器的下载设置。'

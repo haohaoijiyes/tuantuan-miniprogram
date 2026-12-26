@@ -1,4 +1,11 @@
 {
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "docs" },
+      { "type": "folder", "value": "tests" },
+      { "type": "folder", "value": "web" }
+    ]
+  },
   "appid": "touristappid",
   "projectname": "tuantuan-miniprogram",
   "description": "不做米糊糊 · 给团团的小程序",

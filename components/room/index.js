@@ -1,4 +1,5 @@
 const gestures = require('./gestures')
+const studio = require('./studio')
 const props = [
   { id: 'hammer', label: '充气锤' },
   { id: 'slipper', label: '小拖鞋' },
@@ -7,7 +8,7 @@ const props = [
   { id: 'water', label: '水枪' },
 ]
 const milestones = { 5: 'stars', 10: 'burst', 20: 'shield', 30: 'dodge', 50: 'spin', 100: 'flag' }
-const accessoryKey = 'tuantuan.accessory'
+const designKey = 'tuantuan.studio'
 const moodReplies = {
   tired: '小狮子把靠垫拍松了。',
   hurt: '团团，靠过来一点吧。',
@@ -40,7 +41,7 @@ Component({
       type: String,
       value: '',
       observer(value, previous) {
-        if (previous && moodReplies[value]) {
+        if (!this.data.mode && previous && moodReplies[value]) {
           this.react(value === 'happy' ? 'hop' : 'pet', moodReplies[value])
         }
       },
@@ -48,7 +49,14 @@ Component({
   },
 
   data: {
-    accessory: 'bow',
+    ...studio.design(),
+    mode: '',
+    moving: '',
+    notice: '',
+    outfits: studio.catalog.outfit,
+    hats: studio.catalog.accessory,
+    backgrounds: studio.catalog.background,
+    pieces: studio.pieces,
     action: '',
     alternate: false,
     line: '',
@@ -66,11 +74,14 @@ Component({
     attached() {
       this.turns = {}
       this.sequence = 0
+      this.saved = studio.design()
       try {
-        if (wx.getStorageSync(accessoryKey) === 'flower') this.setData({ accessory: 'flower' })
+        const saved = wx.getStorageSync(designKey)
+        this.saved = studio.design(saved || { accessory: wx.getStorageSync('tuantuan.accessory') })
       } catch (error) {
-        // 换装存储不可用时仍可在本次会话试玩。
+        // Storage may be disabled. Keep the default look available for play.
       }
+      this.setData(this.saved)
     },
     ready() { this.measure() },
     detached() {
@@ -81,8 +92,9 @@ Component({
   },
 
   pageLifetimes: {
-    resize() { this.rest(); this.measure() },
+    resize() { this.endMove(); this.rest(); this.measure() },
     hide() {
+      this.endMove()
       if (this.player) this.player.stop()
       this.rest()
     },
@@ -245,12 +257,105 @@ Component({
       this.triggerEvent('hug')
     },
 
+    edit(event) {
+      const mode = event.currentTarget.dataset.mode
+      if (this.data.mode || !['closet', 'decor'].includes(mode)) return
+      this.rest()
+      this.setData({ mode, notice: '' })
+      wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+      this.measure()
+    },
+
+    choose(event) {
+      const { field, id } = event.currentTarget.dataset
+      const allowed = this.data.mode === 'closet' ? ['accessory', 'outfit'] : ['background']
+      if (!this.data.mode || !allowed.includes(field)) return
+      if (studio.catalog[field].some(item => item.id === id)) {
+        this.setData({ [field]: id, notice: '' })
+      }
+    },
+
+    shuffle() {
+      if (this.data.mode !== 'closet') return
+      this.setData({
+        outfit: studio.different(studio.catalog.outfit, this.data.outfit),
+        accessory: studio.different(studio.catalog.accessory, this.data.accessory),
+        notice: '',
+      })
+    },
+
+    togglePiece(event) {
+      if (this.data.mode !== 'decor') return
+      const piece = studio.pieces.find(item => item.id === event.currentTarget.dataset.piece)
+      if (!piece) return
+      this.endMove()
+      const layout = { ...this.data.layout }
+      if (layout[piece.id]) delete layout[piece.id]
+      else layout[piece.id] = studio.position(piece, piece.x, piece.y)
+      this.setData({ layout, notice: '' })
+    },
+
+    startMove(event) {
+      const piece = studio.pieces.find(item => item.id === event.currentTarget.dataset.piece)
+      if (this.data.mode !== 'decor' || !piece || this.move || !event.touches.length) return
+      const point = this.data.layout[piece.id]
+      if (!point) return
+      const finger = event.touches[0]
+      this.move = { piece, point, x: finger.clientX, y: finger.clientY, width: this.sceneWidth || 375 }
+      this.setData({ moving: piece.id, notice: '' })
+    },
+
+    movePiece(event) {
+      if (!this.move || event.touches.length !== 1) return
+      const { piece, point, x, y, width } = this.move
+      const finger = event.touches[0]
+      const next = studio.position(piece, point.x + (finger.clientX - x) * 100 / width,
+        point.y + (finger.clientY - y) * 100 / (width * .72))
+      this.setData({ layout: { ...this.data.layout, [piece.id]: next } })
+    },
+
+    endMove() {
+      if (!this.move) return
+      this.move = null
+      this.setData({ moving: '' })
+    },
+
+    resetDesign() {
+      this.endMove()
+      if (this.data.mode === 'closet') this.setData({ outfit: 'plain', accessory: 'bow', notice: '' })
+      if (this.data.mode === 'decor') this.setData({ layout: {}, background: 'room', notice: '' })
+    },
+
+    cancelDesign() {
+      this.endMove()
+      this.setData({ ...this.saved, mode: '', notice: '' })
+    },
+
+    saveDesign() {
+      if (!this.data.mode) return
+      this.endMove()
+      const next = studio.design(this.data)
+      try {
+        wx.setStorageSync(designKey, next)
+      } catch (error) {
+        this.setData({ notice: '保存失败，请检查本机存储后重试。' })
+        return
+      }
+      this.saved = next
+      const closet = this.data.mode === 'closet'
+      this.setData({ mode: '', notice: '' })
+      this.react('hop', closet ? '新造型穿好啦！' : '小屋布置好啦！')
+    },
+
     dress() {
+      if (this.data.mode) return
       const accessory = this.data.accessory === 'bow' ? 'flower' : 'bow'
       this.setData({ accessory })
       this.react('hop', accessory === 'flower' ? '给团团戴上一朵小花！' : '粉色蝴蝶结，好看！')
+      const next = studio.design(this.data)
       try {
-        wx.setStorageSync(accessoryKey, accessory)
+        wx.setStorageSync(designKey, next)
+        this.saved = next
       } catch (error) {
         this.setData({ line: '换好啦，这次只能暂时戴着。' })
       }

@@ -12,9 +12,71 @@ async function exportSave(page) {
   assert.match(download.suggestedFilename(), /^tuantuan-\d{4}-[\dTZ-]+\.json$/)
   const backup = JSON.parse(await readFile(await download.path(), 'utf8'))
   assert.equal(backup.format, 'tuantuan')
-  assert.equal(backup.version, 1)
+  assert.equal(backup.version, 2)
   assert.equal(new Date(backup.exportedAt).toISOString(), backup.exportedAt)
   return backup.data
+}
+
+const original = { accessory: 'bow', outfit: 'plain', background: 'room', layout: {} }
+
+async function checkStudio(page) {
+  const el = selector => page.locator(selector)
+  const tap = selector => el(selector).tap()
+  await page.evaluate(() => localStorage.setItem('tuantuan.accessory', JSON.stringify('flower')))
+  await page.reload()
+  await tap('.open-closet')
+  assert.ok(await el('.chosen[data-id="flower"]').isVisible())
+  await tap('.shuffle')
+  assert.ok(await el('.clothes').isVisible())
+  await tap('[data-id="none"]')
+  assert.ok(await el('.hat').isHidden())
+  await tap('.cancel-design')
+  assert.ok(await el('.clothes').isHidden())
+  await tap('.open-closet')
+  await tap('[data-id="jam"]')
+  await tap('[data-id="crown"]')
+  assert.deepEqual(await exportSave(page), { ...original, accessory: 'flower', moodRecords: [] })
+  await tap('.save-design')
+  await tap('.open-decor')
+  await tap('[data-id="garden"]')
+  for (const piece of ['lamp', 'books', 'pot', 'nest', 'cloud']) {
+    await tap('.choice[data-piece="' + piece + '"]')
+  }
+  assert.equal(await el('.furniture:visible').count(), 5)
+  await tap('.choice[data-piece="books"]')
+  assert.equal(await el('.furniture:visible').count(), 4)
+  const target = '.move-piece[data-piece="nest"]'
+  const box = await el(target).boundingBox()
+  const scene = await el('.scene').boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints})
+  await touch('touchStart', [{ x, y }])
+  // A deliberate drag, with a pause before release to avoid a synthetic flick.
+  for (let step = 1; step <= 7; step++) {
+    await touch('touchMove', [{ x: x + scene.width * .05 * step, y }])
+  }
+  await page.waitForTimeout(120)
+  await touch('touchEnd', [])
+  await cdp.detach()
+  assert.ok((await el(target).boundingBox()).x - box.x > scene.width * .32)
+  await tap('.save-design')
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.studio')))
+  assert.equal(saved.background, 'garden')
+  assert.equal(saved.outfit, 'jam')
+  assert.equal(saved.accessory, 'crown')
+  assert.ok(Math.abs(saved.layout.nest.x - 48) < 1)
+  await page.reload()
+  assert.equal(await el('.furniture:visible').count(), 4)
+  assert.ok(await el('.clothes').isVisible())
+  await tap('.open-decor')
+  await tap('.reset-design')
+  assert.equal(await el('.furniture:visible').count(), 0)
+  await tap('.cancel-design')
+  assert.deepEqual(await exportSave(page), { ...saved, moodRecords: [] })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), scene.width)
+  return saved
 }
 
 async function checkPlay(page) {
@@ -91,7 +153,8 @@ async function check(browser, width, url) {
   assert.equal(await el('.actor').count(), 2)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   assert.ok(await el('main img').evaluateAll(imgs => imgs.length > 10 && imgs.every(img => img.naturalWidth)))
-  assert.deepEqual(await exportSave(page), { accessory: 'bow', moodRecords: [] })
+  assert.deepEqual(await exportSave(page), { ...original, moodRecords: [] })
+  const look = await checkStudio(page)
   await checkPlay(page)
   await tap('.rabbit .target')
   assert.ok(await el('.scene.hop').isVisible())
@@ -129,16 +192,16 @@ async function check(browser, width, url) {
   assert.equal(records.length, 2)
   await page.reload()
   // Export without opening the journal. Only app data should be present.
-  assert.deepEqual(await exportSave(page), { accessory: 'flower', moodRecords: records })
-  assert.match(await el('.rabbit .body img').nth(1).getAttribute('src'), /^data:image/)
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.accessory'))), 'flower')
+  assert.deepEqual(await exportSave(page), { ...look, accessory: 'bow', moodRecords: records })
+  assert.match(await el('.rabbit .hat').getAttribute('src'), /^data:image/)
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.studio')).accessory), 'bow')
   await tap('.journal')
   assert.equal(await el('.record-text').first().innerText(), '今天有彩虹 🌈')
   page.once('dialog', dialog => dialog.accept())
   await el('.delete-button').first().tap()
   assert.equal(await el('.record-text').innerText(), draft)
   await el('textarea').fill('还没保存')
-  assert.deepEqual(await exportSave(page), { accessory: 'flower', moodRecords: [records[1]] })
+  assert.deepEqual(await exportSave(page), { ...look, accessory: 'bow', moodRecords: [records[1]] })
   assert.match(await el('#backup-status').innerText(), /草稿未导出/)
   assert.equal(await el('textarea').inputValue(), '还没保存')
   page.once('dialog', dialog => dialog.dismiss())
