@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
 const { buildSite, names } = require('./site.cjs')
-const version = 'V2.12.1'
+const version = 'V2.12.2'
 const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
@@ -125,6 +125,21 @@ function build() {
   </button>
   <input type="file" id="save-file" accept=".json,application/json" hidden>
   <p id="backup-info">含小屋、菜园、背包与日记，明文保存在本机。<br>导入会替换当前存档，请先导出备份。</p>
+  <div class="backup-tools">
+    <button id="check-save" type="button">核对文件</button>
+    <input type="file" id="check-file" accept=".json,application/json" hidden>
+    <button id="text-save" type="button" aria-controls="text-panel" aria-expanded="false">文字备份</button>
+  </div>
+  <section id="text-panel" hidden aria-label="文字备份">
+    <strong id="save-summary"></strong>
+    <p>找不到下载文件？复制存档，粘贴到本机笔记并保存。文字含私人日记，请勿转发，留意剪贴板和笔记的云同步。</p>
+    <button id="copy-save" type="button">复制本机存档</button>
+    <textarea id="manual-copy" aria-label="长按全选并复制存档" readonly hidden></textarea>
+    <p>从笔记复制回来，粘到下方核对。核对不会更改进度。</p>
+    <textarea id="paste-save" aria-label="粘贴存档文字" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="在这里粘贴完整的存档文字"></textarea>
+    <button id="check-text" type="button">核对文字</button>
+    <button id="restore-text" type="button" hidden>导入这份文字存档</button>
+  </section>
   <div id="previous-save" hidden>
     <button id="undo-import" type="button">还原导入前存档</button>
     <button id="clear-previous" type="button">删除旧备份</button>

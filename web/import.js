@@ -33,7 +33,7 @@ const filePicker = document.querySelector('#save-file')
 const feedback = document.querySelector('#backup-status')
 const previousKey = 'tuantuan.beforeImport'
 const previous = document.querySelector('#previous-save')
-function reportImport(message, error = false) {
+function reportBackup(message, error = false) {
   feedback.classList.toggle('error', error)
   feedback.textContent = message
   feedback.scrollIntoView({ block: 'nearest' })
@@ -44,20 +44,19 @@ function replaceSave(input) {
   try {
     next = parseSave(input)
   } catch {
-    reportImport('存档格式不支持或数据不完整。请选择团团导出的格式 7 文件。', true)
+    reportBackup('存档格式不支持或数据不完整。请选择团团导出的格式 7 文件。', true)
     return
   }
-  if (!storage || sessionChanged()) return reportImport('本机存储不可用或别处刚导入存档，请刷新后再试。', true)
+  if (!storage || sessionChanged()) return reportBackup('本机存储不可用或别处刚导入存档，请刷新后再试。', true)
   const keys = Object.keys(next).map(key => 'tuantuan.' + key)
   const original = new Map(keys.map(key => [key, storage.getItem(key)]))
   const haveProgress = [...original.values(), storage.getItem('tuantuan.accessory')].some(value => value !== null)
   const info = new Date(input.exportedAt).toLocaleString() + ' 的存档\n' +
-    next.market.balance + ' 枚萝萝币，' + next.life.entries.length + ' 条生活记录，' +
-    next.moodRecords.length + ' 条心情记录。\n\n'
+    totals(next) + '。\n\n'
   if (!window.confirm('导入 ' + info + '将替换本机进度和日记，未保存的草稿会丢失。' +
     (haveProgress ? '本机会保留一份替换前的备份，覆盖上一次备份。' : '') + '确认继续吗？')) return
   if (sessionChanged() || keys.some(key => original.get(key) !== storage.getItem(key))) {
-    return reportImport('本机存档刚有变化，请重新选择文件。', true)
+    return reportBackup('本机存档刚有变化，请重新选择文件。', true)
   }
   const written = []
   const write = (key, raw) => raw === null ? storage.removeItem(key) : storage.setItem(key, raw)
@@ -80,35 +79,138 @@ function replaceSave(input) {
     try {
       for (const key of written) storage.removeItem(key)
       for (const key of written) write(key, original.get(key))
-      reportImport('未能导入，已保留原存档。请检查可用空间和本机数据。', true)
+      reportBackup('未能导入，已保留原存档。请检查可用空间和本机数据。', true)
     } catch {
-      reportImport('存储异常，请保留备份文件并检查本机存档。', true)
+      reportBackup('存储异常，请保留备份文件并检查本机存档。', true)
     }
     return
   }
   location.reload()
 }
 
-document.querySelector('#import-save').onclick = () => filePicker.click()
-filePicker.onchange = async () => {
-  const file = filePicker.files[0]
-  filePicker.value = ''
-  if (!file) return
-  if (file.size > 16 * 1024 * 1024) return reportImport('文件太大，请选择 16 MB 以内的团团存档。', true)
+const maxBytes = 16 * 1024 * 1024
+const checkFile = document.querySelector('#check-file')
+const panel = document.querySelector('#text-panel')
+const openText = document.querySelector('#text-save')
+const summary = document.querySelector('#save-summary')
+const manualCopy = document.querySelector('#manual-copy')
+const pasted = document.querySelector('#paste-save')
+const restoreText = document.querySelector('#restore-text')
+
+function totals(data) {
+  return data.market.balance + ' 枚萝萝币，' + data.life.entries.length + ' 条生活记录，' +
+    data.moodRecords.length + ' 条心情记录'
+}
+
+// Compare the saved fields only. A new export always has a different timestamp.
+function verifyBackup(input) {
   try {
-    replaceSave(JSON.parse(await file.text()))
+    parseSave(input)
   } catch {
-    reportImport('无法读取文件，请选择导出的 JSON 存档。', true)
+    reportBackup('备份不完整或格式不支持。本机进度未改动。', true)
+    return false
+  }
+  let match
+  try {
+    match = sameData(input.data, makeBackup().data) ? '与当前进度一致。' : '与当前进度有差异。'
+  } catch {
+    match = '无法读取当前进度进行比对。'
+  }
+  reportBackup('备份可读，' + new Date(input.exportedAt).toLocaleString() + ' 导出，' +
+    totals(input.data) + '。' + match + '未导入。')
+  return true
+}
+
+// Separate pickers prevent a cancelled verification from changing the next import.
+document.querySelector('#import-save').onclick = () => filePicker.click()
+document.querySelector('#check-save').onclick = () => {
+  feedback.textContent = ''
+  checkFile.click()
+}
+for (const picker of [filePicker, checkFile]) {
+  picker.onchange = async () => {
+    const file = picker.files[0]
+    picker.value = ''
+    if (!file) return
+    if (file.size > maxBytes) return reportBackup('文件太大，请选择 16 MB 以内的团团存档。', true)
+    try {
+      const input = JSON.parse(await file.text())
+      if (picker === checkFile) verifyBackup(input)
+      else replaceSave(input)
+    } catch {
+      reportBackup('无法读取文件，请选择导出的 JSON 存档。', true)
+    }
   }
 }
+
+function showProgress(data) {
+  summary.textContent = (storage ? '本机存档' : '仅本次打开有效') + '\n' + totals(data)
+}
+
+openText.onclick = () => {
+  panel.hidden = !panel.hidden
+  openText.setAttribute('aria-expanded', String(!panel.hidden))
+  feedback.textContent = ''
+  manualCopy.hidden = restoreText.hidden = true
+  manualCopy.value = pasted.value = ''
+  if (panel.hidden) return
+  try {
+    showProgress(makeBackup().data)
+  } catch {
+    summary.textContent = '无法读取完整进度，请保留浏览器数据。'
+  }
+  panel.scrollIntoView({ block: 'nearest' })
+}
+
+document.querySelector('#copy-save').onclick = async () => {
+  let text
+  manualCopy.hidden = true
+  try {
+    const backup = makeBackup()
+    showProgress(backup.data)
+    text = JSON.stringify(backup)
+  } catch {
+    return reportBackup('读不到完整的存档，未导出。请保留浏览器数据。', true)
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+    if (!panel.hidden) reportBackup('已复制，记得粘贴到本机笔记并保存。' + draftNotice())
+  } catch {
+    if (panel.hidden) return
+    // In-app browsers may block clipboard access. Allow an explicit long press instead.
+    manualCopy.value = text
+    manualCopy.hidden = false
+    manualCopy.select()
+    reportBackup('请长按上方选中的文字，全选复制到本机笔记并保存。' + draftNotice())
+  }
+}
+
+pasted.oninput = () => {
+  restoreText.hidden = true
+  feedback.textContent = ''
+}
+document.querySelector('#check-text').onclick = () => {
+  restoreText.hidden = true
+  if (new Blob([pasted.value]).size > maxBytes) return reportBackup('文字备份不能超过 16 MB。', true)
+  try {
+    restoreText.hidden = !verifyBackup(JSON.parse(pasted.value))
+  } catch {
+    reportBackup('请从笔记复制完整的存档文字，粘贴后再核对。', true)
+  }
+}
+restoreText.onclick = () => {
+  try { replaceSave(JSON.parse(pasted.value)) }
+  catch { reportBackup('无法读取文字备份，请重新核对。', true) }
+}
+
 if (storage && storage.getItem(previousKey)) previous.hidden = false
 document.querySelector('#undo-import').onclick = () => {
   try { replaceSave(JSON.parse(storage.getItem(previousKey))) }
-  catch { reportImport('无法读取本机备份。', true) }
+  catch { reportBackup('无法读取本机备份。', true) }
 }
 document.querySelector('#clear-previous').onclick = () => {
   if (!window.confirm('删除上一次导入前的本机备份？当前进度会保留。')) return
   storage.removeItem(previousKey)
   previous.hidden = true
-  reportImport('已删除旧备份。')
+  reportBackup('已删除旧备份。')
 }

@@ -68,6 +68,44 @@ async function main() {
     assert.equal(backup.data.market.farm.fields[0].id, 'berryfruit')
     assert.equal(backup.data.moodRecords.length, 1)
     const original = await saved()
+    const status = el('#backup-status')
+    await el('#check-file').setInputFiles(await download.path())
+    await status.filter({ hasText: '与当前进度一致' }).waitFor()
+    await el('#check-file').setInputFiles({
+      name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"format":'),
+    })
+    await status.filter({ hasText: '无法读取文件' }).waitFor()
+    await page.evaluate(() => {
+      // Simulate a browser with no usable download or clipboard integration.
+      URL.createObjectURL = () => { throw Error('Unavailable') }
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+    })
+    await tap('#export-save')
+    assert.match(await status.innerText(), /文字备份/)
+    await tap('#text-save')
+    assert.match(await el('#save-summary').innerText(), /10 枚萝萝币/)
+    await tap('#copy-save')
+    const text = await el('#manual-copy').inputValue()
+    assert.deepEqual(JSON.parse(text).data, backup.data)
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text } } })
+    })
+    await tap('#copy-save')
+    assert.deepEqual(JSON.parse(await page.evaluate(() => window.copied)).data, backup.data)
+    assert.ok(await el('#manual-copy').isHidden())
+    await el('#paste-save').fill(text)
+    await tap('#check-text')
+    assert.match(await status.innerText(), /与当前进度一致/)
+    assert.ok(await el('#restore-text').isVisible())
+    await el('#paste-save').fill(text.slice(0, -1))
+    assert.ok(await el('#restore-text').isHidden())
+    await tap('#check-text')
+    assert.match(await status.innerText(), /完整的存档文字/)
+    await tap('#text-save')
+    assert.equal(await el('#paste-save').inputValue(), '')
+    assert.equal(await el('#manual-copy').inputValue(), '')
+    assert.deepEqual(await saved(), original)
+    console.log('OK: file verification, download failure, clipboard fallback and incomplete text')
 
     // Close the page, launch from the manifest URL with the server unreachable.
     await page.close()
@@ -86,16 +124,29 @@ async function main() {
     assert.equal(JSON.parse(before['tuantuan.market']).balance, 20)
     console.log('OK: installability, subpath, offline launch and gameplay')
 
+    await tap('#text-save')
+    await el('#paste-save').fill(text)
+    await tap('#check-text')
+    assert.match(await el('#backup-status').innerText(), /与当前进度有差异/)
+    assert.deepEqual(await saved(), before)
+    page.once('dialog', d => d.dismiss())
+    await tap('#restore-text')
+    assert.deepEqual(await saved(), before)
+    await reloadAfter(() => tap('#restore-text'))
+    assert.equal((await saved())['tuantuan.market'], original['tuantuan.market'])
+    await reloadAfter(() => tap('#undo-import'))
+    assert.equal((await saved())['tuantuan.market'], before['tuantuan.market'])
+    const afterUndo = await saved()
     const corrupt = structuredClone(backup)
     corrupt.data.market.farm.bag.feed = -1
     for (const file of [corrupt, { ...backup, version: 123 }, { ...backup, data: {} }]) {
       await pick(file)
       await el('#backup-status.error').waitFor()
-      assert.deepEqual(await saved(), before)
+      assert.deepEqual(await saved(), afterUndo)
     }
     page.once('dialog', d => d.dismiss())
     await pick(backup)
-    assert.deepEqual(await saved(), before)
+    assert.deepEqual(await saved(), afterUndo)
     await page.evaluate(() => {
       const set = Storage.prototype.setItem
       Storage.prototype.setItem = function(key, value) {
@@ -109,7 +160,7 @@ async function main() {
     page.once('dialog', d => d.accept())
     await pick(backup)
     await el('#backup-status').filter({ hasText: '已保留原存档' }).waitFor()
-    assert.deepEqual(await saved(), before)
+    assert.deepEqual(await saved(), afterUndo)
     await reloadAfter(() => pick(backup))
     assert.equal((await saved())['tuantuan.market'], original['tuantuan.market'])
     assert.equal((await saved()).unrelated, 'unchanged')

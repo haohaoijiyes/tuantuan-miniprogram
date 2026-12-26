@@ -235,15 +235,18 @@ function makeBackup() {
   return backup
 }
 
+function draftNotice() {
+  return (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') +
+    (page.data.draft.trim() || page.data.form.kind ? '未保存的草稿未导出。' : '')
+}
+
 document.querySelector('#export-save').addEventListener('click', () => {
-  const status = document.querySelector('#backup-status')
-  status.classList.remove('error')
+  feedback.textContent = ''
   let backup
   try {
     backup = makeBackup()
   } catch {
-    status.classList.add('error')
-    status.textContent = '读不到完整的存档，未导出。请保留浏览器数据，稍后重试。'
+    reportBackup('读不到完整的存档，未导出。请保留浏览器数据，稍后重试。', true)
     return
   }
 
@@ -255,9 +258,9 @@ document.querySelector('#export-save').addEventListener('click', () => {
       const files = [new File([file], name, { type: 'application/json' })]
       if (navigator.canShare({ files })) {
         navigator.share({ files }).then(() => {
-          status.textContent = '请确认文件已保存到安全位置。存档包含私人日记。'
+          reportBackup('请在「文件」中确认保存，再点「核对文件」。' + draftNotice())
         }).catch(error => {
-          status.textContent = error.name === 'AbortError' ? '已取消导出。' : '无法分享文件，请检查系统设置后重试。'
+          reportBackup(error.name === 'AbortError' ? '已取消导出。' : '无法分享文件，请改用「文字备份」。')
         })
         return
       }
@@ -275,13 +278,9 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    status.textContent = '已请求下载，包含造型、小屋、萝萝币和收藏' + (backup.data.market.farm ? '、菜园和背包' : '') + (backup.data.kitten ? '、小乖' : '') +
-      '、' + backup.data.life.entries.length + ' 条生活记录和 ' + backup.data.moodRecords.length +
-      ' 条心情记录。请在浏览器下载列表中查看。' +
-      (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') +
-      (page.data.draft.trim() || page.data.form.kind ? '未保存的草稿未导出。' : '')
+    reportBackup('已请求下载 ' + name + '（' + totals(backup.data) + '）。请在浏览器下载列表中确认，再点「核对文件」。找不到时可用「文字备份」。' +
+      draftNotice())
   } catch {
-    status.classList.add('error')
-    status.textContent = '无法下载存档，请检查当前浏览器的下载设置。'
+    reportBackup('无法下载存档，请改用「文字备份」。', true)
   }
 })
