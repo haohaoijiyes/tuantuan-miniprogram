@@ -42,7 +42,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   border-top: 1px dashed #e5c8b3;
   text-align: center;
 }
-#export-save {
+#export-save, #import-save {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -56,6 +56,8 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.28rem, 14px);
   font-weight: 600;
 }
+#import-save { background: #e3f5e7; border-color: #a3c9af; color: #385c46; }
+#previous-save button { color: #824731; font-size: 13px; min-height: 44px; padding: 0 .15rem; text-decoration: underline; }
 .backup p {
   margin: .15rem 0 0;
   color: #845942;

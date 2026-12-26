@@ -1,17 +1,27 @@
 // Browser equivalents of the WeChat APIs used by the home page.
 const memory = new Map()
-let storage
+const importKey = 'tuantuan.importTime'
+let storage, openedAt
 try {
   storage = window.localStorage
+  openedAt = storage.getItem(importKey)
 } catch {
+  storage = null
   document.querySelector('#storage-warning').hidden = false
 }
+function sessionChanged() {
+  return storage && storage.getItem(importKey) !== openedAt
+}
+window.addEventListener('storage', event => {
+  if (event.key === importKey && sessionChanged()) location.reload()
+})
 const wx = {
   getStorageSync(key) {
     const value = storage ? storage.getItem(key) : memory.get(key)
     return value ? JSON.parse(value) : ''
   },
   setStorageSync(key, data) {
+    if (sessionChanged()) throw Error('Stale save')
     if (storage) storage.setItem(key, JSON.stringify(data))
     else memory.set(key, JSON.stringify(data))
   },
@@ -208,17 +218,21 @@ window.addEventListener('pagehide', () => {
 // Read only this game's saved fields. Other sites on the same GitHub Pages
 // origin can share localStorage, and the records panel may never have opened.
 function makeBackup() {
-  if (!actor.data.hasCat && actor.data.catWarning) throw Error('Unreadable kitten save')
+  const look = wx.getStorageSync('tuantuan.studio')
+  const savedLook = look === '' ? studio.exports.design({ accessory: wx.getStorageSync('tuantuan.accessory') }) : look
+  const cat = wx.getStorageSync('tuantuan.kitten')
   const life = diaryModule.exports.readLife(wx.getStorageSync('tuantuan.life'))
   const saved = wx.getStorageSync('tuantuan.moodRecords')
   const moodRecords = saved === '' ? [] : saved
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
-  return {
+  const backup = {
     format: 'tuantuan',
     version: 7,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, games: gamesModule.exports.records(), market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
+    data: { ...savedLook, games: gamesModule.exports.records(), market: market.exports.read(), kitten: cat === '' ? null : cat, life, moodRecords },
   }
+  parseSave(backup)
+  return backup
 }
 
 document.querySelector('#export-save').addEventListener('click', () => {
@@ -235,11 +249,24 @@ document.querySelector('#export-save').addEventListener('click', () => {
 
   try {
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' })
+    const name = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    // Standalone iOS apps may have no download manager. Offer the system Files destination.
+    if (navigator.standalone && navigator.canShare && navigator.share && window.File) {
+      const files = [new File([file], name, { type: 'application/json' })]
+      if (navigator.canShare({ files })) {
+        navigator.share({ files }).then(() => {
+          status.textContent = '请确认文件已保存到安全位置。存档包含私人日记。'
+        }).catch(error => {
+          status.textContent = error.name === 'AbortError' ? '已取消导出。' : '无法分享文件，请检查系统设置后重试。'
+        })
+        return
+      }
+    }
     const link = document.createElement('a')
     if (!('download' in link)) throw Error('Download unavailable')
     const url = URL.createObjectURL(file)
     link.href = url
-    link.download = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    link.download = name
     document.body.append(link)
     try {
       link.click()

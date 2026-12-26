@@ -23,8 +23,7 @@ function day() {
   const d = new Date()
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
 }
-function read() {
-  const value = wx.getStorageSync(key)
+function read(value = wx.getStorageSync(key)) {
   if (value === '') return fresh()
   const allowed = (list, catalog) => Array.isArray(list) && new Set(list).size === list.length &&
     list.every(id => catalog.some(item => item.id === id))

@@ -6,8 +6,7 @@ const fish = [
   { icon: 'bluefin', label: '蓝莓鱼', points: 2 },
   { icon: 'sunfin', label: '小金鱼', points: 3 },
 ]
-function records() {
-  const stored = wx.getStorageSync(key)
+function records(stored = wx.getStorageSync(key)) {
   if (stored === '') return { stars: 0, fishing: 0 }
   if (!stored || ![stored.stars, stored.fishing].every(n => Number.isSafeInteger(n) && n >= 0)) {
     throw Error('Invalid game scores')

@@ -1,0 +1,168 @@
+// Browser integration against the same files and project path used by Pages.
+const { chromium } = require('playwright')
+const { readFile } = require('node:fs/promises')
+const assert = require('node:assert/strict')
+const { once } = require('node:events')
+const { build, server, site } = require('../web/preview.cjs')
+const { buildSite } = require('../web/site.cjs')
+
+async function main() {
+  const prefix = '/tuantuan-miniprogram/'
+  let files = site()
+  const http = server(prefix, () => files).listen(0, '127.0.0.1')
+  await once(http, 'listening')
+  const base = 'http://127.0.0.1:' + http.address().port + prefix
+  // A fresh temporary profile is needed because incognito blocks PWA installation.
+  const context = await chromium.launchPersistentContext('', {
+    executablePath: process.env.CHROMIUM_BIN,
+    viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true,
+  })
+  try {
+    const errors = []
+    context.setDefaultTimeout(8000)
+    context.on('page', p => p.on('pageerror', e => errors.push(e.message)))
+    let page = await context.newPage()
+    const el = selector => page.locator(selector)
+    const tap = selector => el(selector).tap()
+    const ready = () => el('#offline-state.ready').waitFor()
+    const saved = () => page.evaluate(() => ({ ...localStorage }))
+    const pick = obj => el('#save-file').setInputFiles({
+      name: 'test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(obj)),
+    })
+    const reloadAfter = async fn => {
+      page.once('dialog', d => d.accept())
+      await Promise.all([page.waitForEvent('load'), fn()])
+      await ready()
+    }
+
+    await page.goto(base + '?v=2.11')
+    await ready()
+    const cdp = await context.newCDPSession(page)
+    const { errors: manifestErrors, url } = await cdp.send('Page.getAppManifest')
+    assert.deepEqual(manifestErrors, [])
+    assert.equal(url, base + 'manifest.webmanifest')
+    assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors, [])
+    await cdp.detach()
+    await tap('#install-menu')
+    await tap('[data-platform=ios]')
+    assert.match(await el('#ios-tip').innerText(), /Safari/)
+    await tap('[data-platform=android]')
+    assert.match(await el('#android-tip').innerText(), /Edge/)
+    await tap('#go-saves')
+    assert.ok(await el('#import-save').isVisible())
+
+    await tap('.cuddle')
+    await tap('.farm-link')
+    await tap('.plot-box[data-slot="0"]')
+    await tap('.destination[data-tab=home]')
+    await tap('.journal')
+    await el('.record-input').fill('离线测试 <b>一朵云</b>')
+    await tap('.small-button:visible')
+    await page.evaluate(async () => {
+      localStorage.setItem('unrelated', 'unchanged')
+      await caches.open('some-unrelated-cache')
+    })
+    const [download] = await Promise.all([page.waitForEvent('download'), tap('#export-save')])
+    const backup = JSON.parse(await readFile(await download.path(), 'utf8'))
+    assert.equal(backup.data.market.balance, 10)
+    assert.equal(backup.data.market.farm.fields[0].id, 'berryfruit')
+    assert.equal(backup.data.moodRecords.length, 1)
+    const original = await saved()
+
+    // Close the page, launch from the manifest URL with the server unreachable.
+    await page.close()
+    await context.setOffline(true)
+    page = await context.newPage()
+    await page.goto(base)
+    await ready()
+    assert.deepEqual(await saved(), original)
+    await tap('.farm-link')
+    assert.equal(await el('.plot-box .plot-name').first().innerText(), '草莓')
+    await tap('.destination[data-tab=home]')
+    await tap('.journal')
+    assert.match(await el('.record-text').innerText(), /<b>一朵云<\/b>/)
+    await tap('.rabbit .target')
+    const before = await saved()
+    assert.equal(JSON.parse(before['tuantuan.market']).balance, 20)
+    console.log('OK: installability, subpath, offline launch and gameplay')
+
+    const corrupt = structuredClone(backup)
+    corrupt.data.market.farm.bag.feed = -1
+    for (const file of [corrupt, { ...backup, version: 123 }, { ...backup, data: {} }]) {
+      await pick(file)
+      await el('#backup-status.error').waitFor()
+      assert.deepEqual(await saved(), before)
+    }
+    page.once('dialog', d => d.dismiss())
+    await pick(backup)
+    assert.deepEqual(await saved(), before)
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'tuantuan.life') {
+          Storage.prototype.setItem = set
+          throw new DOMException('full', 'QuotaExceededError')
+        }
+        return set.call(this, key, value)
+      }
+    })
+    page.once('dialog', d => d.accept())
+    await pick(backup)
+    await el('#backup-status').filter({ hasText: '已保留原存档' }).waitFor()
+    assert.deepEqual(await saved(), before)
+    await reloadAfter(() => pick(backup))
+    assert.equal((await saved())['tuantuan.market'], original['tuantuan.market'])
+    assert.equal((await saved()).unrelated, 'unchanged')
+    await reloadAfter(() => tap('#undo-import'))
+    assert.equal((await saved())['tuantuan.market'], before['tuantuan.market'])
+    page.once('dialog', d => d.accept())
+    await tap('#clear-previous')
+    assert.equal((await saved())['tuantuan.beforeImport'], undefined)
+    console.log('OK: offline import, rejection, cancellation, failed write rollback and undo')
+
+    // An intact registration with an evicted cache must repair itself when online.
+    await context.setOffline(false)
+    await page.evaluate(async () => {
+      for (const key of await caches.keys()) if (key.startsWith('tuantuan-pwa:')) await caches.delete(key)
+    })
+    await page.reload()
+    await ready()
+    assert.equal(await page.evaluate(async () => (await caches.match('./index.html'))?.status), 200)
+
+    // First serve a mixed deployment, then a complete new version. Neither may overwrite a draft.
+    await context.setOffline(false)
+    const next = buildSite(build().replace('<title>', '<title>NEW '), 'TEST')
+    files = { ...next, 'index.html': files['index.html'] }
+    await tap('#install-menu')
+    await tap('#check-release')
+    await el('#release-info').filter({ hasText: '下载未完成' }).waitFor()
+    assert.ok(await el('#apply-release').isHidden())
+    await context.setOffline(true)
+    await page.goto(base + 'index.html?v=1')
+    await ready()
+    assert.doesNotMatch(await page.title(), /^NEW/)
+    await context.setOffline(false)
+    files = buildSite(build().replace('<title>', '<title>NEW '), 'TEST2')
+    await tap('#install-menu')
+    await tap('#check-release')
+    await el('#apply-release').waitFor()
+    page.once('dialog', d => d.dismiss())
+    await tap('#apply-release')
+    assert.doesNotMatch(await page.title(), /^NEW/)
+    const progress = await saved()
+    await reloadAfter(() => tap('#apply-release'))
+    assert.match(await page.title(), /^NEW/)
+    assert.deepEqual(await saved(), progress)
+    assert.ok(await page.evaluate(() => caches.has('some-unrelated-cache')))
+    await context.setOffline(true)
+    await page.goto(base + '?v=2.12')
+    await ready()
+    assert.match(await page.title(), /^NEW/)
+    assert.deepEqual(errors, [])
+    console.log('OK: incomplete update rejected, opt-in update, old links and save retention')
+  } finally {
+    await context.close()
+    http.close()
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

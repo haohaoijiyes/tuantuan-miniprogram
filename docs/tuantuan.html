@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffdebc">
+<meta name="theme-color" content="#fff1dc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.11 · 网页试玩</title>
+<title>团团和小狮子 V2.12</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -50,7 +50,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   border-top: 1px dashed #e5c8b3;
   text-align: center;
 }
-#export-save {
+#export-save, #import-save {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,6 +64,8 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.28rem, 14px);
   font-weight: 600;
 }
+#import-save { background: #e3f5e7; border-color: #a3c9af; color: #385c46; }
+#previous-save button { color: #824731; font-size: 13px; min-height: 44px; padding: 0 .15rem; text-decoration: underline; }
 .backup p {
   margin: .15rem 0 0;
   color: #845942;
@@ -564,7 +566,18 @@ button::after { border: 0; }
     </svg>
     导出存档
   </button>
-  <p id="backup-info">含小屋、菜园、背包与日记等，明文存到本机</p>
+  <button id="import-save" type="button" aria-describedby="backup-info">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 15V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+    </svg>
+    导入存档
+  </button>
+  <input type="file" id="save-file" accept=".json,application/json" hidden>
+  <p id="backup-info">含小屋、菜园、背包与日记，明文保存在本机。<br>导入会替换当前存档，请先导出备份。</p>
+  <div id="previous-save" hidden>
+    <button id="undo-import" type="button">还原导入前存档</button>
+    <button id="clear-previous" type="button">删除旧备份</button>
+  </div>
   <p id="backup-status" role="status"></p>
 </footer>
 <p id="storage-warning" role="status" hidden>浏览器未开放本地存储，本次游戏进度与日记仅在这次打开时有效。</p>
@@ -1359,7 +1372,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   border-top: 1px dashed #e5c8b3;
   text-align: center;
 }
-#export-save {
+#export-save, #import-save {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1373,6 +1386,8 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.28rem, 14px);
   font-weight: 600;
 }
+#import-save { background: #e3f5e7; border-color: #a3c9af; color: #385c46; }
+#previous-save button { color: #824731; font-size: 13px; min-height: 44px; padding: 0 .15rem; text-decoration: underline; }
 .backup p {
   margin: .15rem 0 0;
   color: #845942;
@@ -2252,8 +2267,7 @@ const fish = [
   { icon: 'bluefin', label: '蓝莓鱼', points: 2 },
   { icon: 'sunfin', label: '小金鱼', points: 3 },
 ]
-function records() {
-  const stored = wx.getStorageSync(key)
+function records(stored = wx.getStorageSync(key)) {
   if (stored === '') return { stars: 0, fishing: 0 }
   if (!stored || ![stored.stars, stored.fishing].every(n => Number.isSafeInteger(n) && n >= 0)) {
     throw Error('Invalid game scores')
@@ -2884,7 +2898,7 @@ const methods = {
   },
 }
 
-module.exports = { data, methods, readLife, today, stamp }
+module.exports = { data, methods, readLife, today, stamp, valid }
  })(diaryModule)
     const noteModule = { exports: {} }
     ;(function(module) { const moods = [
@@ -3672,8 +3686,7 @@ function day() {
   const d = new Date()
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
 }
-function read() {
-  const value = wx.getStorageSync(key)
+function read(value = wx.getStorageSync(key)) {
   if (value === '') return fresh()
   const allowed = (list, catalog) => Array.isArray(list) && new Set(list).size === list.length &&
     list.every(id => catalog.some(item => item.id === id))
@@ -4087,7 +4100,7 @@ const methods = {
   },
 }
 
-module.exports = { data, methods }
+module.exports = { data, methods, readCat }
  })(kitten, marketRequire)
     const studio = { exports: {} }
     ;(function(module, require) { const { goods } = require('./market')
@@ -5219,18 +5232,28 @@ Component({
 ({deal}, item) => (deal.button)]
     // Browser equivalents of the WeChat APIs used by the home page.
 const memory = new Map()
-let storage
+const importKey = 'tuantuan.importTime'
+let storage, openedAt
 try {
   storage = window.localStorage
+  openedAt = storage.getItem(importKey)
 } catch {
+  storage = null
   document.querySelector('#storage-warning').hidden = false
 }
+function sessionChanged() {
+  return storage && storage.getItem(importKey) !== openedAt
+}
+window.addEventListener('storage', event => {
+  if (event.key === importKey && sessionChanged()) location.reload()
+})
 const wx = {
   getStorageSync(key) {
     const value = storage ? storage.getItem(key) : memory.get(key)
     return value ? JSON.parse(value) : ''
   },
   setStorageSync(key, data) {
+    if (sessionChanged()) throw Error('Stale save')
     if (storage) storage.setItem(key, JSON.stringify(data))
     else memory.set(key, JSON.stringify(data))
   },
@@ -5427,17 +5450,21 @@ window.addEventListener('pagehide', () => {
 // Read only this game's saved fields. Other sites on the same GitHub Pages
 // origin can share localStorage, and the records panel may never have opened.
 function makeBackup() {
-  if (!actor.data.hasCat && actor.data.catWarning) throw Error('Unreadable kitten save')
+  const look = wx.getStorageSync('tuantuan.studio')
+  const savedLook = look === '' ? studio.exports.design({ accessory: wx.getStorageSync('tuantuan.accessory') }) : look
+  const cat = wx.getStorageSync('tuantuan.kitten')
   const life = diaryModule.exports.readLife(wx.getStorageSync('tuantuan.life'))
   const saved = wx.getStorageSync('tuantuan.moodRecords')
   const moodRecords = saved === '' ? [] : saved
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
-  return {
+  const backup = {
     format: 'tuantuan',
     version: 7,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, games: gamesModule.exports.records(), market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
+    data: { ...savedLook, games: gamesModule.exports.records(), market: market.exports.read(), kitten: cat === '' ? null : cat, life, moodRecords },
   }
+  parseSave(backup)
+  return backup
 }
 
 document.querySelector('#export-save').addEventListener('click', () => {
@@ -5454,11 +5481,24 @@ document.querySelector('#export-save').addEventListener('click', () => {
 
   try {
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' })
+    const name = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    // Standalone iOS apps may have no download manager. Offer the system Files destination.
+    if (navigator.standalone && navigator.canShare && navigator.share && window.File) {
+      const files = [new File([file], name, { type: 'application/json' })]
+      if (navigator.canShare({ files })) {
+        navigator.share({ files }).then(() => {
+          status.textContent = '请确认文件已保存到安全位置。存档包含私人日记。'
+        }).catch(error => {
+          status.textContent = error.name === 'AbortError' ? '已取消导出。' : '无法分享文件，请检查系统设置后重试。'
+        })
+        return
+      }
+    }
     const link = document.createElement('a')
     if (!('download' in link)) throw Error('Download unavailable')
     const url = URL.createObjectURL(file)
     link.href = url
-    link.download = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    link.download = name
     document.body.append(link)
     try {
       link.click()
@@ -5477,6 +5517,121 @@ document.querySelector('#export-save').addEventListener('click', () => {
     status.textContent = '无法下载存档，请检查当前浏览器的下载设置。'
   }
 })
+
+    // Reuse the game's parsers. Reject files that would be silently repaired or lose fields.
+function sameData(a, b) {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(k =>
+    Object.prototype.hasOwnProperty.call(b, k) && sameData(a[k], b[k]))
+}
+
+function parseSave(backup) {
+  if (backup?.format !== 'tuantuan' || backup.version !== 7 ||
+      typeof backup.exportedAt !== 'string' || !Number.isFinite(Date.parse(backup.exportedAt))) throw Error('Unknown backup')
+  const d = backup.data
+  const life = diaryModule.exports.readLife(d.life)
+  const moodRecords = d.moodRecords.map(({ id, when, mood, text }) => {
+    if (typeof id !== 'string' || !id || !diaryModule.exports.valid(when) ||
+        typeof mood !== 'string' || typeof text !== 'string') throw Error('Invalid mood')
+    return { id, when, mood, text }
+  })
+  for (const list of [life.entries, moodRecords]) {
+    if (new Set(list.map(row => row.id)).size !== list.length) throw Error('Duplicate record')
+  }
+  const design = studio.exports.design(d)
+  const fields = {
+    kitten: d.kitten === null ? null : kitten.exports.readCat(d.kitten),
+    games: gamesModule.exports.records(d.games), market: market.exports.read(d.market), life, moodRecords,
+  }
+  if (!sameData(d, { ...design, ...fields })) throw Error('Incomplete data')
+  return { studio: design, ...fields }
+}
+
+const filePicker = document.querySelector('#save-file')
+const feedback = document.querySelector('#backup-status')
+const previousKey = 'tuantuan.beforeImport'
+const previous = document.querySelector('#previous-save')
+function reportImport(message, error = false) {
+  feedback.classList.toggle('error', error)
+  feedback.textContent = message
+  feedback.scrollIntoView({ block: 'nearest' })
+}
+
+function replaceSave(input) {
+  let next
+  try {
+    next = parseSave(input)
+  } catch {
+    reportImport('存档格式不支持或数据不完整。请选择团团导出的格式 7 文件。', true)
+    return
+  }
+  if (!storage || sessionChanged()) return reportImport('本机存储不可用或别处刚导入存档，请刷新后再试。', true)
+  const keys = Object.keys(next).map(key => 'tuantuan.' + key)
+  const original = new Map(keys.map(key => [key, storage.getItem(key)]))
+  const haveProgress = [...original.values(), storage.getItem('tuantuan.accessory')].some(value => value !== null)
+  const info = new Date(input.exportedAt).toLocaleString() + ' 的存档\n' +
+    next.market.balance + ' 枚萝萝币，' + next.life.entries.length + ' 条生活记录，' +
+    next.moodRecords.length + ' 条心情记录。\n\n'
+  if (!window.confirm('导入 ' + info + '将替换本机进度和日记，未保存的草稿会丢失。' +
+    (haveProgress ? '本机会保留一份替换前的备份，覆盖上一次备份。' : '') + '确认继续吗？')) return
+  if (sessionChanged() || keys.some(key => original.get(key) !== storage.getItem(key))) {
+    return reportImport('本机存档刚有变化，请重新选择文件。', true)
+  }
+  const written = []
+  const write = (key, raw) => raw === null ? storage.removeItem(key) : storage.setItem(key, raw)
+  try {
+    if (haveProgress) {
+      // Read from persistent storage, never export unsaved previews as an undo point.
+      const current = makeBackup()
+      original.set(previousKey, storage.getItem(previousKey))
+      write(previousKey, JSON.stringify(current))
+      written.push(previousKey)
+    }
+    for (const [name, value] of Object.entries(next)) {
+      const key = 'tuantuan.' + name
+      write(key, value === null ? null : JSON.stringify(value))
+      written.push(key)
+    }
+    storage.setItem(importKey, String(Date.now()))
+  } catch {
+    // Free the newly written space first, so rollback also works on quota errors.
+    try {
+      for (const key of written) storage.removeItem(key)
+      for (const key of written) write(key, original.get(key))
+      reportImport('未能导入，已保留原存档。请检查可用空间和本机数据。', true)
+    } catch {
+      reportImport('存储异常，请保留备份文件并检查本机存档。', true)
+    }
+    return
+  }
+  location.reload()
+}
+
+document.querySelector('#import-save').onclick = () => filePicker.click()
+filePicker.onchange = async () => {
+  const file = filePicker.files[0]
+  filePicker.value = ''
+  if (!file) return
+  if (file.size > 16 * 1024 * 1024) return reportImport('文件太大，请选择 16 MB 以内的团团存档。', true)
+  try {
+    replaceSave(JSON.parse(await file.text()))
+  } catch {
+    reportImport('无法读取文件，请选择导出的 JSON 存档。', true)
+  }
+}
+if (storage && storage.getItem(previousKey)) previous.hidden = false
+document.querySelector('#undo-import').onclick = () => {
+  try { replaceSave(JSON.parse(storage.getItem(previousKey))) }
+  catch { reportImport('无法读取本机备份。', true) }
+}
+document.querySelector('#clear-previous').onclick = () => {
+  if (!window.confirm('删除上一次导入前的本机备份？当前进度会保留。')) return
+  storage.removeItem(previousKey)
+  previous.hidden = true
+  reportImport('已删除旧备份。')
+}
 
   </script>
 </body>

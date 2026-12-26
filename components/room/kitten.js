@@ -243,4 +243,4 @@ const methods = {
   },
 }
 
-module.exports = { data, methods }
+module.exports = { data, methods, readCat }

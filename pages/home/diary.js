@@ -402,4 +402,4 @@ const methods = {
   },
 }
 
-module.exports = { data, methods, readLife, today, stamp }
+module.exports = { data, methods, readLife, today, stamp, valid }

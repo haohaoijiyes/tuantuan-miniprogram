@@ -2,6 +2,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
+const { buildSite, names } = require('./site.cjs')
+const version = 'V2.12'
 const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
@@ -94,15 +96,16 @@ function build() {
     const homeBindings = ${home.bindings}
     const roomBindings = ${room.bindings}
     ${read('web/browser.js')}
+    ${read('web/import.js')}
   `
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffdebc">
+<meta name="theme-color" content="#fff1dc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.11 · 网页试玩</title>
+<title>团团和小狮子 ${version}</title>
 <style>${base}\n${home.css}</style>
 </head>
 <body>
@@ -114,7 +117,18 @@ function build() {
     </svg>
     导出存档
   </button>
-  <p id="backup-info">含小屋、菜园、背包与日记等，明文存到本机</p>
+  <button id="import-save" type="button" aria-describedby="backup-info">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 15V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+    </svg>
+    导入存档
+  </button>
+  <input type="file" id="save-file" accept=".json,application/json" hidden>
+  <p id="backup-info">含小屋、菜园、背包与日记，明文保存在本机。<br>导入会替换当前存档，请先导出备份。</p>
+  <div id="previous-save" hidden>
+    <button id="undo-import" type="button">还原导入前存档</button>
+    <button id="clear-previous" type="button">删除旧备份</button>
+  </div>
   <p id="backup-status" role="status"></p>
 </footer>
 <p id="storage-warning" role="status" hidden>浏览器未开放本地存储，本次游戏进度与日记仅在这次打开时有效。</p>
@@ -126,28 +140,33 @@ ${room.markup}
 </html>\n`
 }
 
-if (require.main === module) {
-  if (process.argv.includes('--build')) {
-    fs.writeFileSync(output, build())
-  } else {
-    http.createServer((req, res) => {
-      const route = req.url.split('?')[0]
-      if (!['/', '/index.html', '/tuantuan.html'].includes(route)) {
-        res.writeHead(404).end()
-        return
-      }
-      try {
-        const html = build()
-        res.setHeader('Cache-Control', 'no-store')
-        res.setHeader('Content-Type', 'text/html; charset=utf-8')
-        if (route === '/tuantuan.html') res.setHeader('Content-Disposition', 'attachment; filename="tuantuan.html"')
-        res.end(html)
-      } catch (error) {
-        console.error(error)
-        res.writeHead(500).end('Preview build failed')
-      }
-    }).listen(3000, '0.0.0.0', () => console.log('Tuantuan preview listening on port 3000'))
-  }
+function site() {
+  return buildSite(build(), version)
 }
 
-module.exports = { build, output }
+function server(basePath = '/', buildFiles = site) {
+  return http.createServer((req, res) => {
+    const pathname = req.url.split('?')[0]
+    const route = pathname.startsWith(basePath) ? pathname.slice(basePath.length) || 'index.html' : ''
+    const download = route === 'tuantuan.html'
+    if (!download && !names.includes(route)) return res.writeHead(404).end()
+    try {
+      const body = download ? build() : buildFiles()[route]
+      const type = route.endsWith('.png') ? 'image/png' : route === 'sw.js' ? 'text/javascript; charset=utf-8'
+        : route.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html; charset=utf-8'
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('Content-Type', type)
+      if (download) res.setHeader('Content-Disposition', 'attachment; filename="tuantuan.html"')
+      res.end(body)
+    } catch (error) {
+      res.writeHead(500).end('Preview build failed')
+    }
+  })
+}
+
+if (require.main === module) {
+  if (process.argv.includes('--build')) fs.writeFileSync(output, build())
+  else server().listen(3000, '0.0.0.0', () => console.log('Tuantuan preview listening on port 3000'))
+}
+
+module.exports = { build, output, site, server }
