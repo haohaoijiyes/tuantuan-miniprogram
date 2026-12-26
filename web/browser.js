@@ -18,12 +18,44 @@ const wx = {
   showModal({title, content, success}) {
     success({ confirm: window.confirm(title + '\n' + content) })
   },
+  createInnerAudioContext() {
+    const audio = new Audio()
+    return {
+      set src(path) { audio.src = assets[path] },
+      play() { audio.play().catch(() => {}) },
+      stop() { audio.pause(); audio.currentTime = 0 },
+      destroy() { audio.pause(); audio.removeAttribute('src') },
+    }
+  },
+  vibrateShort() { navigator.vibrate?.(15) },
+  prefersReducedMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches },
   nextTick(fn) { requestAnimationFrame(fn) },
   pageScrollTo({selector}) {
     document.querySelector(selector)?.scrollIntoView({
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   },
+}
+
+// Capture each finger so a fast fling can finish outside the character.
+function bindGestures(node, instance) {
+  const points = new Map()
+  const events = { pointerdown: 'bindtouchstart', pointermove: 'catchtouchmove',
+    pointerup: 'bindtouchend', pointercancel: 'bindtouchcancel' }
+  node.addEventListener('contextmenu', event => event.preventDefault())
+  for (const [type, attribute] of Object.entries(events)) {
+    node.addEventListener(type, event => {
+      if (type === 'pointerdown') {
+        if (event.button !== 0) return
+        node.setPointerCapture(event.pointerId)
+        instance.sceneWidth = node.closest('.scene').getBoundingClientRect().width
+      } else if (!points.has(event.pointerId)) return
+      if (type === 'pointercancel') points.clear()
+      else if (type === 'pointerup') points.delete(event.pointerId)
+      else points.set(event.pointerId, event)
+      instance[node.getAttribute(attribute)]({ touches: [...points.values()] })
+    })
+  }
 }
 
 // Bind the small set of directives in the current WXML. Keep elements in
@@ -61,6 +93,7 @@ function mount(name, parent, instance, expressions) {
       }
     }
 
+    if (node.hasAttribute('bindtouchstart')) bindGestures(node, instance)
     const updates = []
     for (const {name, value: pattern} of [...node.attributes]) {
       if (name === 'bindtap') node.addEventListener('click', event => instance[pattern](event))

@@ -150,11 +150,124 @@ test('breathing alternates every four seconds, completes at 24s, stops on hide o
 test('template handlers and static local images resolve', () => {
   for (const [dir, methods] of [['pages/home', home], ['components/room', component.methods]]) {
     const markup = readFileSync(join(root, dir, 'index.wxml'), 'utf8')
-    for (const [, name] of markup.matchAll(/bind[\w:]+="(\w+)"/g)) {
+    for (const [, name] of markup.matchAll(/(?:bind|catch)[\w:]+="(\w+)"/g)) {
       assert.equal(typeof methods[name], 'function', name)
     }
     for (const [, path] of markup.matchAll(/src="(\/assets\/[^"{]+)"/g)) {
       assert.ok(existsSync(join(root, path)), path)
     }
   }
+})
+
+const fingers = (...pairs) => ({ touches: pairs.map(([clientX, clientY]) => ({ clientX, clientY })) })
+
+test('one tap pets once, holding lifts, and a slow drag settles without a fling', t => {
+  const { room } = setup(t)
+  const down = fingers([235, 170])
+  room.grab(down)
+  room.drag(fingers([238, 172]))
+  room.drop(fingers())
+  room.pet() // Native tap after touchend.
+  assert.equal(room.data.action, 'pet')
+  assert.equal(room.turns.pet, 1)
+  room.grab(down)
+  t.mock.timers.tick(280)
+  assert.equal(room.data.action, 'drag')
+  room.drag(fingers([10, 8]))
+  assert.match(room.data.pose, /translate\(-120.00%/)
+  t.mock.timers.tick(150)
+  room.drop(fingers())
+  room.pet()
+  assert.equal(room.data.action, 'land')
+  assert.equal(room.data.pose, '')
+  t.mock.timers.tick(2200)
+  assert.equal(room.data.action, '')
+})
+
+test('flick returns to the rug, and hiding or resetting cancels pending motion', t => {
+  const { room } = setup(t)
+  function fling() {
+    room.grab(fingers([235, 170]))
+    t.mock.timers.tick(42)
+    room.drag(fingers([88, 42]))
+    room.drop(fingers())
+    assert.equal(room.data.action, 'fly')
+    const pose = room.data.pose
+    t.mock.timers.tick(144)
+    assert.notEqual(room.data.pose, pose)
+  }
+  fling()
+  t.mock.timers.tick(336)
+  assert.equal(room.data.action, 'land')
+  assert.equal(room.data.eyes, 'dizzy')
+  fling()
+  component.pageLifetimes.hide.call(room)
+  t.mock.timers.tick(480)
+  assert.equal(room.data.action, '')
+  fling()
+  room.rest()
+  t.mock.timers.tick(480)
+  assert.equal(room.data.pose, '')
+  assert.equal(room.data.action, '')
+  room.grab(fingers([235, 170]))
+  room.cancelGrab()
+  t.mock.timers.tick(300)
+  assert.equal(room.data.action, '')
+})
+
+test('pinch is bounded, survives one finger lifting and never launches a fling', t => {
+  const { room } = setup(t)
+  room.grab(fingers([200, 160], [290, 160]))
+  room.drag(fingers([240, 160], [250, 160]))
+  t.mock.timers.tick(300)
+  assert.equal(room.data.action, 'pinch')
+  assert.match(room.data.squeeze, /scale\(0.68,/)
+  room.drag(fingers([100, 160], [360, 160]))
+  assert.match(room.data.squeeze, /scale\(1.35,/)
+  room.drop(fingers([100, 160]))
+  room.drag(fingers([25, 160]))
+  room.drop(fingers())
+  assert.equal(room.data.squeeze, '')
+  assert.equal(room.data.action, 'land')
+})
+
+test('props share a combo, restart effects and trigger guaranteed milestone reactions', t => {
+  const { room } = setup(t)
+  const tricks = {5:'stars',10:'burst',20:'shield',30:'dodge',50:'spin',100:'flag'}
+  assert.equal(room.data.props.length, 5)
+  for (let i = 1; i <= 100; i++) {
+    const tool = room.data.props[i % 5].id
+    assert.ok(existsSync(join(root, 'assets/room', tool + '.png')))
+    room.prank(event({ tool }))
+    assert.deepEqual(room.data.effects, [{id:i, tool}])
+    if (tricks[i]) assert.equal(room.data.trick, tricks[i])
+  }
+  room.punch()
+  assert.equal(room.data.hits, 101)
+  room.rest()
+  assert.deepEqual(room.data.effects, [])
+  assert.equal(room.data.trick, '')
+})
+
+test('sound and vibration are opt-in, vibration is rate limited, sound stops on hide', t => {
+  const { room } = setup(t)
+  let plays = 0, buzzes = 0, playing = false
+  wx.createInnerAudioContext = () => ({
+    play() { plays++; playing = true }, stop() { playing = false }, destroy() {},
+  })
+  wx.vibrateShort = () => { buzzes++ }
+  room.punch()
+  assert.equal(plays + buzzes, 0)
+  room.toggleSound()
+  room.punch()
+  assert.equal(plays, 2)
+  assert.equal(buzzes, 1)
+  t.mock.timers.tick(250)
+  room.punch()
+  assert.equal(buzzes, 2)
+  component.pageLifetimes.hide.call(room)
+  assert.equal(playing, false)
+  room.toggleSound()
+  room.punch()
+  assert.equal(plays, 3)
 })

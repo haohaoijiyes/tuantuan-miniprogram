@@ -17,6 +17,54 @@ async function exportSave(page) {
   return backup.data
 }
 
+async function checkPlay(page) {
+  const el = selector => page.locator(selector)
+  const tap = selector => el(selector).tap()
+  await tap('.reset')
+  assert.equal(await el('.tool').count(), 5)
+  for (const name of ['hammer', 'slipper', 'pie', 'feather', 'water']) {
+    await tap('.tool-' + name)
+    assert.ok(await el('.scene.' + name + ' .fx-' + name).isVisible())
+  }
+  assert.ok(await el('.scene.trick-stars .stars').isVisible())
+  assert.match(await el('.speech').innerText(), /5 连击/)
+  await tap('.sound-toggle')
+  assert.match(await el('.speech').innerText(), /已开启/)
+  await tap('.sound-toggle')
+  await tap('.reset')
+  const box = await el('.lion .target').boundingBox()
+  const x = Math.round(box.x + box.width / 2)
+  const y = Math.round(box.y + box.height / 2)
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, ...xs) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: xs.map((x, id) => ({ x, y, id })),
+  })
+  await touch('touchStart', x - 34, x + 34)
+  await touch('touchMove', x - 16, x + 16)
+  assert.ok(await el('.scene.pinch').isVisible())
+  assert.match(await el('.lion .motion').getAttribute('style'), /scale\(0\.68/)
+  await touch('touchEnd')
+  assert.ok(await el('.scene.land').isVisible())
+  await tap('.reset')
+  await touch('touchStart', x)
+  await touch('touchMove', x - 44)
+  assert.ok(await el('.scene.drag').isVisible())
+  await touch('touchMove', x - 156)
+  await touch('touchEnd')
+  assert.ok(await el('.scene.fly').isVisible())
+  await el('.scene.land').waitFor()
+  await tap('.reset')
+  await touch('touchStart', x)
+  await el('.scene.drag').waitFor()
+  await touch('touchCancel')
+  assert.equal(await el('.lion').getAttribute('style'), '')
+  assert.equal(await el('.scene.drag').count(), 0)
+  await cdp.detach()
+  await tap('.lion .target')
+  assert.ok(await el('.scene.pet').isVisible())
+  assert.ok(await el('tuantuan-room img').evaluateAll(imgs => imgs.every(img => img.naturalWidth)))
+}
+
 async function check(browser, width, url) {
   const page = await browser.newPage({
     viewport: { width, height: 720 }, isMobile: true, hasTouch: true,
@@ -44,6 +92,7 @@ async function check(browser, width, url) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   assert.ok(await el('main img').evaluateAll(imgs => imgs.length > 10 && imgs.every(img => img.naturalWidth)))
   assert.deepEqual(await exportSave(page), { accessory: 'bow', moodRecords: [] })
+  await checkPlay(page)
   await tap('.rabbit .target')
   assert.ok(await el('.scene.hop').isVisible())
   await tap('.accessory')

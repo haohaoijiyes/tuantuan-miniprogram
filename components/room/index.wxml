@@ -1,7 +1,13 @@
-<view class="scene {{action}} {{alternate ? 'again' : ''}}">
+<view class="scene {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
   <image class="layer" src="/assets/room/room.png" mode="scaleToFill" aria-hidden="true" />
+  <button class="corner reset" bindtap="rest" aria-label="让小狮子归位，重置连击" hover-class="press">
+    <image class="corner-icon" src="/assets/icons/swap.png" aria-hidden="true" />
+  </button>
+  <button class="corner sound-toggle" bindtap="toggleSound" aria-label="{{sound ? '关闭' : '开启'}}音效和轻振动" hover-class="press">
+    <image class="corner-icon" src="/assets/room/{{sound ? 'sound' : 'mute'}}.png" aria-hidden="true" />
+  </button>
   <view class="speech" aria-live="polite">
-    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{line || '点点团团和小狮子吧！'}}
+    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{line || '拖动甩飞，双指捏脸！'}}
   </view>
   <view class="actor rabbit">
     <view class="shade"></view>
@@ -15,19 +21,28 @@
     <button class="target" aria-label="摸摸小兔子团团" bindtap="hop" hover-class="none"></button>
     <button class="accessory" aria-label="更换团团的头饰" bindtap="dress" hover-class="none"></button>
   </view>
-  <view class="actor lion">
+  <view class="actor lion" style="{{pose}}">
     <view class="shade"></view>
-    <view class="motion">
+    <view class="motion" style="{{squeeze}}">
       <image class="layer tail" src="/assets/room/tail.png" aria-hidden="true" />
       <view class="body">
         <image class="layer" src="/assets/room/lion.png" aria-hidden="true" />
-        <image class="layer {{!action || action === 'hop' ? 'blink' : ''}}" src="/assets/room/{{action === 'punch' ? 'squint' : (action === 'hug' || action === 'pet' ? 'smile' : 'eyes')}}.png" aria-hidden="true" />
+        <image class="layer {{!action || action === 'hop' ? 'blink' : ''}}" src="/assets/room/{{action === 'pinch' ? 'squint' : eyes}}.png" aria-hidden="true" />
       </view>
     </view>
-    <button class="target" aria-label="摸摸小狮子" bindtap="pet" hover-class="none"></button>
+    <button class="target" aria-label="摸摸小狮子，也可以拖动或双指捏脸" bindtap="pet"
+      bindtouchstart="grab" catchtouchmove="drag" bindtouchend="drop" bindtouchcancel="cancelGrab" hover-class="none"></button>
   </view>
   <image wx:if="{{action === 'hug'}}" class="love" src="/assets/icons/heart.png" aria-hidden="true" />
-  <image wx:if="{{action === 'punch'}}" class="pow" src="/assets/room/pow.png" aria-hidden="true" />
+  <view wx:for="{{effects}}" wx:key="id" class="impact" aria-hidden="true">
+    <image wx:if="{{item.tool === 'punch'}}" class="pow" src="/assets/room/pow.png" />
+    <image wx:else class="prop-fx fx-{{item.tool}}" src="/assets/room/{{item.tool === 'punch' ? 'pow' : item.tool}}.png" />
+    <image wx:if="{{item.tool === 'pie'}}" class="overlay cream" src="/assets/room/cream.png" />
+    <image wx:if="{{item.tool === 'water'}}" class="overlay splash" src="/assets/room/splash.png" />
+    <image wx:if="{{trick === 'stars' || trick === 'burst' || trick === 'spin'}}" class="overlay stars" src="/assets/room/stars.png" />
+    <image wx:if="{{trick === 'shield'}}" class="overlay shield" src="/assets/room/shield.png" />
+    <image wx:if="{{trick === 'flag'}}" class="overlay flag" src="/assets/room/flag.png" />
+  </view>
 </view>
 <view class="play">
   <button class="cuddle" bindtap="hug" hover-class="press">
@@ -35,5 +50,10 @@
   </button>
   <button class="box" bindtap="punch" hover-class="press">
     <image class="icon" src="/assets/icons/fist.png" aria-hidden="true" />揍揍狮子
+  </button>
+</view>
+<view class="tools">
+  <button wx:for="{{props}}" wx:key="id" class="tool tool-{{item.id}}" data-tool="{{item.id}}" bindtap="prank" hover-class="press">
+    <image class="tool-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
   </button>
 </view>

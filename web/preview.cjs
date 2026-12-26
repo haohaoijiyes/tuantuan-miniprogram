@@ -1,4 +1,4 @@
-// Build a self-contained page from the same WXML, WXSS, scripts and PNGs as WeChat.
+// Build a self-contained page from the same WXML, WXSS, scripts and assets as WeChat.
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
 
-function images() {
+function loadAssets() {
   const assets = {}
   for (const dir of ['assets/icons', 'assets/room']) {
     for (const file of fs.readdirSync(path.join(root, dir)).sort()) {
@@ -15,6 +15,7 @@ function images() {
       assets['/' + name] = 'data:image/png;base64,' + fs.readFileSync(path.join(root, name), 'base64')
     }
   }
+  assets['/assets/pop.wav'] = 'data:audio/wav;base64,' + fs.readFileSync(path.join(root, 'assets/pop.wav'), 'base64')
   return assets
 }
 
@@ -46,7 +47,7 @@ function build() {
   const base = read('web/base.css')
   const script = `
     'use strict'
-    const assets = ${JSON.stringify(images())}
+    const assets = ${JSON.stringify(loadAssets())}
     const noteModule = { exports: {} }
     ;(function(module) { ${read('pages/home/notes.js')} })(noteModule)
     let page, room
@@ -55,7 +56,13 @@ function build() {
         if (name === './notes') return noteModule.exports
         throw Error('Unsupported module: ' + name)
       })
-    ;(function(Component) { ${read('components/room/index.js')} })(config => { room = config })
+    const gestures = { exports: {} }
+    ;(function(module) { ${read('components/room/gestures.js')} })(gestures)
+    ;(function(Component, require) { ${read('components/room/index.js')} })(
+      config => { room = config }, name => {
+        if (name === './gestures') return gestures.exports
+        throw Error('Unsupported module: ' + name)
+      })
     const homeBindings = ${home.bindings}
     const roomBindings = ${room.bindings}
     ${read('web/browser.js')}
