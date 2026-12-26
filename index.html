@@ -11,7 +11,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>#app-bar, .app-version, .platforms { display: flex; align-items: center; justify-content: space-between; }
+<style>#launch { padding: 25vh 18px 0; text-align: center; font-size: 15px; color: #613b2d; line-height: 1.7; }
+#launch strong { font-size: 20px; }
+#launch div { animation: show-retry 0s 6s both; }
+@keyframes show-retry { from { visibility: hidden; } to { visibility: visible; } }
+#launch a { display: inline-block; background: #ffcf85; color: #61321e; text-decoration: none; padding: 10px 24px; border-radius: 32px; }
+#launch ~ #app-bar, #launch ~ main, #launch ~ .backup { visibility: hidden; }
+#app-bar, .app-version, .platforms { display: flex; align-items: center; justify-content: space-between; }
 #app-bar {
   padding: calc(.12rem + env(safe-area-inset-top)) .32rem .12rem;
   gap: .18rem;
@@ -55,7 +61,7 @@ body:has(.arcade:not([hidden])) #app-bar { display: none; }
 #check-release { color: #8b412b; font-size: 14px; min-height: 44px; font-weight: bold; }
 #apply-release { margin-bottom: 14px; }
 </style>
-<title>团团和小狮子 V2.12.2</title>
+<title>团团和小狮子 V2.12.3</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -124,7 +130,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.24rem, 12px);
   line-height: 1.5;
 }
-.backup-tools { display: flex; justify-content: center; gap: .32rem; }
+.backup-tools { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .18rem; }
 .backup-tools button { font-size: 14px; }
 #text-panel {
   padding: 14px; border-radius: 20px; border: 1px solid #ebcfaf;
@@ -628,6 +634,13 @@ button::after { border: 0; }
 </style>
 </head>
 <body>
+<section id="launch" role="status">
+  <strong>正在打开团团小屋…</strong>
+  <div>
+    <p>如果画面一直不动，请确认已联网再重试。<br>也可以先用 Safari 或原来的浏览器打开。<br>请保留桌面图标和网站数据。</p>
+    <a href="./">重新打开</a>
+  </div>
+</section>
 <header id="app-bar">
   <img src="icon-192.png" alt="" width="38" height="38">
   <div class="app-label">
@@ -656,7 +669,7 @@ button::after { border: 0; }
   <div class="save-tip">存档只在本机。换入口前请先导出，桌面版进度为空时再导入。清理网站数据可能丢失进度。</div>
   <button type="button" id="go-saves">去管理存档</button>
   <div class="app-version">
-    <span>团团小屋 · V2.12.2</span>
+    <span>团团小屋 · V2.12.3</span>
     <button type="button" id="check-release">检查更新</button>
   </div>
   <p id="release-info" role="status"></p>
@@ -676,11 +689,12 @@ button::after { border: 0; }
     </svg>
     导入存档
   </button>
-  <input type="file" id="save-file" accept=".json,application/json" hidden>
+  <input type="file" id="save-file" accept=".json,.txt,application/json,text/plain" hidden>
   <p id="backup-info">含小屋、菜园、背包与日记，明文保存在本机。<br>导入会替换当前存档，请先导出备份。</p>
   <div class="backup-tools">
+    <button id="save-as" type="button" hidden>另存文件</button>
     <button id="check-save" type="button">核对文件</button>
-    <input type="file" id="check-file" accept=".json,application/json" hidden>
+    <input type="file" id="check-file" accept=".json,.txt,application/json,text/plain" hidden>
     <button id="text-save" type="button" aria-controls="text-panel" aria-expanded="false">文字备份</button>
   </div>
   <section id="text-panel" hidden aria-label="文字备份">
@@ -1515,7 +1529,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.24rem, 12px);
   line-height: 1.5;
 }
-.backup-tools { display: flex; justify-content: center; gap: .32rem; }
+.backup-tools { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .18rem; }
 .backup-tools button { font-size: 14px; }
 #text-panel {
   padding: 14px; border-radius: 20px; border: 1px solid #ebcfaf;
@@ -5563,6 +5577,7 @@ const actor = {
 page.selectComponent = selector => selector === '#my-room' ? actor : null
 mount('room', shadow, actor, roomBindings)
 room.lifetimes.attached.call(actor)
+document.getElementById('launch')?.remove()
 new MutationObserver(() => {
   const previous = actor.data.mood
   const next = host.getAttribute('mood')
@@ -5611,19 +5626,75 @@ function draftNotice() {
     (page.data.draft.trim() || page.data.form.kind ? '未保存的草稿未导出。' : '')
 }
 
-document.querySelector('#export-save').addEventListener('click', () => {
+function backupName(backup, extension) {
+  return 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + extension
+}
+
+function readForExport() {
   feedback.textContent = ''
-  let backup
   try {
-    backup = makeBackup()
+    return makeBackup()
   } catch {
     reportBackup('读不到完整的存档，未导出。请保留浏览器数据，稍后重试。', true)
-    return
   }
+}
 
+// Some Android in-app browsers lose blob downloads. Keep a separate, user-initiated
+// system save path. Plain text is also accepted by more system file targets than JSON.
+const saveAs = document.querySelector('#save-as')
+function canShareTextFile() {
+  try {
+    return !!(navigator.share && navigator.canShare && navigator.canShare({
+      files: [new File(['{}'], 'tuantuan.txt', { type: 'text/plain' })],
+    }))
+  } catch { return false }
+}
+const hasPicker = typeof window.showSaveFilePicker === 'function'
+const shareFile = canShareTextFile()
+saveAs.hidden = !hasPicker && !shareFile
+saveAs.onclick = async () => {
+  const backup = readForExport()
+  if (!backup) return
+  const text = JSON.stringify(backup, null, 2)
+  const name = backupName(backup, '.txt')
+  saveAs.disabled = true
+  try {
+    if (hasPicker) {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: '团团文字存档', accept: { 'text/plain': ['.txt'] } }],
+      })
+      const writer = await handle.createWritable()
+      try {
+        await writer.write(text)
+        await writer.close()
+      } catch (error) {
+        try { await writer.abort() } catch {}
+        throw error
+      }
+      // The picker returning a handle alone doesn't mean the file reached disk.
+      const copy = await handle.getFile()
+      if (await copy.text() !== text) throw Error('Read back failed')
+      reportBackup('已写入并核对「' + copy.name + '」。请保留在所选文件夹。' + draftNotice())
+      return
+    }
+    if (!window.confirm('将打开系统分享菜单。存档包含私人日记，请只选择「存储到文件」或本机文件管理器。没有保存选项时请取消，改用文字备份。')) return
+    await navigator.share({ files: [new File([text], name, { type: 'text/plain' })] })
+    reportBackup('请在所选文件夹查找 ' + name + '，再点「核对文件」。' + draftNotice())
+  } catch (error) {
+    if (error.name === 'AbortError') reportBackup('已取消另存，本机进度未改动。')
+    else reportBackup('无法确认文件已保存。请核对文件，或改用「文字备份」。', true)
+  } finally {
+    saveAs.disabled = false
+  }
+}
+
+document.querySelector('#export-save').addEventListener('click', () => {
+  const backup = readForExport()
+  if (!backup) return
   try {
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' })
-    const name = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    const name = backupName(backup, '.json')
     // Standalone iOS apps may have no download manager. Offer the system Files destination.
     if (navigator.standalone && navigator.canShare && navigator.share && window.File) {
       const files = [new File([file], name, { type: 'application/json' })]
@@ -5649,7 +5720,8 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    reportBackup('已请求下载 ' + name + '（' + totals(backup.data) + '）。请在浏览器下载列表中确认，再点「核对文件」。找不到时可用「文字备份」。' +
+    reportBackup('已请求下载 ' + name + '（' + totals(backup.data) + '）。请在浏览器下载列表中确认，再点「核对文件」。找不到时可用' +
+      (saveAs.hidden ? '「文字备份」。' : '「另存文件」或「文字备份」。') +
       draftNotice())
   } catch {
     reportBackup('无法下载存档，请改用「文字备份」。', true)
@@ -5796,7 +5868,7 @@ for (const picker of [filePicker, checkFile]) {
       if (picker === checkFile) verifyBackup(input)
       else replaceSave(input)
     } catch {
-      reportBackup('无法读取文件，请选择导出的 JSON 存档。', true)
+      reportBackup('无法读取文件，请选择团团导出的 JSON 或 TXT 文件。', true)
     }
   }
 }
