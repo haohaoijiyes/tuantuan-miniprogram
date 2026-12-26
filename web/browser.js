@@ -48,6 +48,17 @@ const wx = {
   },
 }
 
+// Safari can ignore viewport scale limits. Cancel only native zoom gestures,
+// never touchend or pointer events used by rapid taps, dragging and lion pinches.
+if ('ongesturestart' in window || 'GestureEvent' in window) {
+  const stopZoom = event => {
+    if (event.cancelable && (!event.touches || event.touches.length > 1)) event.preventDefault()
+  }
+  for (const type of ['gesturestart', 'gesturechange', 'touchmove']) {
+    document.addEventListener(type, stopZoom, { capture: true, passive: false })
+  }
+}
+
 // Capture each finger so a fast fling can finish outside the character.
 function bindGestures(node, instance) {
   const points = new Map()

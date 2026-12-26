@@ -252,6 +252,7 @@ async function checkLife(page) {
   assert.equal(await el('.water-total').innerText(), '0')
   await tap('.custom')
   await el('input.life-input').fill('245')
+  assert.ok(await el('input.life-input').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
   await save()
   await tap('.sc-meal')
   await tap('[data-option="早餐"]')
@@ -449,6 +450,7 @@ async function checkPlay(page) {
   await touch('touchStart', x - 34, x + 34)
   await touch('touchMove', x - 16, x + 16)
   assert.ok(await el('.scene.pinch').isVisible())
+  assert.equal(await page.evaluate(() => visualViewport.scale), 1)
   assert.match(await el('.lion .motion').getAttribute('style'), /scale\(0\.68/)
   await touch('touchEnd')
   assert.ok(await el('.scene.land').isVisible())
@@ -472,6 +474,35 @@ async function checkPlay(page) {
   assert.ok(await el('tuantuan-room img').evaluateAll(imgs => imgs.every(img => img.naturalWidth)))
 }
 
+async function checkZoom(page) {
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+  })
+  const x = Math.round(page.viewportSize().width / 2)
+  // Start on ordinary text away from the game controls that already capture gestures.
+  const y = await page.locator('.greeting').evaluate(el => {
+    el.scrollIntoView({ block: 'center' })
+    const box = el.getBoundingClientRect()
+    return Math.round(box.top + box.height / 2)
+  })
+  await touch('touchStart', [x - 30, y], [x + 30, y])
+  for (let dx = 40; dx <= 120; dx += 10) await touch('touchMove', [x - dx, y], [x + dx, y])
+  await touch('touchEnd')
+  await page.touchscreen.tap(x, y)
+  await page.touchscreen.tap(x, y)
+  await page.waitForTimeout(300)
+  assert.equal(await page.evaluate(() => visualViewport.scale), 1)
+  const before = await page.evaluate(() => scrollY)
+  await touch('touchStart', [x, y])
+  for (let dy = 10; dy <= 100; dy += 10) await touch('touchMove', [x, y - dy])
+  await page.waitForTimeout(150)
+  await touch('touchEnd')
+  await page.waitForFunction(top => scrollY > top, before)
+  await page.evaluate(() => scrollTo(0, 0))
+  await cdp.detach()
+}
+
 async function check(browser, width, url) {
   const page = await browser.newPage({
     viewport: { width, height: 720 }, isMobile: true, hasTouch: true,
@@ -493,7 +524,14 @@ async function check(browser, width, url) {
       return route.abort()
     })
   }
+  // Exercise the WebKit gesture fallback on one simulated screen too.
+  if (width === 375) await page.addInitScript(() => { window.ongesturestart = null })
   await page.goto(url || 'http://localhost/tuantuan.html')
+  if (width === 375) {
+    assert.equal(await page.evaluate(() =>
+      document.dispatchEvent(new Event('gesturestart', { cancelable: true }))), false)
+  }
+  await checkZoom(page)
   assert.equal(await el('.mood').count(), 6)
   assert.equal(await el('.actor').count(), 2)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
@@ -526,6 +564,7 @@ async function check(browser, width, url) {
   await tap('.journal')
   const draft = '<b>今天开心</b> & {{hello}}'
   await el('.record-input').fill(draft)
+  assert.ok(await el('.record-input').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16))
   await tap('.small-button:visible')
   assert.equal(await el('.record-text').innerText(), draft)
   assert.equal(await el('.record-text b').count(), 0)

@@ -9,6 +9,15 @@ body {
   min-height: 100vh;
   font-size: .3rem;
 }
+/* Restrict browser zoom, while keeping native panning and the game's pointer gestures. */
+html, body, dialog, button, input, textarea {
+  touch-action: manipulation;
+  touch-action: pan-x pan-y;
+}
+/* Avoid automatic focus zoom on iPhone, including hidden native date/time pickers. */
+main .record-input { font-size: max(16px, .27rem); }
+main .life-input { font-size: max(16px, .29rem); }
+picker input { font-size: 16px; }
 tuantuan-room { display: block; }
 /* WXML block groups bindings without adding a box to the parent layout. */
 wx-block { display: contents; }
@@ -22,7 +31,6 @@ button, textarea {
 }
 button {
   cursor: pointer;
-  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;

@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fff1dc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.12.3</title>
+<title>团团和小狮子 V2.12.4</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -17,6 +17,15 @@ body {
   min-height: 100vh;
   font-size: .3rem;
 }
+/* Restrict browser zoom, while keeping native panning and the game's pointer gestures. */
+html, body, dialog, button, input, textarea {
+  touch-action: manipulation;
+  touch-action: pan-x pan-y;
+}
+/* Avoid automatic focus zoom on iPhone, including hidden native date/time pickers. */
+main .record-input { font-size: max(16px, .27rem); }
+main .life-input { font-size: max(16px, .29rem); }
+picker input { font-size: 16px; }
 tuantuan-room { display: block; }
 /* WXML block groups bindings without adding a box to the parent layout. */
 wx-block { display: contents; }
@@ -30,7 +39,6 @@ button, textarea {
 }
 button {
   cursor: pointer;
-  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -1375,6 +1383,15 @@ body {
   min-height: 100vh;
   font-size: .3rem;
 }
+/* Restrict browser zoom, while keeping native panning and the game's pointer gestures. */
+html, body, dialog, button, input, textarea {
+  touch-action: manipulation;
+  touch-action: pan-x pan-y;
+}
+/* Avoid automatic focus zoom on iPhone, including hidden native date/time pickers. */
+main .record-input { font-size: max(16px, .27rem); }
+main .life-input { font-size: max(16px, .29rem); }
+picker input { font-size: 16px; }
 tuantuan-room { display: block; }
 /* WXML block groups bindings without adding a box to the parent layout. */
 wx-block { display: contents; }
@@ -1388,7 +1405,6 @@ button, textarea {
 }
 button {
   cursor: pointer;
-  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -5334,6 +5350,17 @@ const wx = {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   },
+}
+
+// Safari can ignore viewport scale limits. Cancel only native zoom gestures,
+// never touchend or pointer events used by rapid taps, dragging and lion pinches.
+if ('ongesturestart' in window || 'GestureEvent' in window) {
+  const stopZoom = event => {
+    if (event.cancelable && (!event.touches || event.touches.length > 1)) event.preventDefault()
+  }
+  for (const type of ['gesturestart', 'gesturechange', 'touchmove']) {
+    document.addEventListener(type, stopZoom, { capture: true, passive: false })
+  }
 }
 
 // Capture each finger so a fast fling can finish outside the character.

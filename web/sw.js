@@ -60,7 +60,7 @@ async function cached(key) {
 
 function retryPage() {
   return new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <title>团团小屋 · 重新连接</title>
     <body style="background:#fff8ef;color:#613b2d;text-align:center;padding:20vh 24px;line-height:1.7">
     <h2>暂时打不开团团小屋</h2>
