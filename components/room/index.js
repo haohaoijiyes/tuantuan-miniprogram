@@ -65,6 +65,7 @@ Component({
     hats: studio.catalog.accessory,
     backgrounds: studio.catalog.background,
     pieces: studio.pieces,
+    nestSize: studio.pieces.find(piece => piece.id === 'nest').size,
     action: '',
     alternate: false,
     line: '',
@@ -99,6 +100,7 @@ Component({
       clearTimeout(this.dayTimer)
       clearInterval(this.plotTimer)
       clearTimeout(this.tasteTimer)
+      clearTimeout(this.cookTimer)
       clearTimeout(this.picnicTimer)
       clearTimeout(this.coinTimer)
       clearTimeout(this.catTimer)

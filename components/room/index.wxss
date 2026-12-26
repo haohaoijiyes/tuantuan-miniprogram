@@ -399,6 +399,26 @@ button::after { border: 0; }
   width: 18%;
   height: 25%;
 }
+/* Share the furniture anchor. Only the kitten's head opens care, the rim stays tappable. */
+.furniture.occupied { z-index: 3; }
+.occupied .touch-piece { top: 51%; height: 49%; }
+.cat-spot.nested {
+  left: var(--nest-x);
+  top: var(--nest-y);
+  width: var(--nest-size);
+  height: calc(var(--nest-size) / .72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.nested .cat-shape { width: 80%; height: 80%; left: 10%; bottom: 22%; }
+.nested .visit-cat { pointer-events: auto; left: 14%; width: 72%; height: 51%; }
+.nest-rim { display: none; }
+.nested .nest-rim {
+  display: block;
+  clip-path: polygon(0 54%, 12% 61%, 25% 67%, 39% 70%, 50% 71%, 61% 70%, 75% 67%, 88% 61%, 100% 54%, 100% 100%, 0 100%);
+}
+.using-nest .nested .cat-head { animation: head-tip 1s ease-in-out 2 alternate; }
+.using-nest .nested .cat-eyes { animation: none; }
 .kitten .cat-spot { left: 27%; top: 24%; width: 46%; height: 63.89%; }
 .kitten .actor { top: 36%; width: 29%; height: 47%; }
 .kitten .rabbit { left: 1%; }
@@ -677,7 +697,8 @@ button::after { border: 0; }
 .farm-balance { position: absolute; top: 29rpx; right: 30rpx; padding: 7rpx 24rpx 7rpx 10rpx; background: #fffcef; border: 3rpx solid #bc8344; border-radius: 46rpx; font-size: 30rpx; font-weight: bold; display: flex; align-items: center; }
 .gardener, .garden-lion { position: absolute; width: 196rpx; height: 229rpx; bottom: 15rpx; left: 174rpx; transform-origin: center bottom; }
 .garden-lion { left: 390rpx; }
-.garden-cat { position: absolute; width: 119rpx; height: 91rpx; bottom: 8rpx; left: 322rpx; }
+.garden-cat { position: absolute; width: 112rpx; height: 112rpx; bottom: 4rpx; left: 324rpx; }
+.cook-toast { max-width: 90%; white-space: normal; text-align: center; }
 .picnic-treat { position: absolute; width: 53rpx; height: 53rpx; bottom: 0; left: 366rpx; transform: rotate(35deg); }
 .blanket { position: absolute; width: 598rpx; height: 140rpx; left: 76rpx; bottom: -17rpx; }
 .garden-pot { position: absolute; width: 118rpx; height: 118rpx; bottom: 25rpx; left: 40rpx; }
@@ -694,7 +715,7 @@ button::after { border: 0; }
 @keyframes sneak { 65% { transform: translateX(-18%) rotate(-15deg); } }
 @keyframes sniff { 50% { transform: translate(-10%,-12%) rotate(-7deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .meadow .serving, .meadow .garden-cat, .meadow .garden-lion, .meadow .gardener { animation: none; }
+  .meadow .serving, .meadow .garden-cat, .garden-cat .layer, .meadow .garden-lion, .meadow .gardener { animation: none; }
 }
 .farm-nav, .farm-between, .fields, .seed-rack, .stock-row, .quantity {
   display: flex;
@@ -816,7 +837,8 @@ button::after { border: 0; }
 .placed-list { flex-wrap: wrap; }
 .piece-chip { width: 31%; margin: 6rpx; }
 .furniture .touch-piece { pointer-events: auto; }
-.furniture.piece-active { z-index: 3; animation: wiggle .28s 4 alternate; border-radius: 50%; box-shadow: 0 0 75rpx 22rpx #fff798; background: #ffffae6b; }
+.furniture.piece-active:not(.occupied) > .layer { animation: wiggle .28s 4 alternate; }
+.furniture.piece-active { z-index: 3; border-radius: 50%; box-shadow: 0 0 75rpx 22rpx #fff798; background: #ffffae6b; }
 .comfy { position: absolute; width: 57%; height: 79.17%; left: 3%; top: 24%; }
 .using-cot .rabbit, .using-sofa .rabbit { transform: translateY(-6%) scale(.76); }
 .using-cot .rabbit { transform: translateY(-4%) scale(.74) rotate(-12deg); }
@@ -864,6 +886,6 @@ button::after { border: 0; }
 .take-dish { margin: 12rpx 1% 0; width: 23%; font-size: 24rpx; color: #754531; background: #fff6e5; border-radius: 25rpx; line-height: 35rpx; font-weight: bold; padding: 10rpx 0; }
 .mat-buy { margin: 25rpx auto 0; }
 @media (prefers-reduced-motion: reduce) {
-  .scene .flake, .scene .piece-active, .scene .cat-spot, .scene .dozing, .grove .flake, .grove .bite-icon,
+  .scene .flake, .scene .piece-active:not(.occupied) > .layer, .scene .cat-spot, .scene .dozing, .grove .flake, .grove .bite-icon,
   .grove .dine-lion, .grove .dine-bunny, .grove .dine-kitty, .grove .tail { animation: none !important; }
 }

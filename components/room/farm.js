@@ -149,7 +149,7 @@ function source(id) {
   if (id === 'apple') return { target: 'fair', link: '去买苹果' }
   return { target: 'ranch', link: id === 'milk' ? '去挤奶' : '去捡蛋' }
 }
-function rows(f, panel, filter) {
+function rows(f, panel, filter, previous) {
   if (!filters[panel]) return []
   const result = []
   for (const item of catalog) {
@@ -179,18 +179,24 @@ function rows(f, panel, filter) {
     } else continue
     result.push(row)
   }
-  if (panel === 'cook') result.sort((a, b) => Number(b.canCook) - Number(a.canCook))
+  if (panel === 'cook' && filter !== 'ready') {
+    // Rank once when opening a category. Using up ingredients should not move the tapped recipe.
+    if (previous.length) {
+      const order = previous.map(row => row.id)
+      result.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+    } else result.sort((a, b) => Number(b.canCook) - Number(a.canCook))
+  }
   return result
 }
 
 const data = {
   farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], ranchReady: false, farmTip: '', seed: 'berryfruit', seedChoices: [],
-  plots: [], farmRows: [], expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
+  plots: [], farmRows: [], cookToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
   matPrice: byId('mat').price, hasMat: false, provisions: [], plates: ['', '', ''], selectedPlate: -1, diner: '', biteIcon: 'treat',
   picnicLine: '', picnicTrick: '', plateSlots: [0, 1, 2],
   order: { icon: 'berryfruit' }, deal: { icon: 'feed' }, tasting: '', serving: 'milk',
 }
-function view(f, panel, shop) {
+function view(f, panel, shop, previous) {
   const request = orders.find(o => o.id === f.order)
   const now = Date.now()
   const herd = livestock(f, now)
@@ -207,7 +213,7 @@ function view(f, panel, shop) {
     hasMat: !!f.bag.mat,
     provisions: panel === 'outing' ? catalog.filter(item => ['drink', 'food'].includes(item.type) && f.bag[item.id])
       .map(item => ({ id: item.id, label: item.label, count: f.bag[item.id] })) : [],
-    farmRows: rows(f, panel, shop), picnic: f.mat, flowers: f.planter,
+    farmRows: rows(f, panel, shop, previous), picnic: f.mat, flowers: f.planter,
   }
 }
 
@@ -418,11 +424,12 @@ const methods = {
     this.clearOuting()
     clearInterval(this.plotTimer)
     clearTimeout(this.tasteTimer)
-    this.setData({ tasting: '', deal: data.deal })
+    clearTimeout(this.cookTimer)
+    this.setData({ tasting: '', cookToast: '', deal: data.deal })
   },
   farmView(f) {
     this.farmSave = f
-    return view(f, this.data.farmPanel, this.data.store)
+    return view(f, this.data.farmPanel, this.data.store, this.data.farmRows)
   },
   goFarm(event) {
     const { panel, store, sow: seed } = event.currentTarget.dataset
@@ -432,7 +439,7 @@ const methods = {
     if (store && !choices.some(t => t.id === store)) return
     if (this.data.farmPanel === 'outing' && target !== 'outing') this.clearOuting()
     const patch = { farmPanel: target, store: store || (choices.length ? choices[0].id : 'all'),
-      farmNote: '', deal: data.deal, tasting: '' }
+      farmNote: '', cookToast: '', farmRows: [], deal: data.deal, tasting: '' }
     if (target === 'land' && crops.some(c => c.id === seed)) {
       patch.seed = seed
       patch.farmNote = '已选' + byId(seed).label + '种子，点空地播种。'
@@ -543,6 +550,12 @@ const methods = {
         this.setData({ serving: id, tasting: drink ? 'sip' : 'bite' })
         this.tasteTimer = setTimeout(() => this.setData({ tasting: '' }), 2500)
       }
+    }
+    if (op === 'cook' && !this.data.walletError) {
+      clearTimeout(this.cookTimer)
+      this.setData({ cookToast: note })
+      this.cookTimer = setTimeout(() => this.setData({ cookToast: '' }), 2000)
+      return
     }
     this.setData({ farmNote: note })
     if (this.data.farmPanel !== 'land' || this.data.walletError) wx.pageScrollTo({ scrollTop: 0, duration: 0 })

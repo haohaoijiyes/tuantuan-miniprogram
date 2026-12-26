@@ -9,7 +9,7 @@
   </block>
   <block wx:if="{{mode !== 'closet' && mode !== 'kitten'}}">
     <block wx:for="{{pieces}}" wx:key="id">
-      <view wx:if="{{layout[item.id]}}" class="furniture {{action === 'using-' + item.id ? 'piece-active' : ''}} {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
+      <view wx:if="{{layout[item.id]}}" class="furniture {{!mode && hasCat && item.id === 'nest' ? 'occupied' : ''}} {{action === 'using-' + item.id ? 'piece-active' : ''}} {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
         style="left:{{layout[item.id] ? layout[item.id].x : 0}}%;top:{{layout[item.id] ? layout[item.id].y : 0}}%;width:{{item.size}}%;height:{{item.size / 0.72}}%">
         <image class="layer" src="/assets/room/{{item.id}}.png" aria-hidden="true" />
         <button wx:if="{{!mode}}" class="target touch-piece" data-play="{{item.id}}" aria-label="使用{{item.label}}" bindtap="playPiece"></button>
@@ -63,7 +63,8 @@
     <button wx:if="{{!mode}}" class="target" aria-label="摸摸小狮子，也可以拖动或双指捏脸" bindtap="pet"
       bindtouchstart="grab" catchtouchmove="drag" bindtouchend="drop" bindtouchcancel="cancelGrab" hover-class="none"></button>
   </view>
-  <view wx:if="{{mode === 'kitten' || (!mode && hasCat)}}" class="cat-spot">
+  <view wx:if="{{mode === 'kitten' || (!mode && hasCat)}}" class="cat-spot {{!mode && layout.nest && action !== 'using-cot' && action !== 'using-sofa' ? 'nested' : ''}}"
+    style="--nest-x:{{layout.nest ? layout.nest.x : 0}}%;--nest-y:{{layout.nest ? layout.nest.y : 0}}%;--nest-size:{{nestSize}}%">
     <image wx:if="{{mode === 'kitten'}}" class="layer cat-bed" src="/assets/room/bed-{{cat.bed}}.png" aria-hidden="true" />
     <view class="cat-shape {{cat.bond >= 4 ? 'grown' : (cat.bond >= 2 ? 'growing' : '')}}">
       <image class="layer cat-tail" src="/assets/room/kitty-tail.png" aria-hidden="true" />
@@ -73,13 +74,14 @@
       <image class="layer" src="/assets/room/collar-{{cat.collar}}.png" aria-hidden="true" />
       <view class="layer cat-head">
         <image class="layer" src="/assets/room/kitty-face.png" aria-hidden="true" />
-        <image class="layer cat-eyes" src="/assets/room/kitty-{{catAction === 'sleep' ? 'sleep' : (catAction && catAction !== 'miss' && catAction !== 'full' ? 'joy' : 'eyes')}}.png" aria-hidden="true" />
+        <image class="layer cat-eyes" src="/assets/room/kitty-{{catAction === 'sleep' || action === 'using-nest' ? 'sleep' : (catAction && catAction !== 'miss' && catAction !== 'full' ? 'joy' : 'eyes')}}.png" aria-hidden="true" />
       </view>
       <image wx:if="{{catAction === 'bath'}}" class="layer foam" src="/assets/room/kitty-foam.png" aria-hidden="true" />
-      <image wx:if="{{catAction === 'stroke' || catAction === 'rub' || catAction === 'knead' || catAction === 'adopt'}}" class="cat-heart" src="/assets/icons/heart.png" aria-hidden="true" />
+      <image wx:if="{{action === 'using-nest' || catAction === 'stroke' || catAction === 'rub' || catAction === 'knead' || catAction === 'adopt'}}" class="cat-heart" src="/assets/icons/heart.png" aria-hidden="true" />
       <text wx:if="{{catAction === 'sleep'}}" class="snore">Zzz</text>
       <button wx:if="{{mode === 'kitten' && hasCat}}" class="target touch-cat" bindtap="care" data-care="stroke" aria-label="摸摸小乖" hover-class="none"></button>
     </view>
+    <image wx:if="{{!mode && layout.nest}}" class="layer nest-rim" src="/assets/room/nest.png" aria-hidden="true" />
     <button wx:if="{{!mode}}" class="target visit-cat" bindtap="visitKitten" aria-label="去小乖的小窝" hover-class="none"></button>
   </view>
   <image wx:if="{{offered || catAction === 'play'}}" class="cat-prop" src="/assets/room/{{offered || 'kitty-toy'}}.png" aria-hidden="true" />
@@ -293,7 +295,17 @@
       <image class="layer" src="/assets/room/lion.png" aria-hidden="true" />
       <image class="layer" src="/assets/room/{{tasting ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
     </view>
-    <image wx:if="{{hasCat}}" class="garden-cat" src="/assets/room/kitty-icon.png" aria-hidden="true" />
+    <view wx:if="{{hasCat}}" class="garden-cat" aria-hidden="true">
+      <image class="layer cat-tail" src="/assets/room/kitty-tail.png" />
+      <image class="layer" src="/assets/room/kitty.png" />
+      <image class="paw paw-left" src="/assets/room/kitty-paw.png" />
+      <image class="paw paw-right" src="/assets/room/kitty-paw.png" />
+      <image class="layer" src="/assets/room/collar-{{cat.collar}}.png" />
+      <view class="layer cat-head">
+        <image class="layer" src="/assets/room/kitty-face.png" />
+        <image class="layer cat-eyes" src="/assets/room/kitty-{{tasting ? 'joy' : 'eyes'}}.png" />
+      </view>
+    </view>
     <image wx:if="{{hasCat && picnic && tasting}}" class="picnic-treat" src="/assets/room/treat.png" aria-hidden="true" />
     <image wx:if="{{tasting}}" class="serving" src="/assets/room/{{serving}}.png" aria-hidden="true" />
   </view>
@@ -368,6 +380,7 @@
       </block>
     </view>
     <view wx:if="{{farmPanel !== 'outing'}}" class="farm-note" aria-live="polite">{{farmNote || farmTip}}</view>
+    <view wx:if="{{farmPanel === 'cook' && cookToast}}" class="coin-toast cook-toast" role="status">{{cookToast}}</view>
     <view wx:if="{{farmPanel === 'ranch'}}" class="pasture">
       <view wx:for="{{animals}}" wx:key="id" class="pen pen-{{item.id}} pen-{{item.stage}}">
         <button class="pen-face" data-animal="{{item.id}}" bindtap="petAnimal" hover-class="press" aria-label="摸摸{{item.label}}">

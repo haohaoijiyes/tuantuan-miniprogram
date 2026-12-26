@@ -138,6 +138,9 @@ async function checkDailyAndPicnic(page) {
     assert.deepEqual([w, h], [width, height])
     assert.ok(contentWidth <= w)
   }
+  await tap('.piece-chip[data-play=nest]')
+  assert.ok(await el('.using-nest .nest-rim').isVisible())
+  await tap('[data-daily=furniture]')
   await tap('.piece-chip[data-play=sofa]')
   assert.ok(await el('.using-sofa .comfy').isVisible())
   await page.clock.fastForward(10 * 3600000)
@@ -155,6 +158,10 @@ async function checkFarm(page) {
   const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.market')))
   const plot = '[data-slot="0"]'
   await tap('.farm-link')
+  const kitty = await el('.garden-cat').boundingBox()
+  assert.ok(kitty.height < (await el('.gardener').boundingBox()).height / 2)
+  assert.equal(await el('.garden-cat .paw:visible').count(), 2)
+  assert.ok(await el('.garden-cat .cat-tail').isVisible())
   assert.equal(await el('.plot-box').count(), 3)
   await tap(plot)
   await tap(plot)
@@ -234,6 +241,33 @@ async function checkRanch(page) {
   assert.equal(await el('[data-id=pudding]:visible').count(), 0)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width)
   await exportSave(page)
+}
+
+async function checkKitchenScroll(page) {
+  const el = selector => page.locator(selector)
+  const original = await page.evaluate(() => {
+    const before = localStorage.getItem('tuantuan.market')
+    const wallet = JSON.parse(before)
+    Object.assign(wallet.farm.bag, { apple: 1, milk: 4, wheat: 6, corn: 3, berryfruit: 2, egg: 3, watermelon: 2, tomato: 2 })
+    localStorage.setItem('tuantuan.market', JSON.stringify(wallet))
+    return before
+  })
+  await el('.farm-tab[data-panel=cook]').tap()
+  const button = el('[data-op=cook][data-id=applemilk]')
+  const menu = () => el('.recipe-row .cook-now').evaluateAll(buttons => buttons.map(b => b.dataset.id))
+  const order = await menu()
+  await button.evaluate(b => b.scrollIntoView({ block: 'center' }))
+  const position = await page.evaluate(() => scrollY)
+  assert.ok(position > 0)
+  await button.tap()
+  assert.equal(await page.evaluate(() => scrollY), position)
+  assert.match(await el('.cook-toast').innerText(), /苹果奶昔.*放入背包/)
+  assert.ok(await button.isHidden())
+  assert.deepEqual(await menu(), order)
+  await page.clock.fastForward(2100)
+  assert.ok(await el('.cook-toast').isHidden())
+  assert.equal(await page.evaluate(() => scrollY), position)
+  await page.evaluate(save => localStorage.setItem('tuantuan.market', save), original)
 }
 
 async function checkMarket(page) {
@@ -456,6 +490,14 @@ async function checkKitten(page) {
   const small = await el('.cat-spot').boundingBox()
   const rabbit = await el('.rabbit').boundingBox()
   assert.ok(small.height < rabbit.height / 2)
+  // The kitten follows the nest dragged in checkStudio, even after a reload.
+  const nest = el('.furniture.occupied')
+  const before = await nest.boundingBox()
+  for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(before[key] - small[key]) < 1)
+  await tap('.touch-piece[data-play=nest]')
+  assert.ok(await el('.using-nest .nested .cat-heart').isVisible())
+  assert.deepEqual(await nest.boundingBox(), before)
+  assert.deepEqual(await saved(), cat)
   await tap('.visit-cat')
   assert.ok(await el('.adopt').isHidden())
   assert.ok((await el('.cat-spot').boundingBox()).height > small.height)
@@ -641,6 +683,7 @@ async function check(browser, width, url) {
   await checkGames(page)
   await checkFarm(page)
   await checkRanch(page)
+  await checkKitchenScroll(page)
   await checkDailyAndPicnic(page)
   await page.evaluate(() => localStorage.setItem('tuantuan.moodRecords', 'bad JSON'))
   await tap('#export-save')

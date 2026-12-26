@@ -11,7 +11,7 @@ const moments = [
 ]
 const activities = {
   sofa: '沙发好软，挤一挤吧！', cot: '嘘，团团在做甜甜的梦。', lamp: '暖灯亮啦，靠近一点～',
-  pot: '小绿植喝饱水啦。', planter: '团团给小花浇了水。', nest: '猫窝里软乎乎的！',
+  pot: '小绿植喝饱水啦。', planter: '团团给小花浇了水。', nest: '猫窝准备好啦，去领养小乖吧！',
   books: '从前有一只爱吃布丁的兔子…', cloud: '碰一碰云朵，变个天气！',
   tulip: '郁金香灯亮起来啦！', globe: '星愿球闪闪，许个愿吧。',
 }
@@ -37,7 +37,7 @@ const methods = {
       this.updateSky()
       if (tab === 'home' && !this.data.mode && !this.data.action && !this.data.line &&
           !this.data.dailyPanel && !this.gesture && !(wx.prefersReducedMotion && wx.prefersReducedMotion())) {
-        const options = moments.slice(0, this.data.hasCat ? 4 : 2).filter(m => m.action !== this.lastMoment)
+        const options = moments.slice(0, this.data.hasCat && !this.data.layout.nest ? 4 : 2).filter(m => m.action !== this.lastMoment)
         const moment = options[Math.floor(Math.random() * options.length)]
         this.lastMoment = moment.action
         this.react(moment.action, moment.line)
@@ -70,7 +70,8 @@ const methods = {
       this.setSky({ currentTarget: { dataset: { sky: weather[i % 4 + 1].id } } })
     }
     this.setData({ dailyPanel: '' })
-    this.react('using-' + id, activities[id])
+    const line = id === 'nest' && this.data.hasCat ? '小乖窝好啦，呼噜噜～' : activities[id]
+    this.react('using-' + id, line)
   },
 }
 module.exports = { data, methods, sky }

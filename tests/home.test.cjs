@@ -1131,6 +1131,26 @@ test('interactive furniture respects the saved layout and never starts a sleep r
   assert.deepEqual(storage, saved)
 })
 
+test('the nest responds to adoption without changing care records or furniture placement', t => {
+  const { room, storage } = setup(t)
+  const nest = event({ play: 'nest' })
+  room.openEditor('decor')
+  room.toggleFurniture('nest')
+  room.saveDesign()
+  room.playPiece(nest)
+  assert.match(room.data.line, /领养/)
+  room.openCat()
+  room.adopt()
+  room.closeCat()
+  const saved = structuredClone(storage)
+  room.playPiece(nest)
+  assert.equal(room.data.action, 'using-nest')
+  assert.match(room.data.line, /呼噜噜/)
+  t.mock.timers.tick(2300)
+  assert.equal(room.data.action, '')
+  assert.deepEqual(storage, saved)
+})
+
 test('picnic unlock uses existing ownership, even when the garden mat is put away', t => {
   const { room, act, deal, page, wallet } = garden(t, 25)
   const outing = event({ panel: 'outing' })
@@ -1303,6 +1323,25 @@ test('failed, stale and invalid ranch writes preserve the stored wallet', t => {
     assert.ok(room.data.walletError)
     assert.equal(wallet(), bad)
   }
+})
+
+test('cooking keeps the menu in place, refreshes availability and shows a temporary receipt', t => {
+  const { room, act, wallet } = garden(t)
+  room.goFarm(event({ panel: 'cook' }))
+  const ids = () => room.data.farmRows.map(r => r.id)
+  const order = ids()
+  assert.equal(order[0], 'pudding')
+  const scroll = t.mock.method(wx, 'pageScrollTo')
+  act('cook', 'pudding')
+  assert.equal(scroll.mock.callCount(), 0)
+  assert.deepEqual(ids(), order)
+  assert.equal(room.data.farmRows[0].canCook, false)
+  assert.equal(wallet().farm.bag.pudding, 1)
+  assert.match(room.data.cookToast, /焦糖布丁.*放入背包/)
+  t.mock.timers.tick(2100)
+  assert.equal(room.data.cookToast, '')
+  room.goFarm(event({ store: 'ready' }))
+  assert.deepEqual(ids(), [])
 })
 
 test('farm categories cover every item exactly once and eleven recipes consume real quantities', t => {
