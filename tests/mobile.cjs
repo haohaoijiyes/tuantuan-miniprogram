@@ -1,7 +1,21 @@
 // Optional browser smoke test, requires Playwright and Chromium.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
+const { readFile } = require('node:fs/promises')
 const { output } = require('../web/preview.cjs')
+
+async function exportSave(page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '导出存档' }).tap(),
+  ])
+  assert.match(download.suggestedFilename(), /^tuantuan-\d{4}-[\dTZ-]+\.json$/)
+  const backup = JSON.parse(await readFile(await download.path(), 'utf8'))
+  assert.equal(backup.format, 'tuantuan')
+  assert.equal(backup.version, 1)
+  assert.equal(new Date(backup.exportedAt).toISOString(), backup.exportedAt)
+  return backup.data
+}
 
 async function check(browser, width, url) {
   const page = await browser.newPage({
@@ -29,6 +43,7 @@ async function check(browser, width, url) {
   assert.equal(await el('.actor').count(), 2)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   assert.ok(await el('main img').evaluateAll(imgs => imgs.length > 10 && imgs.every(img => img.naturalWidth)))
+  assert.deepEqual(await exportSave(page), { accessory: 'bow', moodRecords: [] })
   await tap('.rabbit .target')
   assert.ok(await el('.scene.hop').isVisible())
   await tap('.accessory')
@@ -56,17 +71,36 @@ async function check(browser, width, url) {
   await tap('.small-button:visible')
   assert.equal(await el('.record-text').innerText(), draft)
   assert.equal(await el('.record-text b').count(), 0)
+  await el('textarea').fill('今天有彩虹 🌈')
+  await tap('.small-button:visible')
+  const records = await page.evaluate(() => {
+    localStorage.setItem('unrelated', 'private')
+    return JSON.parse(localStorage.getItem('tuantuan.moodRecords'))
+  })
+  assert.equal(records.length, 2)
   await page.reload()
+  // Export without opening the journal. Only app data should be present.
+  assert.deepEqual(await exportSave(page), { accessory: 'flower', moodRecords: records })
   assert.match(await el('.rabbit .body img').nth(1).getAttribute('src'), /^data:image/)
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.accessory'))), 'flower')
   await tap('.journal')
+  assert.equal(await el('.record-text').first().innerText(), '今天有彩虹 🌈')
+  page.once('dialog', dialog => dialog.accept())
+  await el('.delete-button').first().tap()
   assert.equal(await el('.record-text').innerText(), draft)
+  await el('textarea').fill('还没保存')
+  assert.deepEqual(await exportSave(page), { accessory: 'flower', moodRecords: [records[1]] })
+  assert.match(await el('#backup-status').innerText(), /草稿未导出/)
+  assert.equal(await el('textarea').inputValue(), '还没保存')
   page.once('dialog', dialog => dialog.dismiss())
   await tap('.delete-button')
   assert.equal(await el('.record').count(), 1)
   page.once('dialog', dialog => dialog.accept())
   await tap('.delete-button')
   assert.equal(await el('.record').count(), 0)
+  await page.evaluate(() => localStorage.setItem('tuantuan.moodRecords', 'bad JSON'))
+  await tap('#export-save')
+  assert.match(await el('#backup-status').innerText(), /未导出/)
   assert.deepEqual(errors, [])
   await page.close()
   console.log('Mobile interactions OK:', width, url ? 'server' : 'standalone')

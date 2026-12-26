@@ -36,3 +36,32 @@ textarea { display: block; resize: vertical; color: inherit; }
   color: #70382c;
   background: #ffe6cb;
 }
+.backup {
+  margin: 0 .36rem;
+  padding: .24rem 0 calc(.36rem + env(safe-area-inset-bottom));
+  border-top: 1px dashed #e5c8b3;
+  text-align: center;
+}
+#export-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .12rem;
+  min-height: 44px;
+  padding: 0 .42rem;
+  border: 1px solid #dfb99b;
+  border-radius: 1rem;
+  background: #fffef9;
+  color: #754539;
+  font-size: max(.28rem, 14px);
+  font-weight: 600;
+}
+.backup p {
+  margin: .15rem 0 0;
+  color: #845942;
+  font-size: max(.24rem, 12px);
+  line-height: 1.5;
+}
+#backup-status:empty { display: none; }
+#backup-status { color: #366661; }
+#backup-status.error { color: #a73526; }

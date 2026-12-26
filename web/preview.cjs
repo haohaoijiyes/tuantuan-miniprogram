@@ -72,6 +72,16 @@ function build() {
 </head>
 <body>
 <main></main>
+<footer class="backup">
+  <button id="export-save" type="button" aria-describedby="backup-info">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+    </svg>
+    导出存档
+  </button>
+  <p id="backup-info">头饰和已保存的心情记录将以明文下载到本机</p>
+  <p id="backup-status" role="status"></p>
+</footer>
 <p id="storage-warning" role="status" hidden>浏览器未开放本地存储，头饰和记录仅在这次打开时有效。</p>
 ${home.markup}
 ${room.markup}

@@ -139,3 +139,52 @@ window.addEventListener('pagehide', () => {
   page.onUnload()
   room.lifetimes.detached.call(actor)
 })
+
+// Read only this game's saved fields. Other sites on the same GitHub Pages
+// origin can share localStorage, and the records panel may never have opened.
+function makeBackup() {
+  const saved = wx.getStorageSync('tuantuan.moodRecords')
+  const moodRecords = saved === '' ? [] : saved
+  if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
+  return {
+    format: 'tuantuan',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { accessory: actor.data.accessory, moodRecords },
+  }
+}
+
+document.querySelector('#export-save').addEventListener('click', () => {
+  const status = document.querySelector('#backup-status')
+  status.classList.remove('error')
+  let backup
+  try {
+    backup = makeBackup()
+  } catch {
+    status.classList.add('error')
+    status.textContent = '读不到完整的心情记录，未导出。请保留浏览器数据，稍后重试。'
+    return
+  }
+
+  try {
+    const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' })
+    const link = document.createElement('a')
+    if (!('download' in link)) throw Error('Download unavailable')
+    const url = URL.createObjectURL(file)
+    link.href = url
+    link.download = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    document.body.append(link)
+    try {
+      link.click()
+    } finally {
+      link.remove()
+      // Mobile browsers may start reading the blob after the click handler returns.
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    }
+    status.textContent = '已请求下载，包含头饰和 ' + backup.data.moodRecords.length +
+      ' 条记录。请在浏览器下载列表中查看。' + (page.data.draft.trim() ? '未保存的草稿未导出。' : '')
+  } catch {
+    status.classList.add('error')
+    status.textContent = '无法下载存档，请检查当前浏览器的下载设置。'
+  }
+})

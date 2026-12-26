@@ -26,6 +26,10 @@
 
 ## 手机网页版试玩
 
+[打开网页版](https://haohaoijiyes.github.io/tuantuan-miniprogram/)。在首页底部点「导出存档」，浏览器会下载一个带时间戳的 JSON 文件，包含版本号、导出时间、头饰和所有已保存的心情记录（含日期、心情和文字）。请先保存正在编辑的记录。连击、呼吸计时等临时状态不会写入存档。
+
+导出在本机完成，不上传、不清空数据。文件是明文，请妥善保管，不要提交到公开仓库。当前版本只支持导出。
+
 [下载单文件试玩版](https://github.com/haohaoijiyes/tuantuan-miniprogram/raw/refs/heads/main/docs/tuantuan.html)（私有仓库需要登录有权限的 GitHub 账号）。也可在仓库中打开 `docs/tuantuan.html` 再选择 Download raw file。下载后用支持本地 HTML 和 JavaScript 的浏览器打开。部分手机会限制本地网页，遇到这种情况请用私人 HTTP 预览。
 
 网页版的记录和头饰只保存在当前浏览器的当前站点，与微信和其他设备分别存储。离线文件换路径或换浏览器后，原来的记录可能不可见。推荐用虚构内容测试。试玩页用于验证布局与主交互，微信专属能力仍需开发者工具和真机验证。
@@ -39,6 +43,6 @@
 
 ### 公开试玩站
 
-`gh-pages` 是独立的静态网页分支，根目录只有 `index.html`。托管时只选该分支根目录，无需构建命令。GitHub Pages 需要仓库所有者在 Settings → Pages 中启用，私有仓库还需账号方案支持。请保持源码仓库私有。
+`gh-pages` 是独立的静态网页分支，根目录只有 `index.html`。托管时只选该分支根目录，无需构建命令。GitHub Pages 需要仓库所有者在 Settings → Pages 中启用，私有仓库还需账号方案支持。公开仓库中的文件和提交历史对所有人可见。
 
 在更新并推送 main 后运行 `node web/sync-pages.cjs` 同步试玩文件。脚本检查源码与下载版是否一致，若页面没有变化就跳过推送。脚本只更新分支，不会开通托管或修改访问权限。
