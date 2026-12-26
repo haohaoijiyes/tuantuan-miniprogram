@@ -1,5 +1,5 @@
-const REVISION = "ad14e0c8ff59f24ecc08"
-const FILES = {"index.html":"sha256-5cghy/BpT5gTCxxdJThaN1q/3VFb2RKBU1huR0+rgxc=","manifest.webmanifest":"sha256-y6TqwKAflvysz1jZeTxfDBx3zTR8lJbZbAz4cKaSTpE=","icon-180.png":"sha256-TXAk2zQ4zDGi9e6F7MtwFlJOle97QSmFAUkuZAaqFaU=","icon-192.png":"sha256-tAC3otGH+APV+tQV5+5LilwxSvAEW8zJAtAN0LY3q04=","icon-512.png":"sha256-rjleSF/yqyk1gzxezfnw6Yp1l+rAicuWppDeoGRDGrc=","icon-maskable.png":"sha256-gtzE4CLGJ7JS5piG+yETUIGHblHrwlhbM6pSJVT3kvY="}
+const REVISION = "a0102f02f1f867ff10bb"
+const FILES = {"index.html":"sha256-RUB0ksoEMgThFhf7os0L1TNXHIHky3PooCOdsDJWAcc=","manifest.webmanifest":"sha256-y6TqwKAflvysz1jZeTxfDBx3zTR8lJbZbAz4cKaSTpE=","icon-180.png":"sha256-TXAk2zQ4zDGi9e6F7MtwFlJOle97QSmFAUkuZAaqFaU=","icon-192.png":"sha256-tAC3otGH+APV+tQV5+5LilwxSvAEW8zJAtAN0LY3q04=","icon-512.png":"sha256-rjleSF/yqyk1gzxezfnw6Yp1l+rAicuWppDeoGRDGrc=","icon-maskable.png":"sha256-gtzE4CLGJ7JS5piG+yETUIGHblHrwlhbM6pSJVT3kvY="}
 // The builder prepends REVISION and FILES (relative file names and their SRI hashes).
 const scope = self.registration.scope
 const prefix = 'tuantuan-pwa:' + scope + ':'
@@ -62,7 +62,7 @@ async function cached(key) {
 
 function retryPage() {
   return new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
     <title>团团小屋 · 重新连接</title>
     <body style="background:#fff8ef;color:#613b2d;text-align:center;padding:20vh 24px;line-height:1.7">
     <h2>暂时打不开团团小屋</h2>
