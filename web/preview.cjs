@@ -1,0 +1,108 @@
+// Build a self-contained page from the same WXML, WXSS, scripts and PNGs as WeChat.
+const fs = require('node:fs')
+const path = require('node:path')
+const http = require('node:http')
+const root = path.resolve(__dirname, '..')
+const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
+const output = path.join(root, 'docs/tuantuan.html')
+
+function images() {
+  const assets = {}
+  for (const dir of ['assets/icons', 'assets/room']) {
+    for (const file of fs.readdirSync(path.join(root, dir)).sort()) {
+      if (!file.endsWith('.png')) continue
+      const name = dir + '/' + file
+      assets['/' + name] = 'data:image/png;base64,' + fs.readFileSync(path.join(root, name), 'base64')
+    }
+  }
+  return assets
+}
+
+function template(name, dir) {
+  // Only project expressions become code. User text is never evaluated or parsed as HTML.
+  const expressions = []
+  const html = read(dir + '/index.wxml')
+    .replace(/{{(.*?)}}/g, (_, code) => {
+      const keys = code.replace(/'[^']*'|"[^"]*"|\.\w+/g, '').match(/[a-zA-Z_$][\w$]*/g) || []
+      const fields = [...new Set(keys.filter(k => !['item','true','false','null'].includes(k)))]
+      expressions.push('({' + fields.join(',') + '}, item) => (' + code + ')')
+      return '{{' + (expressions.length - 1) + '}}'
+    })
+    .replace(/<(\/?)(view|text|block|image)\b/g, (_, slash, tag) =>
+      '<' + slash + ({view: 'div', text: 'span', block: 'div', image: 'img'})[tag])
+    .replace(/<(textarea|tuantuan-room)\b([^>]*?)\/>/g, '<$1$2></$1>')
+    .replace(/ src="/g, ' data-asset="')
+    .replace(/aria-role=/g, 'role=')
+  const css = read(dir + '/index.wxss')
+    .replace(/^page\s*{/m, 'body {')
+    .replace(/(\d+(?:\.\d+)?)rpx/g, (_, n) => Number(n) / 100 + 'rem')
+  return { markup: '<template id="' + name + '">' + html + '</template>',
+    bindings: '[' + expressions.join(',\n') + ']', css }
+}
+
+function build() {
+  const home = template('home', 'pages/home')
+  const room = template('room', 'components/room')
+  const base = read('web/base.css')
+  const script = `
+    'use strict'
+    const assets = ${JSON.stringify(images())}
+    const noteModule = { exports: {} }
+    ;(function(module) { ${read('pages/home/notes.js')} })(noteModule)
+    let page, room
+    ;(function(Page, require) { ${read('pages/home/index.js')} })(
+      config => { page = config }, name => {
+        if (name === './notes') return noteModule.exports
+        throw Error('Unsupported module: ' + name)
+      })
+    ;(function(Component) { ${read('components/room/index.js')} })(config => { room = config })
+    const homeBindings = ${home.bindings}
+    const roomBindings = ${room.bindings}
+    ${read('web/browser.js')}
+  `
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffdebc">
+<link rel="icon" href="data:,">
+<title>团团和小狮子 · 网页试玩</title>
+<style>${base}\n${home.css}</style>
+</head>
+<body>
+<main></main>
+<p id="storage-warning" role="status" hidden>浏览器未开放本地存储，头饰和记录仅在这次打开时有效。</p>
+${home.markup}
+${room.markup}
+<template id="room-style"><style>${base}\n${room.css}</style></template>
+<script type="module">${script.replace(/<\/script/gi, '<\\/script')}</script>
+</body>
+</html>\n`
+}
+
+if (require.main === module) {
+  if (process.argv.includes('--build')) {
+    fs.writeFileSync(output, build())
+  } else {
+    http.createServer((req, res) => {
+      const route = req.url.split('?')[0]
+      if (!['/', '/index.html', '/tuantuan.html'].includes(route)) {
+        res.writeHead(404).end()
+        return
+      }
+      try {
+        const html = build()
+        res.setHeader('Cache-Control', 'no-store')
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        if (route === '/tuantuan.html') res.setHeader('Content-Disposition', 'attachment; filename="tuantuan.html"')
+        res.end(html)
+      } catch (error) {
+        console.error(error)
+        res.writeHead(500).end('Preview build failed')
+      }
+    }).listen(3000, '0.0.0.0', () => console.log('Tuantuan preview listening on port 3000'))
+  }
+}
+
+module.exports = { build, output }

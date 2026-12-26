@@ -1,0 +1,38 @@
+html {
+  font-size: min(13.333333vw, 60px);
+  background: #f6e6d6;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0 auto;
+  max-width: 450px;
+  min-height: 100vh;
+  font-size: .3rem;
+}
+tuantuan-room { display: block; }
+[hidden] { display: none !important; }
+button, textarea {
+  box-sizing: border-box;
+  border: none;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button:active { opacity: .8; }
+button:focus-visible { outline: 3px solid #985128; outline-offset: -3px; }
+img { pointer-events: none; user-select: none; }
+textarea { display: block; resize: vertical; color: inherit; }
+#storage-warning {
+  margin: 0;
+  padding: .18rem .36rem;
+  font-size: .26rem;
+  color: #70382c;
+  background: #ffe6cb;
+}

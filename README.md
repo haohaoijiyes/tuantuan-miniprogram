@@ -23,3 +23,16 @@
 心情记录沿用 `tuantuan.moodRecords`，头饰使用独立的 `tuantuan.accessory`。二者只存在当前设备的小程序本地存储中，清理数据可能丢失。
 
 角色、动作与台词在 `components/room/`，分层图在 `assets/room/`，心情文案在 `pages/home/notes.js`。在仓库根目录用 Node.js 24 运行 `node --test tests/home.test.cjs`，可用模拟的微信接口验证交互逻辑。
+
+## 手机网页版试玩
+
+[下载单文件试玩版](https://github.com/haohaoijiyes/tuantuan-miniprogram/raw/refs/heads/main/docs/tuantuan.html)（私有仓库需要登录有权限的 GitHub 账号）。也可在仓库中打开 `docs/tuantuan.html` 再选择 Download raw file。下载后用支持本地 HTML 和 JavaScript 的浏览器打开。部分手机会限制本地网页，遇到这种情况请用私人 HTTP 预览。
+
+网页版的记录和头饰只保存在当前浏览器的当前站点，与微信和其他设备分别存储。离线文件换路径或换浏览器后，原来的记录可能不可见。推荐用虚构内容测试。试玩页用于验证布局与主交互，微信专属能力仍需开发者工具和真机验证。
+
+### 开发同步
+
+- 用 Node.js 24 在根目录运行 `node web/preview.cjs`。服务监听端口 3000，每次刷新都重新读取本工作区里的小程序页面、组件和素材，下载路径为 `/tuantuan.html`。服务本身不提供鉴权，适合在受信任的开发环境或云端私人 HTTP 预览中使用。环境重启后如服务停止，需重新运行。
+- 运行 `node web/preview.cjs --build` 生成独立 HTML，无需安装依赖。把生成文件和小程序改动一起提交。已经下载到手机的旧文件不会自行更新。
+- 运行 `node --test tests/*.test.cjs` 检查核心逻辑、网页脚本和生成文件一致性。已装 Playwright 的环境可用 `CHROMIUM_BIN=/usr/bin/chromium node tests/mobile.cjs` 测试独立 HTML，追加本机预览地址可同时测试服务。浏览器测试通过拦截请求加载 HTML，未模拟手机文件管理器。
+- 目前适配首页和小屋组件使用的指令、事件及微信本地接口。新增页面、原生接口、组件或图片目录时需检查适配范围。试玩页生成工具只读取明确指定的源码与素材，不会托管仓库目录。
