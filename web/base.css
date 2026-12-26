@@ -66,7 +66,7 @@ textarea { display: block; resize: vertical; color: inherit; }
   font-size: max(.24rem, 12px);
   line-height: 1.5;
 }
-.backup-tools { display: flex; justify-content: center; gap: .32rem; }
+.backup-tools { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .18rem; }
 .backup-tools button { font-size: 14px; }
 #text-panel {
   padding: 14px; border-radius: 20px; border: 1px solid #ebcfaf;

@@ -1,3 +1,9 @@
+#launch { padding: 25vh 18px 0; text-align: center; font-size: 15px; color: #613b2d; line-height: 1.7; }
+#launch strong { font-size: 20px; }
+#launch div { animation: show-retry 0s 6s both; }
+@keyframes show-retry { from { visibility: hidden; } to { visibility: visible; } }
+#launch a { display: inline-block; background: #ffcf85; color: #61321e; text-decoration: none; padding: 10px 24px; border-radius: 32px; }
+#launch ~ #app-bar, #launch ~ main, #launch ~ .backup { visibility: hidden; }
 #app-bar, .app-version, .platforms { display: flex; align-items: center; justify-content: space-between; }
 #app-bar {
   padding: calc(.12rem + env(safe-area-inset-top)) .32rem .12rem;

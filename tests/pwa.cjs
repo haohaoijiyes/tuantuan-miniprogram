@@ -68,6 +68,74 @@ async function main() {
     assert.equal(backup.data.market.farm.fields[0].id, 'berryfruit')
     assert.equal(backup.data.moodRecords.length, 1)
     const original = await saved()
+    // Simulated OS dialogs only. No access to the host file system or real share targets.
+    const device = await context.newPage()
+    await device.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true })
+      if (location.search === '?share') {
+        window.showSaveFilePicker = undefined
+        Object.defineProperty(navigator, 'canShare', { value: ({ files }) => files[0].type === 'text/plain' })
+        Object.defineProperty(navigator, 'share', { value: async ({ files }) => { window.shared = files[0] } })
+      } else {
+        window.showSaveFilePicker = async ({ suggestedName }) => {
+          if (window.cancelSave) throw new DOMException('Cancel', 'AbortError')
+          return {
+            createWritable: async () => ({
+              write: async text => { window.written = text },
+              close: async () => { window.closedFile = true },
+            }),
+            getFile: async () => new File([window.truncate ? '{}' : window.written], suggestedName),
+          }
+        }
+      }
+    })
+    await device.goto(base + '?picker')
+    assert.equal(await device.locator('#install-menu').innerText(), '应用设置')
+    await device.locator('#save-as').tap()
+    await device.locator('#backup-status:not(:empty)').waitFor()
+    assert.match(await device.locator('#backup-status').innerText(), /已写入并核对.*\.txt/)
+    assert.ok(await device.evaluate(() => window.closedFile))
+    assert.deepEqual(JSON.parse(await device.evaluate(() => window.written)).data, backup.data)
+    await device.evaluate(() => { window.truncate = true })
+    await device.locator('#save-as').tap()
+    await device.locator('#backup-status.error').waitFor()
+    assert.match(await device.locator('#backup-status').innerText(), /无法确认/)
+    await device.evaluate(() => { window.cancelSave = true })
+    await device.locator('#save-as').tap()
+    assert.match(await device.locator('#backup-status').innerText(), /已取消/)
+    await device.goto(base + '?share')
+    device.once('dialog', d => d.dismiss())
+    await device.locator('#save-as').tap()
+    assert.equal(await device.evaluate(() => window.shared), undefined)
+    device.once('dialog', d => d.accept())
+    await device.locator('#save-as').tap()
+    const shared = await device.evaluate(async () => [window.shared.name, await window.shared.text()])
+    assert.match(shared[0], /\.txt$/)
+    assert.deepEqual(JSON.parse(shared[1]).data, backup.data)
+    await device.locator('#check-file').setInputFiles({
+      name: shared[0], mimeType: 'text/plain', buffer: Buffer.from(shared[1]),
+    })
+    await device.locator('#backup-status').filter({ hasText: '与当前进度一致' }).waitFor()
+    await device.close()
+    assert.deepEqual(await saved(), original)
+    console.log('OK: picker write verification, mismatch, cancellation and TXT file handoff')
+    // If Cache Storage itself fails, a working network must still load the app.
+    const worker = context.serviceWorkers().find(w => w.url() === base + 'sw.js')
+    await worker.evaluate(() => {
+      self.originalOpen = caches.open
+      caches.open = async () => { throw Error('Cache Storage unavailable') }
+    })
+    await page.reload()
+    await el('.rabbit .target').waitFor()
+    await el('#offline-state').filter({ hasText: '离线尚未就绪' }).waitFor()
+    await context.setOffline(true)
+    assert.equal((await page.reload()).status(), 503)
+    await context.setOffline(false)
+    await worker.evaluate(() => { caches.open = self.originalOpen })
+    await page.getByRole('link', { name: '重新打开' }).tap()
+    await ready()
+    assert.deepEqual(await saved(), original)
+    console.log('OK: startup with inaccessible cache, offline retry and save retention')
     const status = el('#backup-status')
     await el('#check-file').setInputFiles(await download.path())
     await status.filter({ hasText: '与当前进度一致' }).waitFor()

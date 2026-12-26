@@ -138,7 +138,7 @@ for (const picker of [filePicker, checkFile]) {
       if (picker === checkFile) verifyBackup(input)
       else replaceSave(input)
     } catch {
-      reportBackup('无法读取文件，请选择导出的 JSON 存档。', true)
+      reportBackup('无法读取文件，请选择团团导出的 JSON 或 TXT 文件。', true)
     }
   }
 }

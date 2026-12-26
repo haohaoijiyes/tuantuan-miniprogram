@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
 const { buildSite, names } = require('./site.cjs')
-const version = 'V2.12.2'
+const version = 'V2.12.3'
 const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
@@ -123,11 +123,12 @@ function build() {
     </svg>
     导入存档
   </button>
-  <input type="file" id="save-file" accept=".json,application/json" hidden>
+  <input type="file" id="save-file" accept=".json,.txt,application/json,text/plain" hidden>
   <p id="backup-info">含小屋、菜园、背包与日记，明文保存在本机。<br>导入会替换当前存档，请先导出备份。</p>
   <div class="backup-tools">
+    <button id="save-as" type="button" hidden>另存文件</button>
     <button id="check-save" type="button">核对文件</button>
-    <input type="file" id="check-file" accept=".json,application/json" hidden>
+    <input type="file" id="check-file" accept=".json,.txt,application/json,text/plain" hidden>
     <button id="text-save" type="button" aria-controls="text-panel" aria-expanded="false">文字备份</button>
   </div>
   <section id="text-panel" hidden aria-label="文字备份">

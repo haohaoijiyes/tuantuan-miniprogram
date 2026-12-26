@@ -192,6 +192,7 @@ const actor = {
 page.selectComponent = selector => selector === '#my-room' ? actor : null
 mount('room', shadow, actor, roomBindings)
 room.lifetimes.attached.call(actor)
+document.getElementById('launch')?.remove()
 new MutationObserver(() => {
   const previous = actor.data.mood
   const next = host.getAttribute('mood')
@@ -240,19 +241,75 @@ function draftNotice() {
     (page.data.draft.trim() || page.data.form.kind ? '未保存的草稿未导出。' : '')
 }
 
-document.querySelector('#export-save').addEventListener('click', () => {
+function backupName(backup, extension) {
+  return 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + extension
+}
+
+function readForExport() {
   feedback.textContent = ''
-  let backup
   try {
-    backup = makeBackup()
+    return makeBackup()
   } catch {
     reportBackup('读不到完整的存档，未导出。请保留浏览器数据，稍后重试。', true)
-    return
   }
+}
 
+// Some Android in-app browsers lose blob downloads. Keep a separate, user-initiated
+// system save path. Plain text is also accepted by more system file targets than JSON.
+const saveAs = document.querySelector('#save-as')
+function canShareTextFile() {
+  try {
+    return !!(navigator.share && navigator.canShare && navigator.canShare({
+      files: [new File(['{}'], 'tuantuan.txt', { type: 'text/plain' })],
+    }))
+  } catch { return false }
+}
+const hasPicker = typeof window.showSaveFilePicker === 'function'
+const shareFile = canShareTextFile()
+saveAs.hidden = !hasPicker && !shareFile
+saveAs.onclick = async () => {
+  const backup = readForExport()
+  if (!backup) return
+  const text = JSON.stringify(backup, null, 2)
+  const name = backupName(backup, '.txt')
+  saveAs.disabled = true
+  try {
+    if (hasPicker) {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: '团团文字存档', accept: { 'text/plain': ['.txt'] } }],
+      })
+      const writer = await handle.createWritable()
+      try {
+        await writer.write(text)
+        await writer.close()
+      } catch (error) {
+        try { await writer.abort() } catch {}
+        throw error
+      }
+      // The picker returning a handle alone doesn't mean the file reached disk.
+      const copy = await handle.getFile()
+      if (await copy.text() !== text) throw Error('Read back failed')
+      reportBackup('已写入并核对「' + copy.name + '」。请保留在所选文件夹。' + draftNotice())
+      return
+    }
+    if (!window.confirm('将打开系统分享菜单。存档包含私人日记，请只选择「存储到文件」或本机文件管理器。没有保存选项时请取消，改用文字备份。')) return
+    await navigator.share({ files: [new File([text], name, { type: 'text/plain' })] })
+    reportBackup('请在所选文件夹查找 ' + name + '，再点「核对文件」。' + draftNotice())
+  } catch (error) {
+    if (error.name === 'AbortError') reportBackup('已取消另存，本机进度未改动。')
+    else reportBackup('无法确认文件已保存。请核对文件，或改用「文字备份」。', true)
+  } finally {
+    saveAs.disabled = false
+  }
+}
+
+document.querySelector('#export-save').addEventListener('click', () => {
+  const backup = readForExport()
+  if (!backup) return
   try {
     const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' })
-    const name = 'tuantuan-' + backup.exportedAt.replace(/[:.]/g, '-') + '.json'
+    const name = backupName(backup, '.json')
     // Standalone iOS apps may have no download manager. Offer the system Files destination.
     if (navigator.standalone && navigator.canShare && navigator.share && window.File) {
       const files = [new File([file], name, { type: 'application/json' })]
@@ -278,7 +335,8 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    reportBackup('已请求下载 ' + name + '（' + totals(backup.data) + '）。请在浏览器下载列表中确认，再点「核对文件」。找不到时可用「文字备份」。' +
+    reportBackup('已请求下载 ' + name + '（' + totals(backup.data) + '）。请在浏览器下载列表中确认，再点「核对文件」。找不到时可用' +
+      (saveAs.hidden ? '「文字备份」。' : '「另存文件」或「文字备份」。') +
       draftNotice())
   } catch {
     reportBackup('无法下载存档，请改用「文字备份」。', true)
