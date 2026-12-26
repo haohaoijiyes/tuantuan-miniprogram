@@ -698,7 +698,7 @@ button::after { border: 0; }
 .gardener, .garden-lion { position: absolute; width: 196rpx; height: 229rpx; bottom: 15rpx; left: 174rpx; transform-origin: center bottom; }
 .garden-lion { left: 390rpx; }
 .garden-cat { position: absolute; width: 112rpx; height: 112rpx; bottom: 4rpx; left: 324rpx; }
-.cook-toast { max-width: 90%; white-space: normal; text-align: center; }
+.farm-toast { width: max-content; box-sizing: border-box; max-width: 90%; white-space: normal; text-align: center; }
 .picnic-treat { position: absolute; width: 53rpx; height: 53rpx; bottom: 0; left: 366rpx; transform: rotate(35deg); }
 .blanket { position: absolute; width: 598rpx; height: 140rpx; left: 76rpx; bottom: -17rpx; }
 .garden-pot { position: absolute; width: 118rpx; height: 118rpx; bottom: 25rpx; left: 40rpx; }
@@ -889,3 +889,59 @@ button::after { border: 0; }
   .scene .flake, .scene .piece-active:not(.occupied) > .layer, .scene .cat-spot, .scene .dozing, .grove .flake, .grove .bite-icon,
   .grove .dine-lion, .grove .dine-bunny, .grove .dine-kitty, .grove .tail { animation: none !important; }
 }
+
+/* Shared farm controls and trade sheet */
+.farm-tab { min-height: 42px; }
+.seed-rack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12rpx; }
+.seed-rack .seed { width: 100%; }
+.plot-actions { gap: 12rpx; margin-top: 20rpx; }
+.plot-actions button, .shortcuts button {
+  flex: 1; border: 2rpx solid #a6bd77; line-height: 72rpx; border-radius: 24rpx;
+  color: #48612c; font-size: 25rpx; font-weight: 700; background: #fffff2; box-shadow: 0 4rpx #c2d792;
+}
+.plot-actions [data-op=waterAll] { background: #e3f6ff; color: #285572; border-color: #99c6dc; }
+.plot-actions [data-op=harvestAll] { background: #ffdb86; color: #6d401e; border-color: #e4a554; }
+.pen-duck { background: #e4f5fb; border-color: #a4ccda; box-shadow: 0 6rpx #cbe8ed; }
+.pen-sheep { background: #f5ecff; border-color: #d7bded; box-shadow: 0 6rpx #e6d7f4; }
+.growth { font-size: 23rpx; line-height: 38rpx; font-weight: bold; color: #506635; }
+.deal-box { max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
+.quantity { width: 93%; }
+.amount { width: 42%; text-align: center; color: #603525; border: 3rpx solid #daa573; border-radius: 20rpx; background: white; font-size: max(16px, 36rpx); padding: 14rpx; font-weight: bold; }
+.amount:focus { outline: 3rpx solid #865633; }
+.shortcuts { gap: 16rpx; }
+.shortcuts button { background: #fff2da; color: #754629; box-shadow: 0 4rpx #edd1aa; border-color: #e4bd90; font-size: 28rpx; }
+.amount-note, .batch-info { font-size: 25rpx; color: #7e563d; margin: 20rpx auto; }
+.invalid { color: #b23627; }
+.inactive { opacity: .55; }
+.cookbook { margin-bottom: 18rpx; padding: 16rpx 24rpx; background: #fff1d6; border: 2rpx solid #ecc58c; border-radius: 24rpx; }
+.waiting-dish { margin-top: 10rpx; color: #56612f; font-size: 25rpx; font-weight: bold; }
+.recipe-row.requested { border-color: #e79953; background: #fff6df; }
+.dish-rating { color: #a45726; font-size: 23rpx; line-height: 38rpx; }
+.batch-cook { color: #784323; background: #ffe4b4; }
+.recipe-row .stock-act { min-width: 94rpx; }
+.recipe-row .stock-name { min-width: 0; }
+.recipe-row .stock-num { display: inline-block; }
+
+/* The cafe uses the existing room characters behind a pastry counter. */
+.bistro { background: repeating-linear-gradient(90deg, #ffedcd 0 54rpx, #ffe7c1 54rpx 108rpx); height: 338rpx; }
+.canopy { position: absolute; width: 100%; height: 65rpx; top: -8rpx; }
+.bistro .farm-title { left: 25rpx; top: 108rpx; width: 90rpx; padding: 13rpx 7rpx; border: 4rpx solid #945a3c; background: #4b7564; color: #fff6d6; text-shadow: none; text-align: center; line-height: 45rpx; border-radius: 24rpx; }
+.bistro .farm-balance { top: 75rpx; right: 18rpx; }
+.bistro .gardener { bottom: 53rpx; left: 149rpx; }
+.bistro .garden-lion { bottom: 53rpx; left: 409rpx; }
+.bistro .garden-cat { bottom: 34rpx; left: 621rpx; }
+.counter { position: absolute; left: 0; bottom: 0; width: 100%; height: 51rpx; background: #de9260; border-top: 6rpx solid #875036; box-shadow: inset 0 11rpx #ffcf88, inset 0 16rpx #ac643c; }
+.counter.woven { background: repeating-linear-gradient(90deg, #cb655455 0 28rpx, transparent 28rpx 56rpx), repeating-linear-gradient(#ffe7c7 0 25rpx,#f8a58b 25rpx 50rpx); box-shadow: inset 0 9rpx #fff4d7; }
+.counter-dish { position: absolute; width: 130rpx; height: 130rpx; bottom: 17rpx; left: 310rpx; }
+.cafe-ticket { border: 3rpx solid #e4b17c; border-radius: 35rpx; padding: 24rpx 28rpx 30rpx; background: #fff7e7; box-shadow: 0 7rpx #efd0a7; margin-bottom: 26rpx; }
+.guest-request, .ticket-dish, .ticket-info { display: flex; align-items: center; }
+.guest-request { margin: 14rpx 0; }
+.guest-face { width: 152rpx; height: 152rpx; flex-shrink: 0; }
+.ticket-bubble { position: relative; flex: 1; background: white; border: 3rpx solid #bc7857; margin-left: 28rpx; padding: 15rpx 24rpx; border-radius: 30rpx; }
+.ticket-bubble::before { position: absolute; content: ''; top: 42%; left: -13rpx; background: white; border: solid #bc7857; border-width: 0 0 3rpx 3rpx; width: 20rpx; height: 20rpx; transform: rotate(45deg); }
+.guest-name { font-size: 23rpx; color: #8c563d; }
+.ticket-line { font-size: 30rpx; font-weight: bold; line-height: 46rpx; }
+.ticket-dish { border-block: 3rpx dashed #dfb981; padding: 16rpx 0; }
+.ticket-info { margin: 20rpx 0 26rpx; color: #79502f; line-height: 38rpx; font-size: 27rpx; font-weight: bold; justify-content: center; }
+.cafe-links { padding-top: 20rpx; font-size: 24rpx; color: #754531; }
+.full-btn { width: 100%; }

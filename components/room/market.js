@@ -71,7 +71,8 @@ const methods = {
     try {
       const w = read()
       const result = change && change(w)
-      if (result) wx.setStorageSync(key, w)
+      // Validate newly added progress and keep the same field order as backup imports.
+      if (result) wx.setStorageSync(key, read(w))
       const planter = !!(w.farm && w.farm.bag.planter)
       const changed = planter !== !!this.data.hasPlanter || this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
       const inventory = changed ? this.inventory(w.owned, planter) : {}

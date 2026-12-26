@@ -57,6 +57,12 @@ async function main() {
     await tap('.farm-tab[data-panel=ranch]')
     await tap('[data-op=adopt][data-id=cow]')
     await tap('[data-op=nurse][data-id=cow]')
+    await tap('.farm-tab[data-panel=cafe]')
+    await tap('[data-op=openCafe]')
+    await tap('.cafe-ticket [data-panel=cook]')
+    await tap('[data-op=cook][data-id=pudding]')
+    await tap('.cookbook [data-panel=cafe]')
+    assert.ok(await el('[data-op=serve]').isVisible())
     await tap('.destination[data-tab=home]')
     await tap('.journal')
     await el('.record-input').fill('离线测试 <b>一朵云</b>')
@@ -68,6 +74,8 @@ async function main() {
     const [download] = await Promise.all([page.waitForEvent('download'), tap('#export-save')])
     const backup = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(backup.data.market.balance, 10)
+    assert.equal(backup.data.market.farm.made.pudding, 1)
+    assert.equal(backup.data.market.farm.cafe.dish, 'pudding')
     assert.equal(backup.data.market.farm.fields[0].id, 'berryfruit')
     assert.equal(backup.data.moodRecords.length, 1)
     assert.ok(backup.data.market.farm.herd.cow.started > 0)
@@ -188,12 +196,15 @@ async function main() {
     assert.deepEqual(await saved(), original)
     await tap('.farm-link')
     assert.equal(await el('.plot-box .plot-name').first().innerText(), '草莓')
+    await tap('.farm-tab[data-panel=cafe]')
+    await tap('[data-op=serve]')
+    assert.equal(JSON.parse((await saved())['tuantuan.market']).farm.cafe.served, 1)
     await tap('.destination[data-tab=home]')
     await tap('.journal')
     assert.match(await el('.record-text').innerText(), /<b>一朵云<\/b>/)
     await tap('.rabbit .target')
     const before = await saved()
-    assert.equal(JSON.parse(before['tuantuan.market']).balance, 20)
+    assert.equal(JSON.parse(before['tuantuan.market']).balance, 27)
     console.log('OK: installability, subpath, offline launch and gameplay')
 
     await tap('#text-save')
@@ -210,11 +221,15 @@ async function main() {
     assert.equal((await saved())['tuantuan.market'], before['tuantuan.market'])
     const legacy = structuredClone(backup)
     delete legacy.data.market.farm.herd
+    delete legacy.data.market.farm.cafe
+    delete legacy.data.market.farm.made
+    delete legacy.data.market.farm.bag.blueberrySeed
+    delete legacy.data.market.farm.bag.pumpkinSeed
     await reloadAfter(() => pick(legacy))
     const oldFarm = JSON.parse((await saved())['tuantuan.market']).farm
     assert.deepEqual(oldFarm, legacy.data.market.farm)
     await reloadAfter(() => tap('#undo-import'))
-    assert.deepEqual(JSON.parse((await saved())['tuantuan.market']).farm.herd, backup.data.market.farm.herd)
+    assert.deepEqual(JSON.parse((await saved())['tuantuan.market']).farm, JSON.parse(before['tuantuan.market']).farm)
     console.log('OK: pre-ranch backup and recovery of offline feeding times')
     const afterUndo = await saved()
     const corrupt = structuredClone(backup)

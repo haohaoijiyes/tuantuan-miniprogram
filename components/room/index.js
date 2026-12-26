@@ -100,7 +100,7 @@ Component({
       clearTimeout(this.dayTimer)
       clearInterval(this.plotTimer)
       clearTimeout(this.tasteTimer)
-      clearTimeout(this.cookTimer)
+      clearTimeout(this.farmToastTimer)
       clearTimeout(this.picnicTimer)
       clearTimeout(this.coinTimer)
       clearTimeout(this.catTimer)

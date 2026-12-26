@@ -226,7 +226,7 @@ async function checkRanch(page) {
   await panel('ranch')
   await tap('[data-op=collect][data-id=cow]')
   await panel('cook')
-  assert.equal(await el('.recipe-row').count(), 11)
+  assert.equal(await el('.recipe-row').count(), 14)
   await tap('.store[data-store=ready]')
   assert.equal(await el('.shortage:visible').count(), 0)
   await tap('[data-op=cook][data-id=pudding]')
@@ -241,6 +241,51 @@ async function checkRanch(page) {
   assert.equal(await el('[data-id=pudding]:visible').count(), 0)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width)
   await exportSave(page)
+}
+
+async function checkTradeAndCafe(page) {
+  const el = selector => page.locator(selector)
+  const tap = selector => el(selector).tap()
+  const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.market')))
+  const saved = await wallet()
+  await page.evaluate(() => {
+    const w = JSON.parse(localStorage.getItem('tuantuan.market'))
+    w.balance = 200
+    Object.assign(w.farm.bag, { egg: 22, milk: 1, wool: 3 })
+    delete w.farm.bag.pudding
+    localStorage.setItem('tuantuan.market', JSON.stringify(w))
+  })
+  await tap('.farm-tab[data-panel=fair]')
+  await tap('[data-op=buy][data-id=milk]')
+  await tap('[data-delta="10"]')
+  assert.equal(await el('.amount').inputValue(), '11')
+  await el('.amount').fill('0')
+  assert.equal(await el('.accept').getAttribute('aria-disabled'), 'true')
+  await el('.amount').fill('20')
+  await tap('.accept')
+  assert.equal((await wallet()).balance, 140)
+  await tap('.farm-tab[data-panel=bag]')
+  await tap('[data-op=sell][data-id=milk]')
+  await el('.amount').fill('7')
+  await tap('.accept')
+  assert.equal((await wallet()).farm.bag.milk, 14)
+  await tap('.farm-tab[data-panel=cook]')
+  await tap('[data-op=batch][data-id=pudding]')
+  await tap('[data-delta="10"]')
+  assert.match(await el('.batch-info').innerText(), /鸡蛋 ×11/)
+  await tap('.accept')
+  assert.equal((await wallet()).farm.bag.pudding, 11)
+  await tap('.farm-tab[data-panel=cafe]')
+  await tap('[data-op=weave]')
+  await tap('[data-op=openCafe]')
+  const dish = (await wallet()).farm.cafe.dish
+  const before = (await wallet()).farm.bag[dish]
+  await tap('[data-op=serve]')
+  assert.equal((await wallet()).farm.bag[dish] || 0, before - 1)
+  assert.equal((await wallet()).farm.cafe.served, 1)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width)
+  await tap('[data-op=closeCafe]')
+  await page.evaluate(w => localStorage.setItem('tuantuan.market', JSON.stringify(w)), saved)
 }
 
 async function checkKitchenScroll(page) {
@@ -684,6 +729,7 @@ async function check(browser, width, url) {
   await checkFarm(page)
   await checkRanch(page)
   await checkKitchenScroll(page)
+  await checkTradeAndCafe(page)
   await checkDailyAndPicnic(page)
   await page.evaluate(() => localStorage.setItem('tuantuan.moodRecords', 'bad JSON'))
   await tap('#export-save')

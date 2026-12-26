@@ -5,6 +5,12 @@ const crops = [
   { id: 'wheat', label: '小麦', time: 90, price: 3, sell: 5 },
   { id: 'corn', label: '玉米', time: 120, price: 4, sell: 7 },
   { id: 'watermelon', label: '西瓜', time: 180, price: 6, sell: 10 },
+  { id: 'pumpkin', label: '南瓜', time: 150, price: 5, sell: 8 },
+  { id: 'blueberry', label: '蓝莓', time: 100, price: 4, sell: 6 },
+]
+const products = [
+  { id: 'duckegg', label: '鸭蛋', type: 'ingredient', sell: 4 },
+  { id: 'wool', label: '羊毛', type: 'fiber', sell: 7 },
 ]
 const supplies = [
   { id: 'cake', need: { berryfruit: 1, wheat: 1, egg: 1 }, category: 'sweet', label: '草莓蛋糕', price: 8, type: 'food' },
@@ -29,15 +35,19 @@ const recipes = [
   { id: 'chowder', category: 'meal', label: '玉米浓汤', need: { corn: 1, milk: 1 }, type: 'food', pay: 15 },
   { id: 'pancakes', category: 'sweet', label: '鲜奶松饼', need: { wheat: 1, egg: 1, milk: 1 }, type: 'food', pay: 17 },
   { id: 'applemilk', category: 'drink', label: '苹果奶昔', need: { apple: 1, milk: 1 }, type: 'drink', pay: 12 },
+  { id: 'pumpkinsoup', category: 'meal', label: '奶香南瓜汤', need: { pumpkin: 1, milk: 1 }, type: 'food', pay: 18, unlock: 1 },
+  { id: 'berryice', category: 'drink', label: '蓝莓冰沙', need: { blueberry: 2 }, type: 'drink', pay: 19, unlock: 3 },
+  { id: 'berrytart', category: 'sweet', label: '蓝莓蛋挞', need: { blueberry: 1, duckegg: 1, wheat: 1 }, type: 'food', pay: 24, unlock: 5 },
 ]
 const seeds = crops.map(c => ({ id: c.id + 'Seed', label: c.label + '种子', price: c.price, icon: c.id, type: 'seed' }))
-const catalog = [...crops.map(c => ({ ...c, type: c.id === 'wheat' ? 'ingredient' : 'food' })), ...recipes.map(r => ({ ...r, sell: r.pay - 3 })), ...supplies, ...seeds]
+const catalog = [...crops.map(c => ({ ...c, type: c.id === 'wheat' ? 'ingredient' : 'food' })), ...recipes.map(r => ({ ...r, sell: r.pay - 3 })), ...supplies, ...products, ...seeds]
 const byId = id => catalog.find(item => item.id === id)
 const expansion = [30, 50, 70]
 const tabs = [
   { id: 'land', label: '菜园', icon: 'seedling', tip: '离开也会长，成熟后不会枯萎。' },
   { id: 'ranch', label: '牧场', icon: 'cow', tip: '免费领养，离线也会生产，不会饿坏。' },
   { id: 'cook', label: '厨房', icon: 'pancakes', tip: '食材显示已有 / 所需，点缺料按钮去补齐。' },
+  { id: 'cafe', label: '餐厅', icon: 'cafe', tip: '每桌上一份菜，客人会耐心等你。' },
   { id: 'outing', label: '野餐', icon: 'basket' },
   { id: 'bag', label: '背包', icon: 'rucksack', tip: '收获和料理都在这里，卖出可赚萝萝币。' },
   { id: 'fair', label: '集市', icon: 'apple', tip: '按份购买，买好的东西自动放入背包。' },
@@ -55,25 +65,29 @@ const filters = {
     { id: 'sweet', label: '甜点' }, { id: 'drink', label: '饮品' }],
 }
 function groupOf(item) {
-  if (item.time || ['milk', 'egg', 'apple'].includes(item.id)) return 'grocer'
+  if (item.time || ['milk', 'egg', 'apple', 'duckegg'].includes(item.id)) return 'grocer'
   return { drink: 'drinks', food: 'food', decor: 'decor' }[item.type] || 'tools'
 }
 
 const animals = [
   { id: 'hen', label: '小母鸡', output: 'egg', seconds: 60, staple: '谷粒', crop: 'wheat', collect: '捡蛋' },
   { id: 'cow', label: '小奶牛', output: 'milk', seconds: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
+  { id: 'duck', label: '小黄鸭', output: 'duckegg', seconds: 90, staple: '稻谷', crop: 'blueberry', collect: '捡鸭蛋' },
+  { id: 'sheep', label: '小绵羊', output: 'wool', seconds: 150, staple: '青草', crop: 'pumpkin', collect: '剪羊毛' },
 ]
+const animalLines = { hen: '咯咯哒，小母鸡歪着头看团团。', cow: '哞～奶牛摇摇尾巴。', duck: '嘎嘎，小黄鸭拍了拍翅膀！', sheep: '咩～小绵羊蹭了蹭团团。' }
 function animalState(animal, pen, now) {
   if (!pen) return { stage: 'empty' }
   if (pen.started === null) return { stage: 'idle' }
   const duration = animal.seconds / (pen.extra ? 2 : 1)
   const left = Math.max(0, duration - Math.floor(Math.max(0, now - pen.started) / 1000))
-  return { stage: left ? 'waiting' : 'ready', left, amount: pen.extra ? 3 : 1,
+  return { stage: left ? 'waiting' : 'ready', left, amount: (pen.extra ? 3 : 1) + (pen.rounds >= 3 ? 1 : 0),
     progress: Math.floor(100 * (duration - left) / duration) }
 }
 function livestock(f, now) {
   return animals.map(a => ({
     ...a, ...animalState(a, f.herd && f.herd[a.id], now),
+    rounds: f.herd?.[a.id]?.rounds || 0,
     product: byId(a.output).label, stock: f.bag[a.output] || 0,
     cropLabel: byId(a.crop).label, available: f.bag[a.crop] || 0,
   }))
@@ -88,17 +102,22 @@ function readHerd(value) {
       throw Error('Invalid feed time')
     }
     herd[id] = { started, extra }
+    const rounds = value[id].rounds
+    if (rounds !== undefined) {
+      if (!Number.isInteger(rounds) || rounds < 0 || rounds > 3) throw Error('Invalid growth')
+      herd[id].rounds = rounds
+    }
   }
   return herd
 }
 const orders = [...crops.map(c => ({ id: c.id, qty: 2, pay: 2 * c.sell + 4 })),
-  ...recipes.map(c => ({ id: c.id, qty: 1, pay: c.pay }))]
+  ...recipes.filter(c => !c.unlock).map(c => ({ id: c.id, qty: 1, pay: c.pay }))]
 const draw = list => list[Math.floor(Math.random() * list.length)]
 const positive = n => Number.isSafeInteger(n) && n > 0
 function initial() {
   return {
     rev: 0, fields: [null, null, null], order: draw(crops).id, mat: false, planter: false, traded: false,
-    bag: { berryfruitSeed: 3, tomatoSeed: 2, wheatSeed: 2, cornSeed: 1, watermelonSeed: 1, feed: 2, milk: 1, egg: 1 },
+    bag: { berryfruitSeed: 3, tomatoSeed: 2, wheatSeed: 2, cornSeed: 1, watermelonSeed: 1, pumpkinSeed: 1, blueberrySeed: 2, feed: 2, milk: 1, egg: 1 },
   }
 }
 function readFarm(f) {
@@ -123,6 +142,20 @@ function readFarm(f) {
   const farm = { rev: f.rev, bag, fields, order: f.order, mat: f.mat, planter: f.planter, traded: f.traded }
   // Keep older backups byte-for-field compatible until the first adoption.
   if (f.herd !== undefined) farm.herd = readHerd(f.herd)
+  if (f.made !== undefined) {
+    if (!f.made || typeof f.made !== 'object' || Array.isArray(f.made)) throw Error('Invalid cookbook')
+    farm.made = {}
+    for (const [id, count] of Object.entries(f.made)) {
+      if (!byId(id)?.need || !positive(count)) throw Error('Invalid recipe count')
+      farm.made[id] = count
+    }
+  }
+  if (f.cafe !== undefined) {
+    const { served, income, dish, rug } = f.cafe
+    if (![served, income].every(n => Number.isSafeInteger(n) && n >= 0) || typeof rug !== 'boolean' ||
+        (dish !== '' && !menu(farm).some(r => r.id === dish))) throw Error('Invalid cafe')
+    farm.cafe = { served, income, dish, rug }
+  }
   return farm
 }
 
@@ -140,14 +173,77 @@ function plots(f, now) {
       text: seconds ? seconds + '秒 · ' + (field.watered ? '施肥' : '浇水') : '收获 ×2' }
   })
 }
+function materials(item, qty) {
+  return Object.entries(item.need).map(([id, n]) => byId(id).label + ' ×' + n * qty).join(' · ')
+}
 function ingredients(item, bag) {
   return Object.keys(item.need).map(id => byId(id).label + ' ' + (bag[id] || 0) + '/' + item.need[id]).join('  ·  ')
 }
-const notes = { feed: '浇水后使用，立刻成熟', planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园', egg: '牧场产出 · 可做甜点', milk: '牧场产出 · 可做饮品', wheat: '可喂鸡或做面包', corn: '可喂牛或做浓汤', apple: '可做苹果奶昔' }
+const notes = { duckegg: '小黄鸭产出 · 可做蛋挞', wool: '攒 3 份给餐厅织桌布', feed: '浇水后使用，立刻成熟', planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园', egg: '牧场产出 · 可做甜点', milk: '牧场产出 · 可做饮品', wheat: '可喂鸡或做面包', corn: '可喂牛或做浓汤', apple: '可做苹果奶昔' }
 function source(id) {
   if (byId(id).time) return { target: 'land', seed: id, link: '去种' + byId(id).label }
+  if (id === 'duckegg') return { target: 'ranch', link: '去捡鸭蛋' }
   if (id === 'apple') return { target: 'fair', link: '去买苹果' }
   return { target: 'ranch', link: id === 'milk' ? '去挤奶' : '去捡蛋' }
+}
+// Recipe mastery is per dish. A save only needs totals, never a cooking history.
+const cookbook = catalog.filter(item => item.need)
+const learned = f => Object.keys(f.made || {}).length
+const menu = f => cookbook.filter(r => !r.unlock || r.unlock <= learned(f))
+const portions = (r, bag) => Math.min(99, ...Object.entries(r.need).map(([id, n]) => Math.floor((bag[id] || 0) / n)))
+const quality = n => n >= 8 ? 3 : n >= 3 ? 2 : 1
+const guests = [
+  { name: '小鸭阿黄', icon: 'duck', review: '嘎！下次还要坐窗边！' },
+  { name: '绵羊卷卷', icon: 'sheep', review: '吃完心里暖乎乎的～' },
+  { name: '奶牛花花', icon: 'cow', review: '哞～团团的手艺真好！' },
+  { name: '小鸡豆豆', icon: 'hen', review: '光盘啦，给主厨点个赞！' },
+]
+const newCafe = () => ({ served: 0, income: 0, dish: '', rug: false })
+function nextDish(f) {
+  const options = menu(f).filter(r => r.id !== f.cafe.dish)
+  const ready = options.filter(r => f.bag[r.id])
+  const possible = options.filter(r => portions(r, f.bag))
+  const choices = ready.length ? ready : possible.length ? possible : options
+  return choices[f.cafe.served % choices.length].id
+}
+function cafeView(f) {
+  const cafe = f.cafe || newCafe()
+  const guest = guests[cafe.served % guests.length]
+  const r = byId(cafe.dish)
+  const level = quality(f.made?.[cafe.dish] || 0)
+  const bonus = cafe.served % 3 === 2 ? 5 : 0
+  return { ...cafe, ...guest, wool: f.bag.wool || 0, level, bonus, label: r?.label || '',
+    count: f.bag[cafe.dish] || 0, category: r?.category || '', ingredients: r ? ingredients(r, f.bag) : '',
+    pay: r ? (r.pay || r.price) + 2 + (level - 1) * 2 + bonus + (cafe.rug ? 2 : 0) : 0 }
+}
+function runCafe(f, w, op, id) {
+  const cafe = f.cafe || newCafe()
+  if (op === 'weave') {
+    if (cafe.rug || !(f.bag.wool >= 3)) return '需要 3 份羊毛，只织一次。'
+    add(f.bag, 'wool', -3)
+    cafe.rug = true
+  } else if (op === 'openCafe') {
+    if (cafe.dish) return '已经开门啦。'
+    f.cafe = cafe
+    cafe.dish = nextDish(f)
+  } else {
+    if (!id || cafe.dish !== id) return '这桌客人已经换菜啦。'
+    if (op === 'serve') {
+      if (!f.bag[id]) return '背包里还没有这道菜。'
+      const { pay } = cafeView(f)
+      add(f.bag, id, -1)
+      cafe.income += pay
+      cafe.served++
+      if (!positive(cafe.income) || !positive(cafe.served)) throw Error('Invalid cafe totals')
+      w.balance += pay
+      cafe.dish = nextDish(f)
+    } else if (op === 'swapDish') {
+      const choices = menu(f)
+      cafe.dish = choices[(choices.findIndex(r => r.id === id) + 1) % choices.length].id
+    } else cafe.dish = ''
+  }
+  f.cafe = cafe
+  return ''
 }
 function rows(f, panel, filter, previous) {
   if (!filters[panel]) return []
@@ -164,6 +260,7 @@ function rows(f, panel, filter, previous) {
       if (type === 'decor') row.use = f[id] ? '收起' : '摆上'
       if (type === 'seed') row.use = '去种'
       if (type === 'tool') row.use = '去施肥'
+      if (type === 'fiber') row.use = '去餐厅'
       if (type === 'ingredient') row.use = '去做饭'
     } else if (panel === 'fair' && (seeds.includes(item) || supplies.includes(item))) {
       if (filter !== groupOf(item)) continue
@@ -171,11 +268,16 @@ function rows(f, panel, filter, previous) {
       row.price = price
       row.owned = type === 'decor' && count > 0
     } else if (panel === 'cook' && item.need) {
+      row.locked = (item.unlock || 0) > learned(f)
+      row.made = f.made?.[id] || 0
+      row.stars = row.made ? '★'.repeat(quality(row.made)) : '未制作'
+      row.max = row.locked ? 0 : portions(item, f.bag)
       const missing = Object.keys(item.need).find(key => (f.bag[key] || 0) < item.need[key])
-      if (filter === 'ready' ? missing : filter !== 'all' && filter !== item.category) continue
+      if (filter === 'ready' ? !row.max : filter !== 'all' && filter !== item.category) continue
       row.info = ingredients(item, f.bag)
-      row.canCook = !missing
-      if (missing) Object.assign(row, source(missing))
+      row.canCook = row.max > 0
+      if (row.locked) row.unlock = '做过 ' + item.unlock + ' 种菜解锁'
+      else if (missing) Object.assign(row, source(missing))
     } else continue
     result.push(row)
   }
@@ -184,14 +286,18 @@ function rows(f, panel, filter, previous) {
     if (previous.length) {
       const order = previous.map(row => row.id)
       result.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-    } else result.sort((a, b) => Number(b.canCook) - Number(a.canCook))
+    } else {
+      const rank = row => row.id === f.cafe?.dish ? 3 : row.canCook ? 2 : row.locked ? 0 : 1
+      result.sort((a, b) => rank(b) - rank(a))
+    }
   }
   return result
 }
 
 const data = {
   farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], ranchReady: false, farmTip: '', seed: 'berryfruit', seedChoices: [],
-  plots: [], farmRows: [], cookToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
+  cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
+  plots: [], farmRows: [], farmToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
   matPrice: byId('mat').price, hasMat: false, provisions: [], plates: ['', '', ''], selectedPlate: -1, diner: '', biteIcon: 'treat',
   picnicLine: '', picnicTrick: '', plateSlots: [0, 1, 2],
   order: { icon: 'berryfruit' }, deal: { icon: 'feed' }, tasting: '', serving: 'milk',
@@ -204,6 +310,7 @@ function view(f, panel, shop, previous) {
   const ready = herd.some(a => a.stage === 'ready')
   const tip = tabs.find(t => t.id === panel).tip || ''
   return {
+    cafe: cafeView(f), learned: learned(f),
     farmTip: panel === 'ranch' && ready ? '有新鲜的收获啦，点金色按钮收进背包。' : tip,
     stores: filters[panel] || [],
     animals: herd, ranchReady: ready,
@@ -231,7 +338,27 @@ function apply(w, action, now) {
   const item = byId(id)
   const bag = f.bag
   const field = f.fields[slot]
-  if (['adopt', 'nurse', 'boost', 'collect'].includes(op)) {
+  if (['openCafe', 'closeCafe', 'serve', 'swapDish', 'weave'].includes(op)) {
+    const error = runCafe(f, w, op, id)
+    if (error) return error
+  } else if (['sowAll', 'waterAll', 'harvestAll'].includes(op)) {
+    if (op === 'sowAll' && !item?.time) return '请先选种子。'
+    let changed = 0
+    f.fields.forEach((plot, i) => {
+      if (op === 'sowAll' && !plot && (!item.price || bag[id + 'Seed'])) {
+        if (bag[id + 'Seed']) add(bag, id + 'Seed', -1)
+        f.fields[i] = { id, planted: now, watered: false, fed: false }
+      } else if (op === 'waterAll' && plot && !plot.watered && remaining(plot, now)) {
+        plot.watered = true
+      } else if (op === 'harvestAll' && plot && !remaining(plot, now)) {
+        add(bag, plot.id, 2)
+        f.fields[i] = null
+      } else return
+      changed++
+    })
+    if (!changed) return op === 'sowAll' ? '请检查空地和种子数量。' : op === 'waterAll' ? '暂时不用浇水。' : '还没有成熟的作物。'
+    action.changed = changed
+  } else if (['adopt', 'nurse', 'boost', 'collect'].includes(op)) {
     const animal = animals.find(a => a.id === id)
     if (!animal) return '请先选一只小动物。'
     const pen = f.herd && f.herd[id]
@@ -243,6 +370,7 @@ function apply(w, action, now) {
     } else if (op === 'collect') {
       if (stage !== 'ready') return '还没有可以收取的产物。'
       add(bag, animal.output, amount)
+      pen.rounds = Math.min(3, (pen.rounds || 0) + 1)
       pen.started = null
       pen.extra = false
     } else {
@@ -293,10 +421,13 @@ function apply(w, action, now) {
     }
   } else if (op === 'cook') {
     if (!item || !item.need) return '找不到这份食谱。'
-    const keys = Object.keys(item.need)
-    if (keys.some(k => !(bag[k] >= item.need[k]))) return '材料还不够，去种点菜或逛逛集市吧。'
-    for (const k of keys) add(bag, k, -item.need[k])
-    add(bag, id, 1)
+    const count = qty === undefined ? 1 : qty
+    if (item.unlock > learned(f)) return '还没有解锁这份食谱。'
+    if (!positive(count) || count > portions(item, bag)) return '请检查份数和材料。'
+    for (const [key, n] of Object.entries(item.need)) add(bag, key, -n * count)
+    add(bag, id, count)
+    if (!f.made) f.made = {}
+    add(f.made, id, count)
   } else if (op === 'share') {
     if (!bag.mat || !item || !bag[id] || !['food', 'drink'].includes(item.type)) return '背包已变化，请重新摆盘。'
     add(bag, id, -1)
@@ -316,8 +447,8 @@ function apply(w, action, now) {
     f.order = draw(orders.filter(o => o.id !== id)).id
   } else return '请重新选择。'
   if (!Number.isSafeInteger(w.balance)) throw Error('Invalid balance')
-  if (['sell', 'deliver', 'expand'].includes(op) || (op === 'buy' && item.price > 0)) f.traded = true
-  f.rev++
+  if (['sell', 'deliver', 'expand', 'serve'].includes(op) || (op === 'buy' && item.price > 0)) f.traded = true
+  if (!positive(++f.rev)) throw Error('Invalid farm revision')
   return ''
 }
 
@@ -424,8 +555,8 @@ const methods = {
     this.clearOuting()
     clearInterval(this.plotTimer)
     clearTimeout(this.tasteTimer)
-    clearTimeout(this.cookTimer)
-    this.setData({ tasting: '', cookToast: '', deal: data.deal })
+    clearTimeout(this.farmToastTimer)
+    this.setData({ tasting: '', farmToast: '', deal: data.deal })
   },
   farmView(f) {
     this.farmSave = f
@@ -439,7 +570,7 @@ const methods = {
     if (store && !choices.some(t => t.id === store)) return
     if (this.data.farmPanel === 'outing' && target !== 'outing') this.clearOuting()
     const patch = { farmPanel: target, store: store || (choices.length ? choices[0].id : 'all'),
-      farmNote: '', cookToast: '', farmRows: [], deal: data.deal, tasting: '' }
+      farmNote: '', farmToast: '', farmRows: [], deal: data.deal, tasting: '' }
     if (target === 'land' && crops.some(c => c.id === seed)) {
       patch.seed = seed
       patch.farmNote = '已选' + byId(seed).label + '种子，点空地播种。'
@@ -453,7 +584,7 @@ const methods = {
     const animal = this.data.animals.find(a => a.id === id)
     if (!animal) return
     const line = animal.stage === 'empty' ? '领养后就可以喂食啦。' :
-      id === 'hen' ? '咯咯哒，小母鸡歪着头看团团。' : '哞～奶牛把鼻尖凑到团团手心。'
+      animalLines[id]
     this.setData({ farmNote: line })
   },
   chooseSeed(event) {
@@ -472,6 +603,16 @@ const methods = {
       if (item.type === 'tool') this.setData({ farmNote: '点已浇水的地块施肥，可以立刻成熟。' })
       return
     }
+    if (op === 'use' && item?.type === 'fiber') return this.goFarm({ currentTarget: { dataset: { panel: 'cafe' } } })
+    if (op === 'sowAll') return this.commitFarm({ op, id: this.data.seed })
+    if (op === 'batch') {
+      if (!item?.need || item.unlock > learned(this.farmSave)) return
+      const max = portions(item, this.farmSave.bag)
+      if (!max) return
+      this.setData({ deal: { op: 'cook', id, icon: id, label: '批量制作 · ' + item.label, button: '制作',
+        rev: this.farmSave.rev, max, unit: 0, qty: 1, total: 0, info: materials(item, 1) } })
+      return
+    }
     if (op === 'plant') return this.commitFarm({ op, id: this.data.seed, slot: Number(slot) })
     if (op === 'fertilize' && !this.farmSave.bag.feed) return this.commitFarm({ op, slot: Number(slot) })
     if (['buy', 'sell', 'expand', 'fertilize'].includes(op)) {
@@ -480,7 +621,8 @@ const methods = {
       if (op === 'buy' && !seeds.includes(item) && !supplies.includes(item)) return
       if (expand && !this.data.expansion) return
       const unit = expand ? this.data.expansion : feed ? 0 : sell ? item.sell : item.price
-      const max = expand || feed || item.type === 'decor' ? 1 : sell ? Math.min(99, this.farmSave.bag[id]) : 99
+      const limit = sell ? this.farmSave.bag[id] : unit ? Math.floor(this.data.balance / unit) : 99
+      const max = expand || feed || item.type === 'decor' ? 1 : Math.max(1, Math.min(99, limit))
       this.setData({ deal: { op, id: id || '', slot: Number(slot || 0), unit, max, total: unit, qty: 1,
         rev: this.farmSave.rev, icon: expand ? 'seedling' : feed ? 'feed' : item.icon || id,
         label: expand ? '扩建一块地' : feed ? '用 1 袋肥料立刻催熟？' : (sell ? '卖给小狮子 · ' : '购买 · ') + item.label,
@@ -489,15 +631,30 @@ const methods = {
     }
     this.commitFarm({ op, id, slot: Number(slot) })
   },
+  typeAmount(event) {
+    const d = this.data.deal
+    if (!d.op || d.max <= 1) return
+    const text = event.detail.value
+    this.setAmount(/^[0-9]+$/.test(text) ? Number(text) : NaN, text)
+  },
+  setAmount(qty, text) {
+    const d = this.data.deal
+    const valid = positive(qty) && qty <= d.max
+    const info = d.op === 'cook' && valid ? materials(byId(d.id), qty) : ''
+    this.setData({ deal: { ...d, info, qty: valid ? qty : text, invalid: !valid, total: valid ? d.unit * qty : '—' } })
+  },
   changeAmount(event) {
     const d = this.data.deal
-    const qty = Math.max(1, Math.min(d.max, d.qty + Number(event.currentTarget.dataset.delta)))
-    this.setData({ deal: { ...d, qty, total: d.unit * qty } })
+    if (!d.op) return
+    const delta = Number(event.currentTarget.dataset.delta)
+    if (!Number.isSafeInteger(delta)) return
+    const qty = Math.max(1, Math.min(d.max, (d.invalid ? 0 : d.qty) + delta))
+    this.setAmount(qty)
   },
   cancelDeal() { this.setData({ deal: data.deal }) },
   confirmDeal() {
     const d = this.data.deal
-    if (!d.op) return
+    if (!d.op || d.invalid || !positive(d.qty) || d.qty > d.max) return
     this.cancelDeal()
     this.commitFarm(d)
   },
@@ -523,11 +680,22 @@ const methods = {
     }
     let note = error
     if (saved) {
+      if (op === 'openCafe') note = '小狮子系好围裙，开门迎客啦！'
+      if (op === 'closeCafe') note = '打烊啦，今天辛苦了！'
+      if (op === 'swapDish') note = '换道菜吧，不扣食材。'
+      if (op === 'weave') note = '羊毛桌布铺好了，每桌多赚 2 枚！'
+      if (op === 'serve') {
+        const guest = cafeView(prev)
+        note = guest.name + '「' + guest.review + '」 +' + guest.pay
+      }
+      if (op === 'sowAll') note = '已播种' + item.label + '，共 ' + action.changed + ' 块地。'
+      if (op === 'waterAll') note = '给 ' + action.changed + ' 块地浇好水啦！'
+      if (op === 'harvestAll') note = '收获 ' + action.changed + ' 块地，共 ' + action.changed * 2 + ' 份作物。'
       if (op === 'adopt') note = animals.find(a => a.id === id).label + '住下啦，来喂第一餐吧！'
-      if (op === 'nurse' || op === 'boost') note = id === 'hen' ? '咯咯哒！小母鸡埋头啄起了谷物。' : '哞～小奶牛吃饱了，甩了甩尾巴。'
+      if (op === 'nurse' || op === 'boost') note = animalLines[id]
       if (op === 'collect') {
         const animal = animals.find(a => a.id === id)
-        note = byId(animal.output).label + ' ×' + (prev.herd[id].extra ? 3 : 1) + ' 已放入背包。'
+        note = byId(animal.output).label + ' ×' + (this.farmSave.bag[animal.output] - (prev.bag[animal.output] || 0)) + ' 已放入背包。'
       }
       if (op === 'plant') note = '种下' + item.label + '啦，点地块浇水能更快长大。'
       if (op === 'water') note = '浇好水啦！生长时间缩短了三分之一。'
@@ -551,10 +719,15 @@ const methods = {
         this.tasteTimer = setTimeout(() => this.setData({ tasting: '' }), 2500)
       }
     }
-    if (op === 'cook' && !this.data.walletError) {
-      clearTimeout(this.cookTimer)
-      this.setData({ cookToast: note })
-      this.cookTimer = setTimeout(() => this.setData({ cookToast: '' }), 2000)
+    if (op === 'cook' && saved && quality(prev.made?.[id] || 0) < quality(this.farmSave.made[id])) note += ' 品质提升！'
+    if (op === 'cook' && saved) {
+      const unlocked = menu(this.farmSave).filter(r => r.unlock && r.unlock > learned(prev))
+      if (unlocked.length) note += ' 解锁' + unlocked[0].label + '！'
+    }
+    if (!this.data.walletError && (op === 'cook' || (saved && ['adopt', 'boost', 'nurse', 'collect', 'sell', 'buy'].includes(op) && this.data.farmPanel !== 'outing'))) {
+      clearTimeout(this.farmToastTimer)
+      this.setData({ farmToast: note })
+      this.farmToastTimer = setTimeout(() => this.setData({ farmToast: '' }), 2000)
       return
     }
     this.setData({ farmNote: note })
