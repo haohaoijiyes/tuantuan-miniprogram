@@ -215,7 +215,7 @@ function makeBackup() {
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
   return {
     format: 'tuantuan',
-    version: 6,
+    version: 7,
     exportedAt: new Date().toISOString(),
     data: { ...actor.saved, games: gamesModule.exports.records(), market: market.exports.read(), kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
   }
@@ -248,7 +248,7 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    status.textContent = '已请求下载，包含造型、小屋、萝萝币和收藏' + (backup.data.kitten ? '、小乖' : '') +
+    status.textContent = '已请求下载，包含造型、小屋、萝萝币和收藏' + (backup.data.market.farm ? '、菜园和背包' : '') + (backup.data.kitten ? '、小乖' : '') +
       '、' + backup.data.life.entries.length + ' 条生活记录和 ' + backup.data.moodRecords.length +
       ' 条心情记录。请在浏览器下载列表中查看。' +
       (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') +

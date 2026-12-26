@@ -62,8 +62,13 @@ function build() {
         if (name === './notes') return noteModule.exports
         throw Error('Unsupported module: ' + name)
       })
+    const farm = { exports: {} }
+    ;(function(module) { ${read('components/room/farm.js')} })(farm)
     const market = { exports: {} }
-    ;(function(module) { ${read('components/room/market.js')} })(market)
+    ;(function(module, require) { ${read('components/room/market.js')} })(market, name => {
+      if (name === './farm') return farm.exports
+      throw Error('Unsupported module: ' + name)
+    })
     const marketRequire = name => {
       if (name === './market') return market.exports
       throw Error('Unsupported module: ' + name)
@@ -77,6 +82,7 @@ function build() {
     ;(function(Component, require) { ${read('components/room/index.js')} })(
       config => { room = config }, name => {
         if (name === './market') return market.exports
+        if (name === './farm') return farm.exports
         if (name === './kitten') return kitten.exports
         if (name === './studio') return studio.exports
         if (name === './gestures') return gestures.exports
@@ -93,7 +99,7 @@ function build() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffdebc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.7 · 网页试玩</title>
+<title>团团和小狮子 V2.9 · 网页试玩</title>
 <style>${base}\n${home.css}</style>
 </head>
 <body>
@@ -105,10 +111,10 @@ function build() {
     </svg>
     导出存档
   </button>
-  <p id="backup-info">含小屋、小乖、日记与游戏纪录，明文存到本机</p>
+  <p id="backup-info">含小屋、菜园、背包与日记等，明文存到本机</p>
   <p id="backup-status" role="status"></p>
 </footer>
-<p id="storage-warning" role="status" hidden>浏览器未开放本地存储，造型、小屋、小乖和记录仅在这次打开时有效。</p>
+<p id="storage-warning" role="status" hidden>浏览器未开放本地存储，本次游戏进度与日记仅在这次打开时有效。</p>
 ${home.markup}
 ${room.markup}
 <template id="room-style"><style>${base}\n${room.css}</style></template>

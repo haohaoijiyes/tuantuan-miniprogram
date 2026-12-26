@@ -183,16 +183,21 @@ const methods = {
   },
 
   switchTab(tab) {
-    if (tab === this.data.tab || !this.data.tabs.some(item => item.id === tab)) return
+    if (tab === this.data.tab || (tab !== 'farm' && !this.data.tabs.some(item => item.id === tab))) return
     const room = this.selectComponent && this.selectComponent('#my-room')
     const designing = room && ['closet', 'decor'].includes(room.data.mode)
     const proceed = () => {
       if (designing) room.cancelDesign()
       if (room && room.data.mode === 'kitten') room.closeCat()
+      if (room && room.data.mode === 'farm') {
+        room.stopFarm()
+        room.setData({ mode: '' })
+      }
       if (room && room.data.mode === 'shop') room.setData({ mode: '' })
       if (room) room.rest()
       this.stopBreathing()
       this.setData({ tab, panel: '', form: emptyForm, hasKitten: !!(room && room.data.hasCat) })
+      if (tab === 'farm' && room) room.openFarm()
       if (tab === 'shop' && room) room.openShop()
       if (tab === 'kitten' && room) room.openCat()
       if (tab === 'diary' || tab === 'review') {

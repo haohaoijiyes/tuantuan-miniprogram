@@ -30,6 +30,8 @@ Page({
     recordMessage: '',
   },
 
+  visitFarm() { this.switchTab('farm') },
+
   onShow() {
     if ((this.data.tab === 'diary' || this.data.tab === 'review') && !this.data.form.kind) {
       this.openLife(this.data.date === this.data.today ? diary.today() : this.data.date)

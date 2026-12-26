@@ -455,3 +455,5 @@ button::after { border: 0; }
 @media (prefers-reduced-motion: reduce) {
   .puppet.yay, .puppet.oops, .swimmer, .bite-mark, .waiting .ripples, .bite .ripples { animation: none; }
 }
+.farm-link { display: flex; align-items: center; justify-content: flex-start; width: 100%; margin-top: 28rpx; padding: 0 26rpx; background: #f3f6d4; border: 2rpx solid #b6c877; box-shadow: 0 5rpx #d5e1a5; border-radius: 30rpx; color: #505e2a; font-size: 29rpx; font-weight: bold; line-height: 92rpx; }
+.farm-link-sub { margin-left: auto; font-size: 24rpx; font-weight: normal; }

@@ -1,0 +1,337 @@
+// Farm inventory and coins live together in tuantuan.market. All times are local device timestamps.
+const crops = [
+  { id: 'berryfruit', label: '草莓', time: 30, price: 0, sell: 2 },
+  { id: 'tomato', label: '番茄', time: 60, price: 2, sell: 4 },
+  { id: 'wheat', label: '小麦', time: 90, price: 3, sell: 5 },
+  { id: 'corn', label: '玉米', time: 120, price: 4, sell: 7 },
+  { id: 'watermelon', label: '西瓜', time: 180, price: 6, sell: 10 },
+]
+const supplies = [
+  { id: 'cake', label: '草莓蛋糕', price: 8, type: 'food' },
+  { id: 'cookie', label: '曲奇饼干', price: 3, type: 'food' },
+  { id: 'apple', label: '脆苹果', price: 4, type: 'food' },
+  { id: 'egg', label: '鸡蛋', price: 2, type: 'ingredient' },
+  { id: 'boba', label: '珍珠奶茶', price: 7, type: 'drink' },
+  { id: 'milk', label: '鲜牛奶', price: 3, type: 'drink' },
+  { id: 'juice', label: '橙汁', price: 5, type: 'drink' },
+  { id: 'feed', label: '肥料', price: 2, type: 'tool' },
+  { id: 'planter', label: '花盆', price: 18, type: 'decor' },
+  { id: 'mat', label: '野餐垫', price: 25, type: 'decor' },
+]
+const recipes = [
+  { id: 'shake', label: '草莓牛奶', need: { berryfruit: 1, milk: 1 }, type: 'drink', pay: 10 },
+  { id: 'bread', label: '香烤面包', need: { wheat: 2 }, type: 'food', pay: 16 },
+  { id: 'omelet', label: '番茄炒蛋', need: { tomato: 1, egg: 1 }, type: 'food', pay: 12 },
+  { id: 'popcorn', label: '爆米花', need: { corn: 1 }, type: 'food', pay: 11 },
+  { id: 'melonjuice', label: '冰西瓜汁', need: { watermelon: 1 }, type: 'drink', pay: 15 },
+]
+const seeds = crops.map(c => ({ id: c.id + 'Seed', label: c.label + '种子', price: c.price, icon: c.id, type: 'seed' }))
+const catalog = [...crops.map(c => ({ ...c, type: c.id === 'wheat' ? 'ingredient' : 'food' })), ...recipes, ...supplies, ...seeds]
+const byId = id => catalog.find(item => item.id === id)
+const expansion = [30, 50, 70]
+const tabs = [
+  { id: 'land', label: '菜园' }, { id: 'bag', label: '背包' }, { id: 'fair', label: '集市' },
+  { id: 'cook', label: '厨房' }, { id: 'order', label: '订单' },
+]
+const shops = [{ id: 'grocer', label: '食品店' }, { id: 'drinks', label: '饮品店' }, { id: 'tools', label: '杂货店' }]
+const orders = [...crops.map(c => ({ id: c.id, qty: 2, pay: 2 * c.sell + 4 })),
+  ...recipes.map(c => ({ id: c.id, qty: 1, pay: c.pay }))]
+const draw = list => list[Math.floor(Math.random() * list.length)]
+const positive = n => Number.isSafeInteger(n) && n > 0
+function initial() {
+  return {
+    rev: 0, fields: [null, null, null], order: draw(crops).id, mat: false, planter: false, traded: false,
+    bag: { berryfruitSeed: 3, tomatoSeed: 2, wheatSeed: 2, cornSeed: 1, watermelonSeed: 1, feed: 2, milk: 1, egg: 1 },
+  }
+}
+function readFarm(f) {
+  if (!f || !Number.isSafeInteger(f.rev) || f.rev < 0 || !Array.isArray(f.fields) ||
+      f.fields.length < 3 || f.fields.length > 6 || !orders.some(o => o.id === f.order) ||
+      !f.bag || typeof f.bag !== 'object' || Array.isArray(f.bag) ||
+      ![f.mat, f.planter, f.traded].every(v => typeof v === 'boolean')) throw Error('Invalid farm')
+  const bag = {}
+  for (const id of Object.keys(f.bag)) {
+    const item = byId(id)
+    if (!item || !positive(f.bag[id]) || (item.type === 'decor' && f.bag[id] !== 1)) throw Error('Invalid inventory')
+    bag[id] = f.bag[id]
+  }
+  if ((f.mat && !bag.mat) || (f.planter && !bag.planter)) throw Error('Missing decor')
+  const fields = f.fields.map(field => {
+    if (field === null) return null
+    const { id, planted, watered, fed } = field
+    if (!crops.some(c => c.id === id) || !Number.isSafeInteger(planted) || planted < 0 ||
+        typeof watered !== 'boolean' || typeof fed !== 'boolean' || (fed && !watered)) throw Error('Invalid field')
+    return { id, planted, watered, fed }
+  })
+  return { rev: f.rev, bag, fields, order: f.order, mat: f.mat, planter: f.planter, traded: f.traded }
+}
+
+function remaining(field, now) {
+  if (field.fed) return 0
+  const duration = byId(field.id).time * (field.watered ? 2 / 3 : 1)
+  return Math.max(0, Math.ceil(duration - Math.max(0, now - field.planted) / 1000))
+}
+function plots(f, now) {
+  return f.fields.map((field, slot) => {
+    if (!field) return { slot, action: 'plant', icon: 'seedling', label: '空地', text: '＋ 播种' }
+    const seconds = remaining(field, now)
+    const action = seconds === 0 ? 'harvest' : field.watered ? 'fertilize' : 'water'
+    return { slot, action, icon: field.id, label: byId(field.id).label,
+      text: seconds ? seconds + '秒 · ' + (field.watered ? '施肥' : '浇水') : '收获 ×2' }
+  })
+}
+function ingredients(item, bag) {
+  return Object.keys(item.need).map(id => byId(id).label + ' ' + (bag[id] || 0) + '/' + item.need[id]).join('  ·  ')
+}
+const notes = { feed: '浇水后使用，立刻成熟', planter: '装点菜园，也可放进小屋', mat: '铺开野餐垫，和大家一起吃', egg: '番茄炒蛋的材料' }
+function rows(f, panel, shop) {
+  const result = []
+  for (const item of catalog) {
+    const { id, type, label, sell, price } = item
+    const count = f.bag[id] || 0
+    const row = { id, label, icon: item.icon || id, count }
+    if (panel === 'bag' && count) {
+      if (sell) row.sell = sell
+      row.info = notes[id] || (item.need ? '手作料理' : type === 'seed' ? '可在菜园播种' : item.time ? '自家收成' : '集市好物')
+      if (type === 'drink' || type === 'food') row.use = type === 'drink' ? '喝掉' : '吃掉'
+      if (type === 'decor') row.use = f[id] ? '收起' : '摆上'
+      if (type === 'seed') row.use = '去种'
+      if (type === 'tool') row.use = '去施肥'
+      if (type === 'ingredient') row.use = '去做饭'
+    } else if (panel === 'fair' && (seeds.includes(item) || supplies.includes(item))) {
+      const group = type === 'drink' ? 'drinks' : ['food', 'ingredient'].includes(type) ? 'grocer' : 'tools'
+      if (shop !== group) continue
+      row.info = notes[id] || (type === 'seed' ? byId(item.icon).time + ' 秒成熟' : '买好后去背包享用')
+      row.price = price
+      row.owned = type === 'decor' && count > 0
+    } else if (panel === 'cook' && item.need) {
+      row.info = ingredients(item, f.bag)
+      row.canCook = Object.keys(item.need).every(key => f.bag[key] >= item.need[key])
+    } else continue
+    result.push(row)
+  }
+  return result
+}
+
+const data = {
+  farmTabs: tabs, stores: shops, farmPanel: 'land', store: 'grocer', seed: 'berryfruit', seedChoices: [],
+  plots: [], farmRows: [], expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
+  order: { icon: 'berryfruit' }, deal: { icon: 'feed' }, tasting: '', serving: 'milk',
+}
+function view(f, panel, shop) {
+  const request = orders.find(o => o.id === f.order)
+  return {
+    plots: plots(f, Date.now()), expansion: expansion[f.fields.length - 3] || 0, fertilizer: f.bag.feed || 0,
+    seedChoices: crops.map(c => ({ ...c, count: f.bag[c.id + 'Seed'] || 0 })),
+    order: { ...request, icon: request.id, label: byId(request.id).label, count: f.bag[f.order] || 0 },
+    farmRows: rows(f, panel, shop), picnic: f.mat, flowers: f.planter,
+  }
+}
+
+function add(bag, id, n) {
+  const next = (bag[id] || 0) + n
+  if (next < 0 || !Number.isSafeInteger(next)) throw Error('Invalid amount')
+  if (next) bag[id] = next
+  else delete bag[id]
+}
+
+// Returns a short reason for a rejected action. Only successful changes are persisted.
+function apply(w, action, now) {
+  const f = w.farm
+  const { id, op, slot, qty } = action
+  const item = byId(id)
+  const bag = f.bag
+  const field = f.fields[slot]
+  if (op === 'plant') {
+    if (field !== null || !item || !item.time) return '请选择空地和种子。'
+    if (bag[id + 'Seed']) add(bag, id + 'Seed', -1)
+    else if (item.price) return '种子用完啦，去集市的杂货店补货吧。'
+    f.fields[slot] = { id, planted: now, watered: false, fed: false }
+  } else if (['harvest', 'water', 'fertilize'].includes(op)) {
+    if (!field) return '这块地还没播种。'
+    const ready = remaining(field, now) === 0
+    if (op === 'harvest') {
+      if (!ready) return '还在长，再等等。'
+      add(bag, field.id, 2)
+      f.fields[slot] = null
+    } else if (ready) return '成熟啦，直接收获吧！'
+    else if (op === 'water' && !field.watered) field.watered = true
+    else if (op === 'fertilize' && field.watered) {
+      if (!bag.feed) return '没有肥料了。可以等它长大，或去杂货店买。'
+      add(bag, 'feed', -1)
+      field.fed = true
+    } else return '这块地已经变了，请再看一眼。'
+  } else if (op === 'expand') {
+    const price = expansion[f.fields.length - 3]
+    if (!price || w.balance < price) return '萝萝币不够，先卖些收成吧。'
+    w.balance -= price
+    f.fields.push(null)
+  } else if (op === 'buy' || op === 'sell') {
+    if (!item || !positive(qty) || qty > 99) return '请检查数量。'
+    if (op === 'buy') {
+      if (!seeds.includes(item) && !supplies.includes(item)) return '这里没有这件商品。'
+      if (item.type === 'decor' && (bag[id] || qty !== 1)) return '日用品只需一件。'
+      if (w.balance < item.price * qty) return '萝萝币不够，先卖些收成吧。'
+      add(bag, id, qty)
+      w.balance -= item.price * qty
+    } else {
+      if (!item.sell || !(bag[id] >= qty)) return '背包里的数量不够。'
+      add(bag, id, -qty)
+      w.balance += item.sell * qty
+    }
+  } else if (op === 'cook') {
+    if (!item || !item.need) return '找不到这份食谱。'
+    const keys = Object.keys(item.need)
+    if (keys.some(k => !(bag[k] >= item.need[k]))) return '材料还不够，去种点菜或逛逛集市吧。'
+    for (const k of keys) add(bag, k, -item.need[k])
+    add(bag, id, 1)
+  } else if (op === 'use') {
+    if (!item || !bag[id]) return '背包里没有这件物品。'
+    if (item.type === 'decor') f[id] = !f[id]
+    else if (['food', 'drink'].includes(item.type)) add(bag, id, -1)
+    else return '请选择能直接使用的物品。'
+  } else if (op === 'deliver' || op === 'skip') {
+    const request = orders.find(o => o.id === id)
+    if (!request || id !== f.order) return '订单已更新。'
+    if (op === 'deliver') {
+      if (!(bag[id] >= request.qty)) return '还没凑齐，等准备好再来吧。'
+      add(bag, id, -request.qty)
+      w.balance += request.pay
+    }
+    f.order = draw(orders.filter(o => o.id !== id)).id
+  } else return '请重新选择。'
+  if (!Number.isSafeInteger(w.balance)) throw Error('Invalid balance')
+  if (['sell', 'deliver', 'expand'].includes(op) || (op === 'buy' && item.price > 0)) f.traded = true
+  f.rev++
+  return ''
+}
+
+const methods = {
+  openFarm() {
+    this.setData({ mode: 'farm', farmPanel: 'land', store: 'grocer', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
+    this.resumeFarm()
+  },
+  resumeFarm() {
+    clearInterval(this.plotTimer)
+    this.refreshFarm()
+    if (this.data.farmPanel === 'land' && this.data.plots.some(p => p.action === 'harvest')) {
+      this.setData({ farmNote: '有作物成熟啦，点金色地块收获。' })
+    }
+    this.plotTimer = setInterval(() => this.refreshPlots(), 1000)
+  },
+  refreshFarm() {
+    this.updateWallet(w => {
+      if (w.farm) return false
+      w.farm = initial()
+      return true
+    })
+  },
+  refreshPlots() {
+    if (this.data.farmPanel !== 'land' || this.data.deal.op || this.data.walletError || !this.farmSave) return
+    const next = plots(this.farmSave, Date.now())
+    const previous = this.data.plots
+    if (next.some((p, i) => p.action === 'harvest' && previous[i].action !== 'harvest')) {
+      this.setData({ plots: next, farmNote: '有作物成熟啦，点金色地块收获。' })
+    } else if (next.some((p, i) => p.text !== previous[i].text)) this.setData({ plots: next })
+  },
+  stopFarm() {
+    clearInterval(this.plotTimer)
+    clearTimeout(this.tasteTimer)
+    this.setData({ tasting: '', deal: data.deal })
+  },
+  farmView(f) {
+    this.farmSave = f
+    return view(f, this.data.farmPanel, this.data.store)
+  },
+  goFarm(event) {
+    const { panel, store } = event.currentTarget.dataset
+    if (panel && !tabs.some(t => t.id === panel)) return
+    if (store && !shops.some(t => t.id === store)) return
+    this.setData({ farmPanel: panel || this.data.farmPanel, store: store || this.data.store, farmNote: '', deal: data.deal })
+    this.refreshFarm()
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+  },
+  chooseSeed(event) {
+    const id = event.currentTarget.dataset.seed
+    if (!crops.some(c => c.id === id)) return
+    const crop = byId(id)
+    this.setData({ seed: id, farmNote: crop.label + ' · ' + crop.time + ' 秒成熟，每块地收 2 个。' })
+  },
+  farmAction(event) {
+    if (!this.farmSave || this.data.mode !== 'farm' || this.data.walletError || this.data.deal.op) return
+    const { op, id, slot } = event.currentTarget.dataset
+    const item = byId(id)
+    if (op === 'use' && item && ['seed', 'ingredient', 'tool'].includes(item.type)) {
+      this.goFarm({ currentTarget: { dataset: { panel: item.type === 'ingredient' ? 'cook' : 'land' } } })
+      if (item.type === 'seed') this.setData({ seed: item.icon })
+      if (item.type === 'tool') this.setData({ farmNote: '点已浇水的地块施肥，可以立刻成熟。' })
+      return
+    }
+    if (op === 'plant') return this.commitFarm({ op, id: this.data.seed, slot: Number(slot) })
+    if (op === 'fertilize' && !this.farmSave.bag.feed) return this.commitFarm({ op, slot: Number(slot) })
+    if (['buy', 'sell', 'expand', 'fertilize'].includes(op)) {
+      const sell = op === 'sell', expand = op === 'expand', feed = op === 'fertilize'
+      if (sell && (!item || !item.sell || !this.farmSave.bag[id])) return
+      if (op === 'buy' && !seeds.includes(item) && !supplies.includes(item)) return
+      if (expand && !this.data.expansion) return
+      const unit = expand ? this.data.expansion : feed ? 0 : sell ? item.sell : item.price
+      const max = expand || feed || item.type === 'decor' ? 1 : sell ? Math.min(99, this.farmSave.bag[id]) : 99
+      this.setData({ deal: { op, id: id || '', slot: Number(slot || 0), unit, max, total: unit, qty: 1,
+        rev: this.farmSave.rev, icon: expand ? 'seedling' : feed ? 'feed' : item.icon || id,
+        label: expand ? '扩建一块地' : feed ? '用 1 袋肥料立刻催熟？' : (sell ? '卖给小狮子 · ' : '购买 · ') + item.label,
+        button: expand ? '扩建' : feed ? '施肥' : sell ? '出售' : '购买' } })
+      return
+    }
+    this.commitFarm({ op, id, slot: Number(slot) })
+  },
+  changeAmount(event) {
+    const d = this.data.deal
+    const qty = Math.max(1, Math.min(d.max, d.qty + Number(event.currentTarget.dataset.delta)))
+    this.setData({ deal: { ...d, qty, total: d.unit * qty } })
+  },
+  cancelDeal() { this.setData({ deal: data.deal }) },
+  confirmDeal() {
+    const d = this.data.deal
+    if (!d.op) return
+    this.cancelDeal()
+    this.commitFarm(d)
+  },
+  commitFarm(action) {
+    const { op, id, slot, qty } = action
+    const prev = this.farmSave
+    const item = byId(id)
+    let error = ''
+    const saved = this.updateWallet(w => {
+      if (!w.farm || w.farm.rev !== (action.rev === undefined ? prev.rev : action.rev)) {
+        error = '菜园刚刚有变化，已刷新，请再试一次。'
+        return false
+      }
+      error = apply(w, action, Date.now())
+      return !error
+    })
+    let note = error
+    if (saved) {
+      if (op === 'plant') note = '种下' + item.label + '啦，点地块浇水能更快长大。'
+      if (op === 'water') note = '浇好水啦！生长时间缩短了三分之一。'
+      if (op === 'fertilize') note = '肥料见效啦，点地块收获吧！'
+      if (op === 'expand') note = '新土地开好啦！'
+      if (op === 'harvest') note = byId(prev.fields[slot].id).label + ' ×2 已放入背包。'
+      if (op === 'buy' || op === 'cook') note = item.label + ' ×' + (qty || 1) + ' 已放入背包。'
+      if (op === 'sell') note = '小狮子收下啦！萝萝币 +' + item.sell * qty
+      if (op === 'deliver') note = '谢谢团团！萝萝币 +' + orders.find(o => o.id === id).pay
+      if (op === 'skip') note = '小狮子换了个愿望。'
+      if (op === 'use' && item.type === 'decor') note = item.label + (this.farmSave[id] ? '摆好了！' : '收好啦。')
+      if (op === 'use' && item.type !== 'decor') {
+        const drink = item.type === 'drink'
+        note = drink ? '咕嘟咕嘟，' + item.label + '真好喝！' : '啊呜一口，' + item.label + '真香！'
+        if (this.data.hasCat && this.data.picnic) note += '小乖也有猫条！'
+        clearTimeout(this.tasteTimer)
+        this.setData({ serving: id, tasting: drink ? 'sip' : 'bite' })
+        this.tasteTimer = setTimeout(() => this.setData({ tasting: '' }), 2500)
+      }
+    }
+    this.setData({ farmNote: note })
+    if (this.data.farmPanel !== 'land' || this.data.walletError) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+  },
+}
+module.exports = { data, methods, readFarm }

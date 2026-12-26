@@ -1,3 +1,4 @@
+const farm = require('./farm')
 const market = require('./market')
 const gestures = require('./gestures')
 const studio = require('./studio')
@@ -54,6 +55,7 @@ Component({
     ...studio.design(),
     ...kitten.data,
     ...market.data,
+    ...farm.data,
     mode: '',
     moving: '',
     notice: '',
@@ -91,6 +93,8 @@ Component({
     },
     ready() { this.measure() },
     detached() {
+      clearInterval(this.plotTimer)
+      clearTimeout(this.tasteTimer)
       clearTimeout(this.coinTimer)
       clearTimeout(this.catTimer)
       clearTimeout(this.visitTimer)
@@ -102,10 +106,15 @@ Component({
   },
 
   pageLifetimes: {
-    show() { this.resumeCat(); this.updateWallet() },
+    show() {
+      this.resumeCat()
+      if (this.data.mode === 'farm') this.resumeFarm()
+      else this.updateWallet()
+    },
     resize() { this.cancelFood(); this.endMove(); this.rest(); this.measure() },
     hide() {
       if (this.data.mode === 'kitten') this.pauseCat()
+      if (this.data.mode === 'farm') this.stopFarm()
       this.endMove()
       if (this.player) this.player.stop()
       this.rest()
@@ -115,13 +124,16 @@ Component({
   methods: {
     ...kitten.methods,
     ...market.methods,
+    ...farm.methods,
+    visitFarm() { this.triggerEvent('farm') },
 
-    inventory(owned) {
+    inventory(owned, planter) {
       const unlocked = type => market.goods.filter(g => g.type === type && owned.includes(g.id))
       return {
         outfits: studio.catalog.outfit.concat(unlocked('outfit')),
         hats: studio.catalog.accessory.concat(unlocked('accessory')),
-        pieces: studio.pieces.concat(unlocked('piece')),
+        hasPlanter: planter,
+        pieces: studio.pieces.concat(unlocked('piece'), planter ? [studio.planter] : []),
       }
     },
 

@@ -1,4 +1,5 @@
 // The wallet, daily rewards and purchases are committed in a single local write.
+const { readFarm } = require('./farm')
 const key = 'tuantuan.market'
 const goods = [
   { id: 'sprout', label: '萝卜发夹', price: 20, type: 'accessory', use: '去试戴' },
@@ -32,12 +33,14 @@ function read() {
     throw Error('Invalid wallet')
   }
   const { balance, day, done, owned, hugs, cares, streak20 } = value
-  return { balance, day, done: done.slice(), owned: owned.slice(), hugs, cares, streak20 }
+  const wallet = { balance, day, done: done.slice(), owned: owned.slice(), hugs, cares, streak20 }
+  if (value.farm !== undefined) wallet.farm = readFarm(value.farm)
+  return wallet
 }
 
 function badges(w) {
   return [
-    ['第一根萝卜', '第一次获得萝萝币', 'luoluo', w.balance || w.owned.length, 1],
+    ['第一根萝卜', '第一次获得萝萝币', 'luoluo', w.balance || w.owned.length || Number(!!(w.farm && w.farm.traded)), 1],
     ['鬃毛爆炸', '一次打出 20 连击', 'hammer', Number(w.streak20), 1],
     ['抱抱收藏家', '累计 3 天抱抱团团', 'mini-bow', w.hugs, 3],
     ['小乖的依靠', '累计 3 天照顾小乖', 'kitty-icon', w.cares, 3],
@@ -69,9 +72,11 @@ const methods = {
       const w = read()
       const result = change && change(w)
       if (result) wx.setStorageSync(key, w)
-      const changed = this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
-      const inventory = changed ? this.inventory(w.owned) : {}
-      this.setData({ ...display(w), walletError: '', ...inventory })
+      const planter = !!(w.farm && w.farm.bag.planter)
+      const changed = planter !== !!this.data.hasPlanter || this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
+      const inventory = changed ? this.inventory(w.owned, planter) : {}
+      const garden = this.data.mode === 'farm' && w.farm ? this.farmView(w.farm) : {}
+      this.setData({ ...display(w), walletError: '', ...inventory, ...garden })
       return result
     } catch (error) {
       this.setData({ walletError: '萝萝币存档读写失败，未更改余额。请重试。' })
@@ -87,7 +92,7 @@ const methods = {
     let note = ''
     this.updateWallet(w => {
       if (today < w.day) return
-      const first = !w.balance && !w.owned.length
+      const first = !w.balance && !w.owned.length && !(w.farm && w.farm.traded)
       if (id === 'streak20') {
         if (w.streak20) return
         w.streak20 = true

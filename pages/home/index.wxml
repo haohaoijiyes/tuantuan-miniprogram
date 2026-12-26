@@ -1,8 +1,12 @@
 <view class="screen">
-  <view class="{{tab === 'home' || tab === 'kitten' || tab === 'shop' ? '' : 'room-away'}}">
-    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" bind:trip="shopTrip" />
+  <view class="{{tab === 'home' || tab === 'kitten' || tab === 'farm' || tab === 'shop' ? '' : 'room-away'}}">
+    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" bind:trip="shopTrip" bind:farm="visitFarm" />
   </view>
   <view class="content" wx:if="{{tab === 'home'}}">
+    <button class="farm-link" bindtap="visitFarm" hover-class="press">
+      <image class="game-icon" src="/assets/room/seedling.png" aria-hidden="true" />
+      团团的小菜园<text class="farm-link-sub">种菜 · 逛集市 · 做饭 ›</text>
+    </button>
     <view class="game-links">
       <button class="game-link to-stars" data-game="stars" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/wish.png" aria-hidden="true" />团团接星星 ›</button>
       <button class="game-link to-pond" data-game="fishing" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/peachfin.png" aria-hidden="true" />小乖钓鱼 ›</button>

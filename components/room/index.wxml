@@ -1,4 +1,4 @@
-<view wx:if="{{mode !== 'shop'}}" class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
+<view wx:if="{{mode !== 'shop' && mode !== 'farm'}}" class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
   <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : background}}.png" mode="scaleToFill" aria-hidden="true" />
   <block wx:if="{{mode !== 'closet' && mode !== 'kitten'}}">
     <block wx:for="{{pieces}}" wx:key="id">
@@ -199,12 +199,13 @@
     <image class="helper-cat" src="/assets/room/kitty-icon.png" wx:if="{{hasCat}}" aria-hidden="true" />
     <view class="counter"></view>
   </view>
+  <button class="farm-shortcut" bindtap="visitFarm">去菜园 · 卖收成，逛集市 ›</button>
   <view class="shop-tabs">
     <button wx:for="{{sections}}" wx:key="id" class="shelf {{item.id === section ? 'shelf-on' : ''}}" data-section="{{item.id}}" bindtap="selectShelf" hover-class="press">{{item.label}}</button>
   </view>
   <button wx:if="{{walletError}}" class="wallet-error" bindtap="retryWallet">{{walletError}} 点此重新读取</button>
   <view wx:if="{{!walletError}}" class="shop-info" aria-live="polite">
-    {{marketNote || (section === 'tasks' ? '今天已赚 ' + todayEarned + ' / ' + dailyMax + ' 枚，每项每天一次。' : (section === 'badges' ? '已点亮 ' + earnedCount + ' / ' + awards.length + ' 枚勋章，不用连续打卡。' : '已收藏 ' + owned.length + ' / ' + products.length + ' 件，兑换后可一直用。'))}}
+    {{marketNote || (section === 'tasks' ? '今日任务奖励 ' + todayEarned + ' / ' + dailyMax + ' 枚，每项每天一次。' : (section === 'badges' ? '已点亮 ' + earnedCount + ' / ' + awards.length + ' 枚勋章，不用连续打卡。' : '已收藏 ' + owned.length + ' / ' + products.length + ' 件，兑换后可一直用。'))}}
   </view>
   <view wx:if="{{section === 'goods'}}" class="merch">
     <button wx:for="{{products}}" wx:key="id" class="product product-{{item.type}} {{item.bought ? 'collected' : ''}}" bindtap="selectProduct" data-product="{{item.id}}" hover-class="press"
@@ -222,13 +223,114 @@
       <view wx:if="{{item.complete}}" class="claimed">已到账 ✓</view>
       <view wx:else class="price"><image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />+{{reward}} ›</view>
     </button>
-    <view class="shop-foot">完成后自动到账。漏掉一天也不会扣币。</view>
+    <view class="shop-foot">卖收成和交订单另算。漏掉一天也不会扣币。</view>
   </view>
   <view wx:if="{{section === 'badges'}}" class="shop-list">
     <view wx:for="{{awards}}" wx:key="label" class="goal {{item.earned ? 'lit' : 'unlit'}}">
       <image class="badge-art" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
       <view class="goal-text">{{item.label}}<view class="goal-hint">{{item.hint}}</view></view>
       <view class="badge-state">{{item.earned ? '已点亮' : item.progress}}</view>
+    </view>
+  </view>
+</view>
+<view wx:if="{{mode === 'farm'}}" class="farm">
+  <view class="meadow {{tasting}}">
+    <image class="layer" src="/assets/room/meadow.png" aria-hidden="true" />
+    <view class="farm-title">团团的小菜园</view>
+    <view class="farm-balance" aria-label="萝萝币余额 {{balance}}">
+      <image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />{{walletError ? '—' : balance}}
+    </view>
+    <image wx:if="{{picnic}}" class="blanket" src="/assets/room/mat.png" aria-hidden="true" />
+    <image wx:if="{{flowers}}" class="garden-pot" src="/assets/room/planter.png" aria-hidden="true" />
+    <view class="gardener">
+      <image class="layer" src="/assets/room/bunny.png" aria-hidden="true" />
+      <image wx:if="{{outfit !== 'plain'}}" class="layer" src="/assets/room/{{outfit === 'plain' ? 'jam' : outfit}}.png" aria-hidden="true" />
+      <image wx:if="{{accessory !== 'none'}}" class="layer" src="/assets/room/{{accessory === 'none' ? 'bow' : accessory}}.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/{{tasting ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+      <view wx:if="{{tasting === 'sip'}}" class="milk-lip"></view>
+    </view>
+    <view class="garden-lion">
+      <image class="layer" src="/assets/room/lion.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/{{tasting ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+    </view>
+    <image wx:if="{{hasCat}}" class="garden-cat" src="/assets/room/kitty-icon.png" aria-hidden="true" />
+    <image wx:if="{{hasCat && picnic && tasting}}" class="picnic-treat" src="/assets/room/treat.png" aria-hidden="true" />
+    <image wx:if="{{tasting}}" class="serving" src="/assets/room/{{serving}}.png" aria-hidden="true" />
+  </view>
+  <view class="farm-nav">
+    <button wx:for="{{farmTabs}}" wx:key="id" class="farm-tab {{farmPanel === item.id ? 'picked-tab' : ''}}" data-panel="{{item.id}}" bindtap="goFarm">{{item.label}}</button>
+  </view>
+  <button wx:if="{{walletError}}" class="wallet-error" bindtap="resumeFarm">{{walletError}} 点此重试</button>
+  <block wx:if="{{!walletError}}">
+    <view class="farm-note" aria-live="polite">{{farmNote || (farmPanel === 'land' ? '离开也会长，成熟后不会枯萎。' : (farmPanel === 'fair' ? '买好的东西会放进背包。' : (farmPanel === 'cook' ? '材料显示为已有数量 / 所需数量' : (farmPanel === 'bag' ? '可以卖给小狮子，也可以自己留下。' : '小狮子来点单啦，不限时间。'))))}}</view>
+    <block wx:if="{{farmPanel === 'land'}}">
+      <view class="garden-bed">
+        <view class="farm-between">
+          <view class="farm-heading">我的田地</view>
+          <view class="fertilizer">肥料 ×{{fertilizer}}</view>
+        </view>
+        <view class="fields">
+          <button wx:for="{{plots}}" wx:key="slot" class="plot-box plot-{{item.action}}" data-op="{{item.action}}" data-slot="{{item.slot}}" bindtap="farmAction" hover-class="press">
+            <view class="plot-name">{{item.label}}</view>
+            <view class="soil"></view>
+            <image class="plot-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+            <view class="plot-text">{{item.text}}</view>
+          </button>
+        </view>
+        <button wx:if="{{expansion}}" class="expand-land" data-op="expand" bindtap="farmAction">＋ 扩建一块地 <image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{expansion}}</button>
+      </view>
+      <view class="seed-card">
+        <view class="farm-between">
+          <view class="farm-heading">选种子</view>
+          <button class="store-link" data-panel="fair" data-store="tools" bindtap="goFarm">种子和肥料 ›</button>
+        </view>
+        <view class="seed-rack">
+          <button wx:for="{{seedChoices}}" wx:key="id" class="seed {{item.id === seed ? 'seed-on' : ''}}" data-seed="{{item.id}}" bindtap="chooseSeed">
+            <image class="seed-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
+            <view class="seed-count">{{item.count ? '×' + item.count : (item.price ? '已用完' : '免费')}}</view>
+          </button>
+        </view>
+        <view class="farm-help">浇水快 1/3，施肥立刻成熟。草莓种子用完可免费播种。</view>
+      </view>
+    </block>
+    <view wx:if="{{farmPanel === 'order'}}" class="lion-order">
+      <view class="farm-heading">小狮子的心愿单</view>
+      <image class="order-icon" src="/assets/room/{{order.icon}}.png" aria-hidden="true" />
+      <view class="order-name">想要{{order.label}} ×{{order.qty}}</view>
+      <view class="reward-line">背包有 {{order.count}} 份　报酬 <image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{order.pay}}</view>
+      <view class="farm-between">
+        <button class="farm-btn alt" data-op="skip" data-id="{{order.id}}" bindtap="farmAction">免费换单</button>
+        <button class="farm-btn" data-op="deliver" data-id="{{order.id}}" bindtap="farmAction">交给小狮子</button>
+      </view>
+    </view>
+    <view wx:if="{{farmPanel === 'fair'}}" class="farm-between shops">
+      <button wx:for="{{stores}}" wx:key="id" class="store {{store === item.id ? 'store-on' : ''}}" data-store="{{item.id}}" bindtap="goFarm">{{item.label}}</button>
+    </view>
+    <view wx:if="{{farmPanel === 'bag' && !farmRows.length}}" class="farm-help">背包空啦，去菜园免费种草莓吧。</view>
+    <view wx:for="{{farmRows}}" wx:key="id" class="stock-row">
+      <image class="stock-img" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+      <view class="stock-name">{{item.label}} <text class="stock-num">×{{item.count}}</text>
+        <view class="stock-info">{{item.info}}</view>
+      </view>
+      <button wx:if="{{item.sell}}" class="stock-act selling" data-op="sell" data-id="{{item.id}}" bindtap="farmAction">卖 <image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{item.sell}}</button>
+      <button wx:if="{{item.use}}" class="stock-act" data-op="use" data-id="{{item.id}}" bindtap="farmAction">{{item.use}}</button>
+      <button wx:if="{{farmPanel === 'fair' && !item.owned}}" class="stock-act selling" data-op="buy" data-id="{{item.id}}" bindtap="farmAction">买 <image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{item.price}}</button>
+      <button wx:if="{{item.owned}}" class="stock-act" data-panel="bag" bindtap="goFarm">去背包</button>
+      <button wx:if="{{farmPanel === 'cook'}}" class="stock-act {{item.canCook ? '' : 'shortage'}}" data-op="cook" data-id="{{item.id}}" bindtap="farmAction">{{item.canCook ? '制作' : '缺材料'}}</button>
+    </view>
+  </block>
+  <view wx:if="{{deal.op}}" class="deal-overlay">
+    <view class="deal-box">
+      <image class="stock-img" src="/assets/room/{{deal.icon}}.png" aria-hidden="true" />
+      <view class="farm-heading">{{deal.label}}</view>
+      <view wx:if="{{deal.max > 1}}" class="quantity">
+        <button class="adjust" data-delta="-1" bindtap="changeAmount">−</button>{{deal.qty}}<button class="adjust" data-delta="1" bindtap="changeAmount">＋</button>
+      </view>
+      <view class="reward-line" wx:if="{{deal.op !== 'fertilize'}}">余额 {{balance}}　{{deal.op === 'sell' ? '收入' : '花费'}}<image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{deal.total}}</view>
+      <view class="farm-between">
+        <button class="farm-btn alt" bindtap="cancelDeal">取消</button>
+        <button class="farm-btn accept" bindtap="confirmDeal">确认{{deal.button}}</button>
+      </view>
     </view>
   </view>
 </view>

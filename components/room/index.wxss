@@ -668,3 +668,91 @@ button::after { border: 0; }
 .lit { background: #fff5d7; border-color: #eeb46e; }
 .unlit .badge-art { opacity: .55; filter: grayscale(1); }
 .unlit .badge-state { color: #875943; }
+
+/* Countryside and market */
+.farm { padding: 0 30rpx 24rpx; color: #5e3828; }
+.farm-shortcut { color: #48632e; background: #eef2ca; font-size: 27rpx; font-weight: bold; line-height: 72rpx; margin: 22rpx auto 0; border-radius: 24rpx; }
+.meadow { position: relative; height: 300rpx; overflow: hidden; margin: 0 -30rpx; border-radius: 0 0 36rpx 36rpx; }
+.farm-title { position: absolute; top: 32rpx; left: 32rpx; font-weight: bold; font-size: 40rpx; letter-spacing: 2rpx; color: #58422c; text-shadow: 0 3rpx #fffbe3; }
+.farm-balance { position: absolute; top: 29rpx; right: 30rpx; padding: 7rpx 24rpx 7rpx 10rpx; background: #fffcef; border: 3rpx solid #bc8344; border-radius: 46rpx; font-size: 30rpx; font-weight: bold; display: flex; align-items: center; }
+.gardener, .garden-lion { position: absolute; width: 196rpx; height: 229rpx; bottom: 15rpx; left: 174rpx; transform-origin: center bottom; }
+.garden-lion { left: 390rpx; }
+.garden-cat { position: absolute; width: 119rpx; height: 91rpx; bottom: 8rpx; left: 322rpx; }
+.picnic-treat { position: absolute; width: 53rpx; height: 53rpx; bottom: 0; left: 366rpx; transform: rotate(35deg); }
+.blanket { position: absolute; width: 598rpx; height: 140rpx; left: 76rpx; bottom: -17rpx; }
+.garden-pot { position: absolute; width: 118rpx; height: 118rpx; bottom: 25rpx; left: 40rpx; }
+.serving { position: absolute; left: 222rpx; bottom: 43rpx; width: 104rpx; height: 104rpx; }
+.milk-lip { position: absolute; top: 68%; left: 42%; width: 16%; height: 5%; border-radius: 50%; background: #fff; border: 2rpx solid #edcca8; }
+.sip .serving { animation: sip 1.1s ease-in-out 2 forwards; transform-origin: center top; }
+.bite .serving { animation: share-bite 2.4s ease-in-out both; }
+.bite .gardener { animation: munch .5s ease-in-out 4; }
+.bite .garden-lion { animation: sneak 2.4s ease-in-out; }
+.bite .garden-cat, .sip .garden-cat { animation: sniff 1s ease-in-out 2; }
+@keyframes sip { 50% { transform: translateY(-10%) rotate(-24deg); } 90%,100% { transform: translateY(48%); } }
+@keyframes share-bite { 35% { transform: translateY(-15%) scale(.86); } 65% { transform: translate(118%,-8%) scale(.65); } 100% { transform: translate(160%,0) scale(0); } }
+@keyframes munch { 50% { transform: translateY(-6%) rotate(6deg); } }
+@keyframes sneak { 65% { transform: translateX(-18%) rotate(-15deg); } }
+@keyframes sniff { 50% { transform: translate(-10%,-12%) rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .meadow .serving, .meadow .garden-cat, .meadow .garden-lion, .meadow .gardener { animation: none; }
+}
+.farm-nav, .farm-between, .fields, .seed-rack, .stock-row, .quantity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.farm-nav { margin-top: 20rpx; background: #f5e6d6; border-radius: 32rpx; padding: 6rpx; }
+.farm-tab { width: 20%; font-size: 28rpx; font-weight: 600; line-height: 72rpx; border-radius: 26rpx; color: #82553e; }
+.picked-tab { background: #fffefa; color: #476832; box-shadow: 0 4rpx 8rpx #bc704541; }
+.farm-note, .farm-help { text-align: center; font-size: 25rpx; padding: 16rpx 0; color: #815341; line-height: 37rpx; }
+.garden-bed, .seed-card, .stock-row, .lion-order {
+  background: #fffefa;
+  border: 2rpx solid #ebcfb4;
+  border-radius: 34rpx;
+  box-shadow: 0 6rpx #f7e3cc;
+  margin-bottom: 23rpx;
+  padding: 18rpx 22rpx;
+}
+.garden-bed { background: #edf5cd; border-color: #b7d28c; box-shadow: 0 6rpx #dceab1; }
+.farm-heading { font-weight: 700; font-size: 31rpx; line-height: 50rpx; }
+.fertilizer, .store-link { font-size: 25rpx; color: #516d31; line-height: 54rpx; font-weight: bold; }
+.store-link { color: #b15035; }
+.fields { flex-wrap: wrap; }
+.plot-box { position: relative; width: 31.6%; margin: 14rpx 0 5rpx; color: #683e2c; overflow: visible; font-size: 25rpx; font-weight: bold; line-height: 36rpx; background: #d9eba6; border-radius: 27rpx; padding: 10rpx 0; }
+.soil { position: absolute; top: 84rpx; left: 12%; width: 76%; height: 50rpx; background: #c28154; box-shadow: 0 8rpx #9d5c40, inset 0 6rpx #ebae77; border-radius: 50%; }
+.soil::before, .soil::after { content: ''; position: absolute; bottom: 23rpx; left: 14%; width: 12rpx; height: 8rpx; border-radius: 50%; background: #8d542d; }
+.soil::after { left: 72%; bottom: 14rpx; }
+.plot-icon { display: block; position: relative; margin: 0 auto 18rpx; width: 92rpx; height: 92rpx; }
+.plot-water .plot-icon, .plot-fertilize .plot-icon { transform: scale(.72); transform-origin: center bottom; }
+.plot-text { display: block; width: 92%; font-size: 23rpx; background: #fffef3; color: #526e35; border-radius: 20rpx; margin: 0 auto; line-height: 49rpx; }
+.plot-water .plot-text { color: #325473; background: #dff6ff; }
+.plot-harvest { background: #ffe7a7; }
+.plot-harvest .plot-text { background: #ffc55c; color: #65321c; }
+.expand-land, .reward-line, .stock-act { display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 25rpx; }
+.expand-land { margin: 14rpx auto 0; padding: 0 24rpx; color: #536e37; line-height: 61rpx; border-radius: 38rpx; background: #fbffed; }
+.farm-coin { width: 35rpx; height: 35rpx; margin: 0 4rpx 0 8rpx; }
+.seed-rack { margin-top: 14rpx; }
+.seed { width: 18.6%; border: 3rpx solid #efdfc9; background: #fff9ef; border-radius: 25rpx; color: #6d4335; font-size: 25rpx; font-weight: bold; line-height: 34rpx; padding: 8rpx 0; }
+.seed-on { background: #ffe8ba; border-color: #dd864d; }
+.seed-icon { display: block; margin: auto; width: 72rpx; height: 72rpx; }
+.seed-count { font-size: 22rpx; color: #8b5641; font-weight: normal; }
+.farm-help { font-size: 23rpx; padding-bottom: 0; }
+.stock-img { width: 92rpx; height: 92rpx; flex-shrink: 0; }
+.stock-name { flex: 1; margin-left: 18rpx; font-size: 29rpx; font-weight: bold; line-height: 44rpx; }
+.stock-num, .stock-info { font-weight: normal; font-size: 23rpx; color: #88543d; line-height: 34rpx; }
+.stock-act { min-width: 106rpx; padding: 0 12rpx; margin-left: 12rpx; line-height: 70rpx; border-radius: 30rpx; background: #d8f1db; color: #346244; }
+.selling { background: #ffe09c; color: #6f3b23; }
+.shortage { color: #886552; background: #f4ece2; }
+.shops { margin-bottom: 18rpx; }
+.store { width: 31.8%; font-size: 26rpx; font-weight: bold; line-height: 69rpx; border-radius: 30rpx; border: 2rpx solid #edc9aa; background: #fffdfa; color: #82513a; }
+.store-on { background: #ffddcb; border-color: #e18d66; color: #883621; }
+.lion-order, .deal-box { text-align: center; padding: 40rpx; }
+.order-icon { display: block; margin: 25rpx auto; width: 150rpx; height: 150rpx; }
+.order-name { font-weight: bold; font-size: 34rpx; }
+.reward-line { margin: 18rpx 0 36rpx; color: #855239; line-height: 48rpx; font-size: 27rpx; }
+.farm-btn { width: 48%; line-height: 84rpx; border-radius: 48rpx; font-size: 28rpx; font-weight: bold; background: #ffcb7b; color: #5c3827; border: 3rpx solid #a55f3b; box-shadow: 0 5rpx #d99657; }
+.farm-btn.alt { background: #fff6eb; box-shadow: 0 5rpx #e1c1a8; }
+.deal-overlay { z-index: 50; position: fixed; inset: 0; top: 0; bottom: 0; left: 0; right: 0; background: #49241f66; display: flex; align-items: center; justify-content: center; }
+.deal-box { width: 79%; max-width: 380px; border-radius: 42rpx; background: #fffaf1; padding: 42rpx 32rpx; box-sizing: border-box; }
+.quantity { margin: 24rpx auto; width: 70%; font-size: 35rpx; font-weight: bold; }
+.adjust { width: 84rpx; font-weight: bold; background: #ffead5; border-radius: 50%; line-height: 84rpx; }
