@@ -20,6 +20,8 @@ const backgrounds = [
   { id: 'night', label: '星月阁' },
 ]
 const pieces = [
+  { id: 'sofa', label: '软沙发', size: 25, x: 13, y: 76 },
+  { id: 'cot', label: '星星床', size: 25, x: 87, y: 76 },
   { id: 'lamp', label: '暖灯', size: 19, x: 10, y: 56 },
   { id: 'pot', label: '绿植', size: 16, x: 91, y: 59 },
   { id: 'nest', label: '猫窝', size: 21, x: 13, y: 79 },

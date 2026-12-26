@@ -135,7 +135,7 @@ button::after { border: 0; }
   position: relative;
   display: flex;
   justify-content: space-between;
-  margin: -14rpx 36rpx 0;
+  margin: 18rpx 36rpx 0;
 }
 .play button {
   display: flex;
@@ -702,7 +702,7 @@ button::after { border: 0; }
   justify-content: space-between;
 }
 .farm-nav { margin-top: 20rpx; background: #f5e6d6; border-radius: 32rpx; padding: 6rpx; }
-.farm-tab { width: 20%; font-size: 28rpx; font-weight: 600; line-height: 72rpx; border-radius: 26rpx; color: #82553e; }
+.farm-tab { width: 16.66%; font-size: 28rpx; font-weight: 600; line-height: 72rpx; border-radius: 26rpx; color: #82553e; }
 .picked-tab { background: #fffefa; color: #476832; box-shadow: 0 4rpx 8rpx #bc704541; }
 .farm-note, .farm-help { text-align: center; font-size: 25rpx; padding: 16rpx 0; color: #815341; line-height: 37rpx; }
 .garden-bed, .seed-card, .stock-row, .lion-order {
@@ -756,3 +756,81 @@ button::after { border: 0; }
 .deal-box { width: 79%; max-width: 380px; border-radius: 42rpx; background: #fffaf1; padding: 42rpx 32rpx; box-sizing: border-box; }
 .quantity { margin: 24rpx auto; width: 70%; font-size: 35rpx; font-weight: bold; }
 .adjust { width: 84rpx; font-weight: bold; background: #ffead5; border-radius: 50%; line-height: 84rpx; }
+
+/* 小屋的光线与模拟天气 */
+.skylight, .drifting { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.phase-moon { background: linear-gradient(#332865b0, #59487678 60%, #633e6959); }
+.phase-sunset, .grove-sunset { background: linear-gradient(#ff957e96, #ffc67445); }
+.sky-rain { box-shadow: inset 0 42rpx 130rpx #4b789666; }
+.flake { position: absolute; top: -8%; width: 15rpx; height: 15rpx; background: white; border-radius: 50%; animation: drift 3.5s linear infinite; }
+.sky-petal .flake { background: #ff96ae; width: 16rpx; height: 24rpx; border-radius: 80% 12%; box-shadow: inset 4rpx 3rpx #ffd9d9; }
+.sky-rain .flake { width: 4rpx; height: 42rpx; border-radius: 5rpx; animation: drizzle .96s linear infinite; background: #effffecc; }
+@keyframes drift { from { transform: rotate(0); } to { top: 103%; transform: translateX(68rpx) rotate(320deg); } }
+@keyframes drizzle { from { transform: rotate(11deg); } to { top: 105%; transform: translateX(-100rpx) rotate(11deg); } }
+.day-controls { margin: 12rpx 36rpx 0; }
+.day-bar, .day-button, .piece-chip, .placed-list, .mat-buy, .lunch-list, .dinner-plates, .plate { display: flex; align-items: center; justify-content: center; }
+.day-bar { border-radius: 44rpx; background: #fff2db; border: 2rpx solid #edd1b2; }
+.day-button { width: 50%; line-height: 68rpx; font-size: 26rpx; color: #754531; font-weight: bold; }
+.day-button + .day-button { border-left: 2rpx dashed #dfb58a; }
+.day-icon { width: 49rpx; height: 49rpx; margin-right: 10rpx; }
+.sun-disc { width: 28rpx; height: 28rpx; border-radius: 50%; background: #ffdf79; box-shadow: 0 0 0 6rpx #ffb951; margin-right: 18rpx; }
+.phase-disc-sunset { background: #ff905e; }
+.phase-disc-moon { width: 40rpx; height: 40rpx; background: #fff2db; box-shadow: inset 13rpx -9rpx #7b70ac; }
+.day-sheet { padding: 12rpx 0; }
+.day-caption { font-size: 24rpx; text-align: center; color: #784d34; line-height: 55rpx; }
+.sky-btn, .piece-chip { font-size: 26rpx; color: #754531; border: 2rpx solid #e4bd90; background: #fffdf7; border-radius: 28rpx; line-height: 66rpx; width: 19%; }
+.sky-chosen, .to-decor { background: #ffdc9c; }
+.placed-list { flex-wrap: wrap; }
+.piece-chip { width: 31%; margin: 6rpx; }
+.furniture .touch-piece { pointer-events: auto; }
+.furniture.piece-active { z-index: 3; animation: wiggle .28s 4 alternate; border-radius: 50%; box-shadow: 0 0 75rpx 22rpx #fff798; background: #ffffae6b; }
+.comfy { position: absolute; width: 57%; height: 79.17%; left: 3%; top: 24%; }
+.using-cot .rabbit, .using-sofa .rabbit { transform: translateY(-6%) scale(.76); }
+.using-cot .rabbit { transform: translateY(-4%) scale(.74) rotate(-12deg); }
+.using-sofa .lion { transform: translate(-14%,3%) scale(.86) rotate(-7deg); }
+.using-cot .furniture, .using-sofa .furniture { visibility: hidden; }
+.quilt { position: absolute; z-index: 2; left: 11%; width: 40%; top: 59%; height: 20%; text-align: center; background: #93b6ee; color: #fff6aa; border: 5rpx solid #73473b; border-radius: 40rpx 40rpx 24rpx 24rpx; font-size: 45rpx; line-height: 100rpx; pointer-events: none; }
+.dozing { position: absolute; top: 27%; left: 39%; color: #654493; font-weight: bold; font-size: 38rpx; z-index: 2; text-shadow: 2rpx 3rpx #fff; animation: sniff 1.5s infinite; }
+.stretch .lion .motion { animation: lion-yawn 2s ease; }
+.sway .rabbit .motion, .sway .lion .motion, .rub .lion .motion { animation: let-sway .7s 3 ease; }
+.rub .cat-spot { animation: snuggle 2.1s ease; }
+.peek .cat-spot { animation: peekaboo 2s ease; }
+@keyframes lion-yawn { 50% { transform: scale(1.09,.84) rotate(-8deg); } }
+@keyframes let-sway { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@keyframes snuggle { 45%,65% { transform: translate(70%,-22%) rotate(14deg); } }
+@keyframes peekaboo { 46% { transform: translate(-112%,44%) rotate(-24deg); } 70% { transform: translate(-112%,-10%); } }
+
+/* 野餐垫解锁的林间场景 */
+.grove { position: relative; overflow: hidden; margin: 0 -30rpx; height: 540rpx; border-radius: 0 0 40rpx 40rpx; }
+.outing-title { position: absolute; top: 28rpx; left: 30rpx; font-size: 32rpx; font-weight: bold; color: #804831; background: #fff9e6; border-radius: 42rpx; padding: 9rpx 24rpx; box-shadow: 0 5rpx #c78656; }
+.outing-rug { position: absolute; width: 710rpx; height: 286rpx; bottom: -10rpx; left: 20rpx; }
+.dine-bunny, .dine-lion, .dine-kitty { position: absolute; width: 214rpx; height: 250rpx; left: 129rpx; top: 99rpx; overflow: visible; transform-origin: center bottom; }
+.dine-lion { left: 413rpx; }
+.dine-kitty { width: 140rpx; height: 107rpx; top: 242rpx; left: 305rpx; }
+.picnic-basket { position: absolute; width: 128rpx; height: 128rpx; left: 31rpx; top: 236rpx; pointer-events: none; }
+.dinner-plates { position: absolute; bottom: 48rpx; width: 100%; }
+.plate { width: 141rpx; height: 104rpx; margin: 0 17rpx; border-radius: 52%; border: 4rpx solid #b96d52; background: #fffdf4; color: #ba7158; box-shadow: inset 0 0 0 10rpx #f5e5cd,0 9rpx #d39074; font-size: 52rpx; overflow: visible; }
+.hot-plate { border-color: #ae5e23; box-shadow: 0 0 0 10rpx #ffdf60, inset 0 0 0 9rpx #ffebc1; }
+.dish-icon { width: 106rpx; height: 106rpx; margin-top: -34rpx; }
+.bite-icon { position: absolute; left: 189rpx; top: 226rpx; height: 96rpx; width: 96rpx; animation: eat-dish 1.8s ease both; pointer-events: none; }
+.diner-lion .bite-icon { left: 474rpx; }
+.diner-kitty .bite-icon { left: 349rpx; top: 298rpx; width: 60rpx; height: 60rpx; }
+.trick-gulp .bite-icon { animation: sip .9s ease 2; }
+.diner-bunny .dine-bunny, .diner-lion .dine-lion, .diner-kitty .dine-kitty { animation: munch .46s ease-in-out 4; }
+.trick-hide .dine-kitty, .trick-hide .bite-icon { animation: into-basket 1.85s ease; }
+.trick-sneaky.diner-bunny .dine-lion { animation: steal-bite 1.8s ease; }
+.trick-sneaky.diner-lion .dine-lion { animation: let-sway .85s ease 2; }
+@keyframes eat-dish { from { transform: translateY(160rpx) scale(.7); } 35% { transform: scale(1); } 75% { transform: scale(.64); } to { transform: scale(0); } }
+@keyframes into-basket { 36%,70% { transform: translate(-276rpx,-52rpx) rotate(-12deg); } }
+@keyframes steal-bite { 50% { transform: translate(-144rpx,0) rotate(-25deg); } }
+.serve-actions { justify-content: space-around; margin-bottom: 26rpx; }
+.feed-btn { width: 31.5%; color: #7c3630; background: #ffd9d6; box-shadow: 0 5rpx #de9c90; font-size: 28rpx; font-weight: bold; line-height: 78rpx; border-radius: 29rpx; }
+.cat-snack { color: #38674d; background: #d3f6e1; box-shadow: 0 5rpx #9bc8ae; }
+.feed-lion { color: #744027; background: #ffe09e; box-shadow: 0 5rpx #e9b978; }
+.lunch-list { justify-content: flex-start; flex-wrap: wrap; }
+.take-dish { margin: 12rpx 1% 0; width: 23%; font-size: 24rpx; color: #754531; background: #fff6e5; border-radius: 25rpx; line-height: 35rpx; font-weight: bold; padding: 10rpx 0; }
+.mat-buy { margin: 25rpx auto 0; }
+@media (prefers-reduced-motion: reduce) {
+  .scene .flake, .scene .piece-active, .scene .cat-spot, .scene .dozing, .grove .flake, .grove .bite-icon,
+  .grove .dine-lion, .grove .dine-bunny, .grove .dine-kitty, .grove .tail { animation: none !important; }
+}

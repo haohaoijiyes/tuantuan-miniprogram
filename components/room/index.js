@@ -1,3 +1,4 @@
+const daily = require('./daily')
 const farm = require('./farm')
 const market = require('./market')
 const gestures = require('./gestures')
@@ -56,6 +57,7 @@ Component({
     ...kitten.data,
     ...market.data,
     ...farm.data,
+    ...daily.data,
     mode: '',
     moving: '',
     notice: '',
@@ -90,11 +92,14 @@ Component({
       this.setData(this.saved)
       this.updateWallet()
       this.loadCat()
+      this.startDay('home')
     },
     ready() { this.measure() },
     detached() {
+      clearTimeout(this.dayTimer)
       clearInterval(this.plotTimer)
       clearTimeout(this.tasteTimer)
+      clearTimeout(this.picnicTimer)
       clearTimeout(this.coinTimer)
       clearTimeout(this.catTimer)
       clearTimeout(this.visitTimer)
@@ -107,12 +112,14 @@ Component({
 
   pageLifetimes: {
     show() {
+      this.startDay(this.dayTab)
       this.resumeCat()
       if (this.data.mode === 'farm') this.resumeFarm()
       else this.updateWallet()
     },
     resize() { this.cancelFood(); this.endMove(); this.rest(); this.measure() },
     hide() {
+      clearTimeout(this.dayTimer)
       if (this.data.mode === 'kitten') this.pauseCat()
       if (this.data.mode === 'farm') this.stopFarm()
       this.endMove()
@@ -125,6 +132,7 @@ Component({
     ...kitten.methods,
     ...market.methods,
     ...farm.methods,
+    ...daily.methods,
     visitFarm() { this.triggerEvent('farm') },
 
     inventory(owned, planter) {
@@ -147,7 +155,7 @@ Component({
 
     rest() {
       this.stopMotion()
-      this.setData({ action: '', eyes: 'eyes', line: '', hits: 0, pose: '', squeeze: '', effects: [], trick: '' })
+      this.setData({ dailyPanel: '', action: '', eyes: 'eyes', line: '', hits: 0, pose: '', squeeze: '', effects: [], trick: '' })
     },
 
     react(action, message) {
@@ -175,7 +183,7 @@ Component({
       if (hits === 5) this.earn('combo')
       if (hits === 20) this.earn('streak20')
       if (isHit || action === 'land') this.feedback()
-      this.timer = setTimeout(() => this.rest(), isHit ? 1250 : 2200)
+      this.timer = setTimeout(() => this.rest(), isHit ? 1250 : ['using-sofa', 'using-cot'].includes(action) ? 6500 : 2200)
     },
 
     prank(event) {

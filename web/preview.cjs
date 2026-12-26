@@ -62,6 +62,8 @@ function build() {
         if (name === './notes') return noteModule.exports
         throw Error('Unsupported module: ' + name)
       })
+    const daily = { exports: {} }
+    ;(function(module) { ${read('components/room/daily.js')} })(daily)
     const farm = { exports: {} }
     ;(function(module) { ${read('components/room/farm.js')} })(farm)
     const market = { exports: {} }
@@ -83,6 +85,7 @@ function build() {
       config => { room = config }, name => {
         if (name === './market') return market.exports
         if (name === './farm') return farm.exports
+        if (name === './daily') return daily.exports
         if (name === './kitten') return kitten.exports
         if (name === './studio') return studio.exports
         if (name === './gestures') return gestures.exports
@@ -99,7 +102,7 @@ function build() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffdebc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.9 · 网页试玩</title>
+<title>团团和小狮子 V2.11 · 网页试玩</title>
 <style>${base}\n${home.css}</style>
 </head>
 <body>

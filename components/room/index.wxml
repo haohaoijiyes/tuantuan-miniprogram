@@ -1,10 +1,18 @@
 <view wx:if="{{mode !== 'shop' && mode !== 'farm'}}" class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
   <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : background}}.png" mode="scaleToFill" aria-hidden="true" />
+  <block wx:if="{{!mode}}">
+    <view class="skylight phase-{{phase}} sky-{{skyType}}" aria-hidden="true">
+      <view wx:if="{{skyType !== 'clear'}}" class="drifting">
+        <view wx:for="{{flakes}}" wx:key="id" class="flake" style="left:{{item.left}}%;animation-delay:-{{item.delay}}s"></view>
+      </view>
+    </view>
+  </block>
   <block wx:if="{{mode !== 'closet' && mode !== 'kitten'}}">
     <block wx:for="{{pieces}}" wx:key="id">
-      <view wx:if="{{layout[item.id]}}" class="furniture {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
+      <view wx:if="{{layout[item.id]}}" class="furniture {{action === 'using-' + item.id ? 'piece-active' : ''}} {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
         style="left:{{layout[item.id] ? layout[item.id].x : 0}}%;top:{{layout[item.id] ? layout[item.id].y : 0}}%;width:{{item.size}}%;height:{{item.size / 0.72}}%">
         <image class="layer" src="/assets/room/{{item.id}}.png" aria-hidden="true" />
+        <button wx:if="{{!mode}}" class="target touch-piece" data-play="{{item.id}}" aria-label="使用{{item.label}}" bindtap="playPiece"></button>
         <button wx:if="{{mode === 'decor'}}" class="target move-piece" data-piece="{{item.id}}" aria-label="拖动{{item.label}}"
           bindtouchstart="startMove" catchtouchmove="movePiece" bindtouchend="endMove" bindtouchcancel="endMove" hover-class="none"></button>
       </view>
@@ -29,6 +37,7 @@
   <view wx:if="{{mode !== 'kitten'}}" class="speech" aria-live="polite">
     <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{mode === 'closet' ? '团团的衣柜' : (mode === 'decor' ? '拖动家具，再点图标收起' : (line || '拖动甩飞，双指捏脸！'))}}
   </view>
+  <image wx:if="{{action === 'using-sofa' || action === 'using-cot'}}" class="comfy" src="/assets/room/{{action === 'using-cot' ? 'cot' : 'sofa'}}.png" aria-hidden="true" />
   <view class="actor rabbit">
     <view class="shade"></view>
     <view class="motion">
@@ -36,7 +45,7 @@
         <image class="layer" src="/assets/room/bunny.png" aria-hidden="true" />
         <image wx:if="{{outfit !== 'plain'}}" class="layer clothes" src="/assets/room/{{outfit === 'plain' ? 'jam' : outfit}}.png" aria-hidden="true" />
         <image wx:if="{{accessory !== 'none'}}" class="layer hat" src="/assets/room/{{accessory === 'none' ? 'bow' : accessory}}.png" aria-hidden="true" />
-        <image class="layer {{action === 'hop' || action === 'hug' ? '' : 'blink'}}" src="/assets/room/{{action === 'hop' || action === 'hug' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+        <image class="layer {{action === 'hop' || action === 'hug' || action === 'using-cot' || action === 'using-sofa' ? '' : 'blink'}}" src="/assets/room/{{action === 'hop' || action === 'hug' || action === 'using-cot' || action === 'using-sofa' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
       </view>
     </view>
     <button wx:if="{{!mode}}" class="target" aria-label="摸摸小兔子团团" bindtap="hop" hover-class="none"></button>
@@ -74,6 +83,8 @@
     <button wx:if="{{!mode}}" class="target visit-cat" bindtap="visitKitten" aria-label="去小乖的小窝" hover-class="none"></button>
   </view>
   <image wx:if="{{offered || catAction === 'play'}}" class="cat-prop" src="/assets/room/{{offered || 'kitty-toy'}}.png" aria-hidden="true" />
+  <view wx:if="{{action === 'using-cot'}}" class="quilt">☾　✦　☾</view>
+  <text wx:if="{{action === 'using-cot'}}" class="dozing">Z z z</text>
   <image wx:if="{{action === 'hug'}}" class="love" src="/assets/icons/heart.png" aria-hidden="true" />
   <view wx:for="{{effects}}" wx:key="id" class="impact" aria-hidden="true">
     <image wx:if="{{item.tool === 'punch'}}" class="pow" src="/assets/room/pow.png" />
@@ -83,6 +94,33 @@
     <image wx:if="{{trick === 'stars' || trick === 'burst' || trick === 'spin'}}" class="overlay stars" src="/assets/room/stars.png" />
     <image wx:if="{{trick === 'shield'}}" class="overlay shield" src="/assets/room/shield.png" />
     <image wx:if="{{trick === 'flag'}}" class="overlay flag" src="/assets/room/flag.png" />
+  </view>
+</view>
+<view wx:if="{{!mode}}" class="day-controls">
+  <view class="day-bar">
+    <button class="day-button" data-daily="weather" bindtap="toggleDaily">
+      <view class="sun-disc phase-disc-{{phase}}"></view>{{phaseLabel}} · {{skyLabel}} {{dailyPanel === 'weather' ? '⌃' : '⌄'}}
+    </button>
+    <button class="day-button" data-daily="furniture" bindtap="toggleDaily">
+      <image class="day-icon" src="/assets/room/sofa.png" aria-hidden="true" />家具互动 {{dailyPanel === 'furniture' ? '⌃' : '⌄'}}
+    </button>
+  </view>
+  <view wx:if="{{dailyPanel === 'weather'}}" class="day-sheet">
+    <view class="day-caption">模拟天气 · 自动每三小时变化，昼夜跟随手机时间</view>
+    <view class="farm-between">
+      <button wx:for="{{weatherOptions}}" wx:key="id" class="sky-btn {{skyChoice === item.id ? 'sky-chosen' : ''}}" bindtap="setSky" data-sky="{{item.id}}">{{item.label}}</button>
+    </view>
+  </view>
+  <view wx:if="{{dailyPanel === 'furniture'}}" class="day-sheet">
+    <view class="day-caption">先在「布置」里摆好家具，再点它玩一玩。</view>
+    <view class="placed-list">
+      <block wx:for="{{pieces}}" wx:key="id">
+        <button wx:if="{{layout[item.id]}}" class="piece-chip" data-play="{{item.id}}" bindtap="playPiece">
+          <image class="day-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
+        </button>
+      </block>
+      <button class="piece-chip to-decor" data-mode="decor" bindtap="edit">＋ 去布置</button>
+    </view>
   </view>
 </view>
 <view wx:if="{{!mode}}" class="play">
@@ -234,7 +272,7 @@
   </view>
 </view>
 <view wx:if="{{mode === 'farm'}}" class="farm">
-  <view class="meadow {{tasting}}">
+  <view wx:if="{{farmPanel !== 'outing' || walletError}}" class="meadow {{tasting}}">
     <image class="layer" src="/assets/room/meadow.png" aria-hidden="true" />
     <view class="farm-title">团团的小菜园</view>
     <view class="farm-balance" aria-label="萝萝币余额 {{balance}}">
@@ -257,12 +295,74 @@
     <image wx:if="{{hasCat && picnic && tasting}}" class="picnic-treat" src="/assets/room/treat.png" aria-hidden="true" />
     <image wx:if="{{tasting}}" class="serving" src="/assets/room/{{serving}}.png" aria-hidden="true" />
   </view>
+  <view wx:if="{{farmPanel === 'outing' && !walletError}}" class="grove diner-{{diner}} trick-{{picnicTrick}}">
+    <image class="layer" src="/assets/room/{{phase === 'moon' ? 'grove-night' : 'grove'}}.png" aria-hidden="true" />
+    <view class="skylight grove-{{phase}} sky-{{skyType}}" aria-hidden="true">
+      <view wx:if="{{skyType !== 'clear'}}" class="drifting">
+        <view wx:for="{{flakes}}" wx:key="id" class="flake" style="left:{{item.left}}%;animation-delay:-{{item.delay}}s"></view>
+      </view>
+    </view>
+    <view class="outing-title">{{phase === 'moon' ? '月光' : '林间'}}野餐会</view>
+    <view class="farm-balance" aria-label="萝萝币余额 {{balance}}"><image class="coin-icon" src="/assets/room/luoluo.png" aria-hidden="true" />{{balance}}</view>
+    <image wx:if="{{hasMat}}" class="outing-rug" src="/assets/room/mat.png" aria-hidden="true" />
+    <button class="dine-bunny" bindtap="shareDish" data-diner="bunny" aria-label="给团团吃">
+      <image class="layer" src="/assets/room/bunny.png" aria-hidden="true" />
+      <image wx:if="{{outfit !== 'plain'}}" class="layer" src="/assets/room/{{outfit === 'plain' ? 'jam' : outfit}}.png" aria-hidden="true" />
+      <image wx:if="{{accessory !== 'none'}}" class="layer" src="/assets/room/{{accessory === 'none' ? 'bow' : accessory}}.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/{{diner === 'bunny' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+    </button>
+    <button class="dine-lion" bindtap="shareDish" data-diner="lion" aria-label="给小狮子吃">
+      <image class="layer tail" src="/assets/room/tail.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/lion.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/{{diner === 'lion' || picnicTrick === 'sneaky' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+    </button>
+    <button wx:if="{{hasCat}}" class="dine-kitty" bindtap="shareDish" data-diner="kitty" aria-label="给小乖猫条">
+      <image class="layer" src="/assets/room/kitty-icon.png" aria-hidden="true" />
+    </button>
+    <image class="picnic-basket" src="/assets/room/basket.png" aria-hidden="true" />
+    <image wx:if="{{diner}}" class="bite-icon" src="/assets/room/{{biteIcon}}.png" aria-hidden="true" />
+    <view class="dinner-plates" wx:if="{{hasMat}}">
+      <button wx:for="{{plateSlots}}" wx:key="*this" class="plate {{item === selectedPlate ? 'hot-plate' : ''}}" data-plate="{{item}}" bindtap="chooseDish" aria-label="餐盘 {{item + 1}}">
+        <image wx:if="{{plates[item]}}" class="dish-icon" src="/assets/room/{{plates[item] || 'basket'}}.png" aria-hidden="true" />
+        <text wx:else>＋</text>
+      </button>
+    </view>
+  </view>
   <view class="farm-nav">
     <button wx:for="{{farmTabs}}" wx:key="id" class="farm-tab {{farmPanel === item.id ? 'picked-tab' : ''}}" data-panel="{{item.id}}" bindtap="goFarm">{{item.label}}</button>
   </view>
   <button wx:if="{{walletError}}" class="wallet-error" bindtap="resumeFarm">{{walletError}} 点此重试</button>
   <block wx:if="{{!walletError}}">
-    <view class="farm-note" aria-live="polite">{{farmNote || (farmPanel === 'land' ? '离开也会长，成熟后不会枯萎。' : (farmPanel === 'fair' ? '买好的东西会放进背包。' : (farmPanel === 'cook' ? '材料显示为已有数量 / 所需数量' : (farmPanel === 'bag' ? '可以卖给小狮子，也可以自己留下。' : '小狮子来点单啦，不限时间。'))))}}</view>
+    <view wx:if="{{farmPanel === 'outing'}}" class="outing">
+      <view class="farm-note" aria-live="polite">{{picnicLine || farmNote || (hasMat ? '挑食物摆上餐盘，再点伙伴开吃吧。' : '有了野餐垫，就能在这里摆盘、喂食啦。')}}</view>
+      <view wx:if="{{!hasMat}}" class="lion-order unlock-mat">
+        <image class="order-icon" src="/assets/room/mat.png" aria-hidden="true" />
+        <view class="farm-heading">野餐垫 · 买一次，随时来</view>
+        <view class="farm-help">也可以在背包里把它铺到菜园里。</view>
+        <button class="farm-btn mat-buy" data-op="buy" data-id="mat" bindtap="farmAction">购买 <image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{matPrice}}</button>
+      </view>
+      <block wx:if="{{hasMat}}">
+        <view class="farm-between serve-actions">
+          <button class="feed-btn" data-diner="bunny" bindtap="shareDish">喂团团</button>
+          <button wx:if="{{hasCat}}" class="feed-btn cat-snack" data-diner="kitty" bindtap="shareDish">喂小乖猫条</button>
+          <button class="feed-btn feed-lion" data-diner="lion" bindtap="shareDish">喂小狮子</button>
+        </view>
+        <view class="seed-card basket-panel">
+          <view class="farm-between">
+            <view class="farm-heading">野餐篮</view>
+            <button class="store-link" data-panel="fair" data-store="grocer" bindtap="goFarm">去买吃的 ›</button>
+          </view>
+          <view class="lunch-list">
+            <button wx:for="{{provisions}}" wx:key="id" class="take-dish" data-dish="{{item.id}}" bindtap="packDish">
+              <image class="seed-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}<view class="seed-count">×{{item.count}}</view>
+            </button>
+          </view>
+          <view wx:if="{{!provisions.length}}" class="farm-help">篮子空啦，去种点草莓或逛逛集市吧。</view>
+          <view class="farm-help">点餐盘选中，再点收回。吃掉才会从背包扣除。</view>
+        </view>
+      </block>
+    </view>
+    <view wx:if="{{farmPanel !== 'outing'}}" class="farm-note" aria-live="polite">{{farmNote || (farmPanel === 'land' ? '离开也会长，成熟后不会枯萎。' : (farmPanel === 'fair' ? '买好的东西会放进背包。' : (farmPanel === 'cook' ? '材料显示为已有数量 / 所需数量' : (farmPanel === 'bag' ? '可以卖给小狮子，也可以自己留下。' : '小狮子来点单啦，不限时间。'))))}}</view>
     <block wx:if="{{farmPanel === 'land'}}">
       <view class="garden-bed">
         <view class="farm-between">

@@ -8,11 +8,13 @@ const crops = [
 ]
 const supplies = [
   { id: 'cake', label: '草莓蛋糕', price: 8, type: 'food' },
+  { id: 'pudding', label: '焦糖布丁', price: 5, type: 'food' },
   { id: 'cookie', label: '曲奇饼干', price: 3, type: 'food' },
   { id: 'apple', label: '脆苹果', price: 4, type: 'food' },
   { id: 'egg', label: '鸡蛋', price: 2, type: 'ingredient' },
   { id: 'boba', label: '珍珠奶茶', price: 7, type: 'drink' },
   { id: 'milk', label: '鲜牛奶', price: 3, type: 'drink' },
+  { id: 'cocoa', label: '热可可', price: 5, type: 'drink' },
   { id: 'juice', label: '橙汁', price: 5, type: 'drink' },
   { id: 'feed', label: '肥料', price: 2, type: 'tool' },
   { id: 'planter', label: '花盆', price: 18, type: 'decor' },
@@ -31,7 +33,7 @@ const byId = id => catalog.find(item => item.id === id)
 const expansion = [30, 50, 70]
 const tabs = [
   { id: 'land', label: '菜园' }, { id: 'bag', label: '背包' }, { id: 'fair', label: '集市' },
-  { id: 'cook', label: '厨房' }, { id: 'order', label: '订单' },
+  { id: 'cook', label: '厨房' }, { id: 'order', label: '订单' }, { id: 'outing', label: '野餐' },
 ]
 const shops = [{ id: 'grocer', label: '食品店' }, { id: 'drinks', label: '饮品店' }, { id: 'tools', label: '杂货店' }]
 const orders = [...crops.map(c => ({ id: c.id, qty: 2, pay: 2 * c.sell + 4 })),
@@ -83,7 +85,7 @@ function plots(f, now) {
 function ingredients(item, bag) {
   return Object.keys(item.need).map(id => byId(id).label + ' ' + (bag[id] || 0) + '/' + item.need[id]).join('  ·  ')
 }
-const notes = { feed: '浇水后使用，立刻成熟', planter: '装点菜园，也可放进小屋', mat: '铺开野餐垫，和大家一起吃', egg: '番茄炒蛋的材料' }
+const notes = { feed: '浇水后使用，立刻成熟', planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园', egg: '番茄炒蛋的材料' }
 function rows(f, panel, shop) {
   const result = []
   for (const item of catalog) {
@@ -116,6 +118,8 @@ function rows(f, panel, shop) {
 const data = {
   farmTabs: tabs, stores: shops, farmPanel: 'land', store: 'grocer', seed: 'berryfruit', seedChoices: [],
   plots: [], farmRows: [], expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
+  matPrice: byId('mat').price, hasMat: false, provisions: [], plates: ['', '', ''], selectedPlate: -1, diner: '', biteIcon: 'treat',
+  picnicLine: '', picnicTrick: '', plateSlots: [0, 1, 2],
   order: { icon: 'berryfruit' }, deal: { icon: 'feed' }, tasting: '', serving: 'milk',
 }
 function view(f, panel, shop) {
@@ -124,6 +128,9 @@ function view(f, panel, shop) {
     plots: plots(f, Date.now()), expansion: expansion[f.fields.length - 3] || 0, fertilizer: f.bag.feed || 0,
     seedChoices: crops.map(c => ({ ...c, count: f.bag[c.id + 'Seed'] || 0 })),
     order: { ...request, icon: request.id, label: byId(request.id).label, count: f.bag[f.order] || 0 },
+    hasMat: !!f.bag.mat,
+    provisions: panel === 'outing' ? catalog.filter(item => ['drink', 'food'].includes(item.type) && f.bag[item.id])
+      .map(item => ({ id: item.id, label: item.label, count: f.bag[item.id] })) : [],
     farmRows: rows(f, panel, shop), picnic: f.mat, flowers: f.planter,
   }
 }
@@ -185,6 +192,9 @@ function apply(w, action, now) {
     if (keys.some(k => !(bag[k] >= item.need[k]))) return '材料还不够，去种点菜或逛逛集市吧。'
     for (const k of keys) add(bag, k, -item.need[k])
     add(bag, id, 1)
+  } else if (op === 'share') {
+    if (!bag.mat || !item || !bag[id] || !['food', 'drink'].includes(item.type)) return '背包已变化，请重新摆盘。'
+    add(bag, id, -1)
   } else if (op === 'use') {
     if (!item || !bag[id]) return '背包里没有这件物品。'
     if (item.type === 'decor') f[id] = !f[id]
@@ -207,6 +217,65 @@ function apply(w, action, now) {
 }
 
 const methods = {
+  clearOuting() {
+    clearTimeout(this.picnicTimer)
+    this.setData({ plates: ['', '', ''], selectedPlate: -1, diner: '', picnicLine: '', picnicTrick: '' })
+  },
+  canPicnic() {
+    return this.data.mode === 'farm' && this.data.farmPanel === 'outing' && !this.data.walletError &&
+      this.data.hasMat && !this.data.deal.op && !this.data.diner
+  },
+  packDish(event) {
+    if (!this.canPicnic()) return
+    const item = byId(event.currentTarget.dataset.dish)
+    if (!item || !['food', 'drink'].includes(item.type)) return
+    const plates = this.data.plates.slice()
+    const i = plates.indexOf('')
+    if (i === -1) return this.setData({ picnicLine: '盘子满啦，点选中的食物可以收回。' })
+    if (plates.filter(id => id === item.id).length >= (this.farmSave.bag[item.id] || 0)) {
+      return this.setData({ picnicLine: '这份已经装盘啦，点伙伴开吃吧。' })
+    }
+    plates[i] = item.id
+    this.setData({ plates, selectedPlate: i, picnicLine: item.label + '摆好啦，点团团或小狮子。' })
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+  },
+  chooseDish(event) {
+    if (!this.canPicnic()) return
+    const i = Number(event.currentTarget.dataset.plate)
+    const plates = this.data.plates.slice()
+    if (!plates[i]) return this.setData({ picnicLine: '点下方的食物，放进空盘子里。' })
+    if (i === this.data.selectedPlate) {
+      plates[i] = ''
+      this.setData({ plates, selectedPlate: plates.findIndex(Boolean), picnicLine: '收好啦，食物还在背包里。' })
+    } else {
+      this.setData({ selectedPlate: i, picnicLine: byId(plates[i]).label + '给谁吃呢？' })
+    }
+  },
+  shareDish(event) {
+    if (!this.canPicnic()) return
+    const who = event.currentTarget.dataset.diner
+    if (!['bunny', 'lion', 'kitty'].includes(who) || (who === 'kitty' && !this.data.hasCat)) return
+    const plates = this.data.plates.slice()
+    const i = this.data.selectedPlate
+    const id = plates[i]
+    let line, trick = '', icon = 'treat'
+    if (who === 'kitty') {
+      trick = Math.random() < .5 ? 'hide' : 'purr'
+      line = trick === 'hide' ? '小乖叼着猫条钻进篮子啦！' : '小乖吃着猫条，呼噜噜～'
+    } else {
+      if (!id) return this.setData({ picnicLine: '先从下方挑一样好吃的吧。' })
+      if (!this.commitFarm({ op: 'share', id })) return
+      const item = byId(id)
+      icon = id
+      plates[i] = ''
+      trick = item.type === 'drink' ? 'gulp' : Math.random() < .4 ? 'sneaky' : 'yum'
+      line = who === 'bunny' ? '团团最喜欢' + item.label + '啦！' : '小狮子把' + item.label + '一扫而光！'
+      if (trick === 'sneaky') line = who === 'bunny' ? '小狮子凑过来，偷偷蹭了一口！' : '小狮子一口吞掉，假装没吃过～'
+    }
+    this.setData({ diner: who, picnicTrick: trick, picnicLine: line, biteIcon: icon, plates, selectedPlate: plates.findIndex(Boolean) })
+    this.picnicTimer = setTimeout(() => this.setData({ diner: '', picnicTrick: '' }), 1900)
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+  },
   openFarm() {
     this.setData({ mode: 'farm', farmPanel: 'land', store: 'grocer', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
     this.resumeFarm()
@@ -235,6 +304,7 @@ const methods = {
     } else if (next.some((p, i) => p.text !== previous[i].text)) this.setData({ plots: next })
   },
   stopFarm() {
+    this.clearOuting()
     clearInterval(this.plotTimer)
     clearTimeout(this.tasteTimer)
     this.setData({ tasting: '', deal: data.deal })
@@ -247,6 +317,7 @@ const methods = {
     const { panel, store } = event.currentTarget.dataset
     if (panel && !tabs.some(t => t.id === panel)) return
     if (store && !shops.some(t => t.id === store)) return
+    if (this.data.farmPanel === 'outing' && panel && panel !== 'outing') this.clearOuting()
     this.setData({ farmPanel: panel || this.data.farmPanel, store: store || this.data.store, farmNote: '', deal: data.deal })
     this.refreshFarm()
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
@@ -309,6 +380,13 @@ const methods = {
       error = apply(w, action, Date.now())
       return !error
     })
+    if (op === 'share') {
+      if (error) {
+        this.clearOuting()
+        this.setData({ picnicLine: error })
+      }
+      return saved
+    }
     let note = error
     if (saved) {
       if (op === 'plant') note = '种下' + item.label + '啦，点地块浇水能更快长大。'
@@ -317,6 +395,9 @@ const methods = {
       if (op === 'expand') note = '新土地开好啦！'
       if (op === 'harvest') note = byId(prev.fields[slot].id).label + ' ×2 已放入背包。'
       if (op === 'buy' || op === 'cook') note = item.label + ' ×' + (qty || 1) + ' 已放入背包。'
+      if (op === 'buy' && id === 'mat') {
+        note = this.data.farmPanel === 'outing' ? '野餐垫铺好啦，挑一样好吃的吧！' : '野餐垫到手啦，点「野餐」去林间摆一桌！'
+      }
       if (op === 'sell') note = '小狮子收下啦！萝萝币 +' + item.sell * qty
       if (op === 'deliver') note = '谢谢团团！萝萝币 +' + orders.find(o => o.id === id).pay
       if (op === 'skip') note = '小狮子换了个愿望。'

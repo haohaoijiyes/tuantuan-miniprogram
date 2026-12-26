@@ -85,7 +85,7 @@ const methods = {
       })
       return
     }
-    if (room) room.rest()
+    if (room) { room.rest(); room.startDay('arcade') }
     this.stopBreathing()
     this.setData({ tab: 'arcade', game, panel: '', roundState: 'ready', ...fresh(),
       gameHat: look ? look.accessory : 'bow', gameCoat: look ? look.outfit : 'plain',
@@ -183,6 +183,8 @@ const methods = {
     clearInterval(this.gameTimer)
     this.match = null
     this.setData({ game: '', roundState: 'ready', tab: 'home' })
+    const room = this.selectComponent && this.selectComponent('#my-room')
+    if (room) room.startDay('home')
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
 
