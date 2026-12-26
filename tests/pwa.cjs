@@ -204,7 +204,7 @@ async function main() {
     assert.match(await el('.record-text').innerText(), /<b>一朵云<\/b>/)
     await tap('.rabbit .target')
     const before = await saved()
-    assert.equal(JSON.parse(before['tuantuan.market']).balance, 27)
+    assert.equal(JSON.parse(before['tuantuan.market']).balance, 40)
     console.log('OK: installability, subpath, offline launch and gameplay')
 
     await tap('#text-save')
@@ -220,6 +220,7 @@ async function main() {
     await reloadAfter(() => tap('#undo-import'))
     assert.equal((await saved())['tuantuan.market'], before['tuantuan.market'])
     const legacy = structuredClone(backup)
+    delete legacy.data.market.ledger
     delete legacy.data.market.farm.herd
     delete legacy.data.market.farm.cafe
     delete legacy.data.market.farm.made

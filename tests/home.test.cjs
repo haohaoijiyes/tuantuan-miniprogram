@@ -693,48 +693,51 @@ test('shop blocks unowned items, duplicate confirmations, stale balances and fai
   room.hug()
   room.hop()
   room.openShop()
-  let confirm
-  wx.showModal = ({ success }) => { confirm = () => success({ confirm: true }) }
   spend(room, 'tea')
-  assert.equal(confirm, undefined)
-  assert.equal(room.data.section, 'tasks')
-  room.selectShelf(event({ section: 'goods' }))
+  assert.equal(room.data.deal.outfit, 'tea')
+  assert.equal(room.data.outfit, 'plain')
+  room.confirmDeal()
+  assert.equal(room.data.balance, 20)
+  const price = room.data.products.find(g => g.id === 'sprout').price
+  const before = { ...storage.get(marketKey), balance: price }
+  storage.set(marketKey, before)
   spend(room, 'sprout')
-  const before = storage.get(marketKey)
   storage.set(marketKey, { ...before, balance: 10 })
-  confirm()
+  room.confirmDeal()
   assert.deepEqual(room.data.owned, [])
   assert.equal(room.data.balance, 10)
   storage.set(marketKey, before)
   const write = wx.setStorageSync
   wx.setStorageSync = () => { throw Error('full') }
   spend(room, 'sprout')
-  confirm()
+  room.confirmDeal()
   assert.match(room.data.walletError, /失败/)
-  assert.deepEqual(storage.get(marketKey).owned, [])
-  assert.equal(room.data.balance, 20)
+  assert.deepEqual(storage.get(marketKey), before)
+  assert.equal(room.data.balance, price)
   wx.setStorageSync = write
   spend(room, 'sprout')
-  confirm()
-  confirm()
+  room.confirmDeal()
+  room.confirmDeal()
   assert.deepEqual(storage.get(marketKey).owned, ['sprout'])
   assert.equal(storage.get(marketKey).balance, 0)
+  assert.equal(storage.get(marketKey).ledger.expense, price)
   assert.ok(room.data.hats.some(i => i.id === 'sprout'))
 })
 
-test('all six purchases persist and can be equipped through studio and kitten controls', t => {
+test('all six original purchases persist and can be equipped through studio and kitten controls', t => {
   const { goods } = require('../components/room/market')
   const { room, storage } = setup(t)
   room.openCat()
   room.adopt()
   care(room, 'bath')
   room.closeCat()
-  const price = goods.reduce((sum, g) => sum + g.price, 0)
+  const original = goods.slice(0, 6)
+  const price = room.data.products.slice(0, 6).reduce((sum, g) => sum + g.price, 0)
   storage.set(marketKey, { ...storage.get(marketKey), balance: price })
   room.openShop()
   for (const item of room.data.products) {
     assert.ok(existsSync(join(root, 'assets/room', item.icon + '.png')))
-    spend(room, item.id)
+    if (original.some(g => g.id === item.id)) { spend(room, item.id); room.confirmDeal() }
   }
   assert.equal(room.data.balance, 0)
   assert.deepEqual(room.data.awards.slice(-2).map(a => a.earned), [true, true])
@@ -743,6 +746,7 @@ test('all six purchases persist and can be equipped through studio and kitten co
     const cat = ['bed', 'collar'].includes(g.type)
     const filename = (cat ? g.type + '-' : '') + g.id + '.png'
     assert.ok(existsSync(join(root, 'assets/room', filename)), filename)
+    if (!original.includes(g)) continue
     if (cat) room.openCat()
     room.useProduct(g.id)
     if (cat) room.closeCat()
@@ -911,7 +915,7 @@ test('farm grows while away, watering shortens growth and free berries prevent g
   assert.equal(wallet().farm.bag.berryfruitSeed, undefined)
   act('water')
   const watered = wallet()
-  t.mock.timers.tick(19999)
+  t.mock.timers.tick(59999)
   act('harvest')
   assert.equal(wallet(), watered)
   t.mock.timers.tick(1)
@@ -938,7 +942,7 @@ test('fertilizer needs water and confirmation, and is saved if crops ripen while
   assert.equal(wallet().farm.bag.feed, 2)
   act('water')
   act('fertilize')
-  t.mock.timers.tick(20000)
+  t.mock.timers.tick(60000)
   room.confirmDeal()
   assert.equal(wallet().farm.bag.feed, 2)
   act('harvest')
@@ -984,7 +988,7 @@ test('the five original recipes consume the correct ingredients without writing 
 test('farm trades cap quantities and prevent stale or repeated confirmations', t => {
   const { room, act, deal, wallet, storage } = garden(t)
   act('plant')
-  t.mock.timers.tick(30000)
+  t.mock.timers.tick(90000)
   act('harvest')
   act('sell', 'berryfruit')
   room.changeAmount(event({ delta: 5 }))
@@ -1053,10 +1057,10 @@ test('lion pays once per fulfilled order, swapping is optional and free', t => {
 })
 
 test('land and reusable decor survive studio, shop and daily reward writes', t => {
-  const { room, page, act, deal, wallet, storage } = garden(t, 250)
+  const { room, page, act, deal, wallet, storage } = garden(t, 1600)
   for (let i = 0; i < 4; i++) deal('expand')
   assert.equal(wallet().farm.fields.length, 6)
-  assert.equal(wallet().balance, 100)
+  assert.equal(wallet().balance, 350)
   for (const id of ['mat', 'planter']) {
     deal('buy', id)
     deal('buy', id)
@@ -1064,16 +1068,18 @@ test('land and reusable decor survive studio, shop and daily reward writes', t =
     assert.equal(wallet().farm[id], true)
     assert.equal(wallet().farm.bag[id], 1)
   }
-  assert.equal(wallet().balance, 57)
+  assert.equal(wallet().balance, 130)
   const saved = structuredClone(wallet().farm)
   page.switchTab('shop')
   spend(room, 'sprout')
+  const cost = room.data.deal.total
+  room.confirmDeal()
   page.switchTab('home')
   room.edit(event({ mode: 'decor' }))
   room.togglePiece(event({ piece: 'planter' }))
   room.saveDesign()
   assert.ok(storage.get('tuantuan.studio').layout.planter)
-  assert.equal(wallet().balance, 47)
+  assert.equal(wallet().balance, 140 - cost)
   page.visitFarm()
   assert.deepEqual(wallet().farm, saved)
   assert.equal(room.data.picnic, true)
@@ -1152,7 +1158,7 @@ test('the nest responds to adoption without changing care records or furniture p
 })
 
 test('picnic unlock uses existing ownership, even when the garden mat is put away', t => {
-  const { room, act, deal, page, wallet } = garden(t, 25)
+  const { room, act, deal, page, wallet } = garden(t, 120)
   const outing = event({ panel: 'outing' })
   room.goFarm(outing)
   const milk = event({ dish: 'milk' })
@@ -1181,7 +1187,7 @@ test('picnic unlock uses existing ownership, even when the garden mat is put awa
 })
 
 test('one portion per picnic tap, kitten has its own treat and old orders are unaffected', t => {
-  const { room, deal, wallet, storage, page } = garden(t, 50)
+  const { room, deal, wallet, storage, page } = garden(t, 200)
   page.switchTab('kitten')
   room.adopt()
   page.visitFarm()
@@ -1216,7 +1222,7 @@ test('one portion per picnic tap, kitten has its own treat and old orders are un
 })
 
 test('a failed or stale picnic write keeps food in the bag and skips the animation', t => {
-  const { room, deal, wallet, storage } = garden(t, 25)
+  const { room, deal, wallet, storage } = garden(t, 120)
   deal('buy', 'mat')
   room.goFarm(event({ panel: 'outing' }))
   const before = structuredClone(wallet())
@@ -1267,7 +1273,7 @@ test('a legacy farm keeps its original shape until adoption, and pens progress o
   assert.equal(wallet().farm.bag.milk, 2)
   deal('sell', 'egg')
   deal('sell', 'milk')
-  assert.equal(wallet().balance, 5)
+  assert.equal(wallet().balance, 10)
   assert.equal(storage.has('tuantuan.life'), false)
 })
 
@@ -1370,7 +1376,7 @@ test('farm categories cover every item exactly once and fourteen recipes consume
   act('cook', 'applemilk')
   assert.equal(wallet(), cooked)
   deal('sell', 'chowder')
-  assert.equal(wallet().balance, 32)
+  assert.equal(wallet().balance, 44)
   const bag = show('bag').map(row => row.id)
   const filtered = room.data.stores.slice(1).flatMap(({ id }) => show('bag', id).map(row => row.id))
   assert.deepEqual(filtered.sort(), bag.sort())
@@ -1407,7 +1413,7 @@ test('bulk actions use only available seeds, unwatered fields and ripe crops in 
 })
 
 test('trade keypad validates pasted quantities, caps shortcuts and settles exactly once', t => {
-  const { room, wallet, act } = garden(t, 60)
+  const { room, wallet, act } = garden(t, 360)
   const type = value => room.typeAmount({ detail: { value } })
   const step = delta => room.changeAmount(event({ delta }))
   act('buy', 'milk')
@@ -1420,7 +1426,7 @@ test('trade keypad validates pasted quantities, caps shortcuts and settles exact
   }
   type('2')
   step(10)
-  assert.equal(room.data.deal.total, 36)
+  assert.equal(room.data.deal.total, 216)
   step(99)
   assert.equal(room.data.deal.qty, 20)
   step(-10)
@@ -1429,7 +1435,7 @@ test('trade keypad validates pasted quantities, caps shortcuts and settles exact
   room.confirmDeal()
   room.confirmDeal()
   assert.equal(wallet().farm.bag.milk, 17)
-  assert.equal(wallet().balance, 12)
+  assert.equal(wallet().balance, 72)
   act('sell', 'milk')
   step(10)
   assert.equal(room.data.deal.qty, 11)
@@ -1437,7 +1443,7 @@ test('trade keypad validates pasted quantities, caps shortcuts and settles exact
   assert.equal(room.data.deal.qty, 17)
   type('12')
   room.confirmDeal()
-  assert.equal(wallet().balance, 48)
+  assert.equal(wallet().balance, 144)
   assert.equal(wallet().farm.bag.milk, 5)
 })
 
@@ -1487,7 +1493,7 @@ test('cookbook unlocks by distinct recipes, enforces batch limits and tracks dis
   assert.equal(room.data.learned, 6)
   assert.equal(wallet().farm.bag.duckegg, 1)
   assert.equal(wallet().farm.bag.berrytart, 1)
-  assert.equal(wallet().farm.bag.blueberry, 2)
+  assert.equal(wallet().farm.bag.blueberry, 1)
 })
 
 test('cafe serves from stock, waits across visits, pays bonuses once and refuses stale or failed writes', t => {
@@ -1501,7 +1507,7 @@ test('cafe serves from stock, waits across visits, pays bonuses once and refuses
   act('openCafe')
   let c = room.data.cafe
   assert.equal(c.dish, 'pudding')
-  assert.equal(c.pay, 11)
+  assert.equal(c.pay, 24)
   const before = wallet()
   const write = wx.setStorageSync
   wx.setStorageSync = () => { throw Error('full') }
@@ -1516,7 +1522,7 @@ test('cafe serves from stock, waits across visits, pays bonuses once and refuses
   assert.equal(wallet(), concurrent)
   act('serve', c.dish)
   act('serve', c.dish)
-  assert.equal(wallet().balance, 11)
+  assert.equal(wallet().balance, 24)
   assert.equal(wallet().farm.bag.pudding, 1)
   assert.equal(room.data.cafe.dish, 'cookie')
   room.goFarm(event({ panel: 'land' }))
@@ -1525,16 +1531,179 @@ test('cafe serves from stock, waits across visits, pays bonuses once and refuses
   act('serve', 'cookie')
   c = room.data.cafe
   assert.equal(c.bonus, 5)
-  assert.equal(c.pay, 16)
+  assert.equal(c.pay, 29)
   act('serve', c.dish)
-  assert.equal(wallet().balance, 34)
-  assert.equal(wallet().farm.cafe.income, 34)
+  assert.equal(wallet().balance, 78)
+  assert.equal(wallet().farm.cafe.income, 78)
   const current = wallet().farm.cafe
   assert.equal(current.served, 3)
   act('swapDish', current.dish)
   assert.notEqual(wallet().farm.cafe.dish, current.dish)
   act('closeCafe', wallet().farm.cafe.dish)
   assert.equal(wallet().farm.cafe.dish, '')
-  assert.equal(wallet().balance, 34)
+  assert.equal(wallet().balance, 78)
   assert.equal(storage.has('tuantuan.life'), false)
+})
+
+test('old wallets keep property and only new cash movements affect the local daily ledger', t => {
+  const { room, page, storage, wallet, deal, act } = garden(t, 2600)
+  const legacy = structuredClone(wallet())
+  legacy.owned = ['globe', 'tea']
+  legacy.farm.bag.milk = 3
+  legacy.farm.bag.mat = 1
+  legacy.farm.cafe = { income: 999, served: 32, dish: 'pudding', rug: true }
+  legacy.farm.made = { pudding: 9 }
+  storage.set(marketKey, legacy)
+  room.refreshFarm()
+  assert.deepEqual(require('../components/room/market').read(legacy), legacy)
+  assert.equal(room.data.income, 0)
+  deal('sell', 'milk', 2)
+  deal('buy', 'tomatoSeed', 5)
+  deal('expand')
+  room.earn('hop')
+  room.earn('hop')
+  act('cook', 'pudding')
+  const pay = room.data.cafe.pay
+  act('serve', 'pudding')
+  assert.equal(room.data.income, 22 + pay)
+  assert.equal(room.data.expense, 160)
+  assert.equal(wallet().balance, 2600 + room.data.net)
+  assert.deepEqual(wallet().owned, legacy.owned)
+  assert.equal(wallet().farm.bag.mat, 1)
+  assert.equal(wallet().farm.cafe.income, 999 + pay)
+  assert.equal(wallet().farm.made.pudding, 10)
+  page.switchTab('shop')
+  const stored = wallet()
+  t.mock.timers.tick(24 * hour)
+  assert.equal(room.data.income, 0)
+  assert.equal(room.data.expense, 0)
+  assert.equal(stored, wallet())
+  room.earn('hop')
+  assert.equal(wallet().ledger.income, 10)
+  assert.equal(wallet().ledger.expense, 0)
+  assert.throws(() => require('../components/room/market').read({ ...stored, ledger: { ...stored.ledger, expense: -1 } }))
+})
+
+test('daily sale survives reload, limited previews never charge across midnight, owned items stay usable', t => {
+  const { room, page, wallet } = garden(t, 5000)
+  page.switchTab('shop')
+  const special = () => room.data.products.find(g => g.special)
+  const limited = () => room.data.products.find(g => g.tier === '限定' && g.available)
+  const original = wallet()
+  const sale = special()
+  assert.equal(sale.price, sale.original * 0.8)
+  assert.equal(room.data.visible.length, 6)
+  assert.equal(room.data.visible[0].id, sale.id)
+  spend(room, sale.id)
+  room.cancelDeal()
+  assert.equal(wallet(), original)
+  room.openShop()
+  assert.equal(special().id, sale.id)
+  spend(room, sale.id)
+  room.confirmDeal()
+  assert.equal(wallet().balance, 5000 - sale.price)
+  const today = limited()
+  spend(room, today.id)
+  t.mock.timers.tick(24 * hour)
+  room.confirmDeal()
+  assert.match(room.data.marketNote, /重新确认/)
+  assert.equal(wallet().balance, 5000 - sale.price)
+  const tomorrow = limited()
+  assert.notEqual(tomorrow.id, today.id)
+  spend(room, today.id)
+  assert.equal(room.data.deal.available, false)
+  room.confirmDeal()
+  assert.deepEqual(wallet().owned, [sale.id])
+  spend(room, tomorrow.id)
+  room.confirmDeal()
+  assert.equal(wallet().ledger.expense, tomorrow.price)
+  t.mock.timers.tick(24 * hour)
+  assert.equal(limited().id, today.id)
+  page.switchTab('home')
+  room.useProduct(tomorrow.id)
+  room.saveDesign()
+  if (tomorrow.type === 'piece') assert.ok(room.saved.layout[tomorrow.id])
+  else assert.equal(room.saved.accessory, tomorrow.id)
+})
+
+test('groceries reuse farm prices, quantities and unique decor even before the first farm visit', t => {
+  const { room, page, storage } = setup(t)
+  page.selectComponent = () => room
+  room.hop()
+  storage.set(marketKey, { ...storage.get(marketKey), balance: 500 })
+  page.switchTab('shop')
+  room.chooseDepartment(event({ department: 'daily' }))
+  spend(room, 'milk')
+  assert.equal(storage.get(marketKey).farm, undefined)
+  room.changeAmount(event({ delta: 10 }))
+  assert.equal(room.data.deal.total, 198)
+  room.confirmDeal()
+  room.confirmDeal()
+  spend(room, 'mat')
+  room.confirmDeal()
+  const saved = storage.get(marketKey)
+  assert.equal(saved.farm.bag.mat, 1)
+  assert.equal(saved.farm.bag.milk, 12)
+  assert.equal(saved.ledger.expense, 318)
+  assert.equal(saved.balance, 182)
+  page.visitFarm()
+  room.farmAction(event({ op: 'buy', id: 'mat' }))
+  room.confirmDeal()
+  assert.equal(storage.get(marketKey), saved)
+  room.goFarm(event({ panel: 'fair', store: 'grocer' }))
+  assert.equal(room.data.farmRows.find(r => r.id === 'milk').price, 18)
+})
+
+test('prices reward home cooking without infinite profits from store-only dishes, even at maximum tips', t => {
+  const { room } = garden(t)
+  const stock = room.data.products.filter(p => p.department === 'daily')
+  const price = id => stock.find(p => p.id === id).price
+  for (const item of stock) {
+    if (item.sell) assert.ok(item.price > item.sell)
+    if (item.need) assert.ok(item.price >= item.sell + 5 + 4 + 2 + 5)
+  }
+  room.goFarm(event({ panel: 'cook' }))
+  const seedCost = seed => room.data.seedChoices.find(c => c.id === seed).price + price('feed')
+  for (const r of room.data.farmRows) {
+    assert.equal(r.cafeBase, r.value + 5)
+    if (r.id === 'melonjuice') assert.ok(seedCost('watermelon') >= 2 * (r.value + 16))
+    if (r.id === 'berryice') assert.ok(seedCost('blueberry') >= r.value + 16)
+    assert.ok(r.locked ? r.value >= 60 && r.value <= 150 : r.value >= 15 && r.value <= 50)
+    if (r.id === 'pudding') assert.ok(price('milk') + price('egg') >= r.value + 16)
+    if (r.id === 'applemilk') assert.ok(price('milk') + price('apple') >= r.value + 16)
+  }
+})
+
+// Model a relaxed mixed session. One minute for four tasks, then three minutes per
+// harvest, cooking, serving one table and selling leftovers. Replenish every seed.
+for (const minutes of [10, 20]) test('casual economy simulation, ' + minutes + ' minutes', t => {
+  const { room, act, deal, wallet } = garden(t)
+  for (const id of ['hop', 'hug', 'design', 'care']) room.earn(id)
+  t.mock.timers.tick(60000)
+  act('adopt', 'hen')
+  const crops = ['wheat', 'corn', 'tomato']
+  for (let i = 0; i < Math.floor((minutes - 1) / 3); i++) {
+    act('nurse', 'hen')
+    crops.forEach((seed, slot) => {
+      room.chooseSeed(event({ seed }))
+      act('plant', null, slot)
+    })
+    t.mock.timers.tick(120000)
+    act('harvestAll')
+    act('collect', 'hen')
+    for (const id of ['bread', 'popcorn', 'popcorn', 'omelet']) act('cook', id)
+    if (!i) act('openCafe')
+    for (let j = 0; j < 14 && !wallet().farm.bag[room.data.cafe.dish]; j++) act('swapDish', room.data.cafe.dish)
+    assert.ok(wallet().farm.bag[room.data.cafe.dish])
+    act('serve', room.data.cafe.dish)
+    for (const id of ['bread', 'popcorn', 'omelet', 'tomato']) {
+      const left = wallet().farm.bag[id]
+      if (left) deal('sell', id, left)
+    }
+    for (const seed of crops) deal('buy', seed + 'Seed')
+    t.mock.timers.tick(60000)
+  }
+  assert.equal(wallet().balance, room.data.net)
+  assert.ok(room.data.net >= 200 && room.data.net <= 500)
+  t.diagnostic('income ' + room.data.income + ', costs ' + room.data.expense + ', net ' + room.data.net)
 })

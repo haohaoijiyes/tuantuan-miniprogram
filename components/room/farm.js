@@ -1,48 +1,48 @@
 // Farm inventory and coins live together in tuantuan.market. All times are local device timestamps.
 const crops = [
-  { id: 'berryfruit', label: '草莓', time: 30, price: 0, sell: 2 },
+  { id: 'berryfruit', label: '草莓', time: 90, price: 0, sell: 2 },
   { id: 'tomato', label: '番茄', time: 60, price: 2, sell: 4 },
-  { id: 'wheat', label: '小麦', time: 90, price: 3, sell: 5 },
-  { id: 'corn', label: '玉米', time: 120, price: 4, sell: 7 },
-  { id: 'watermelon', label: '西瓜', time: 180, price: 6, sell: 10 },
-  { id: 'pumpkin', label: '南瓜', time: 150, price: 5, sell: 8 },
-  { id: 'blueberry', label: '蓝莓', time: 100, price: 4, sell: 6 },
+  { id: 'wheat', label: '小麦', time: 90, price: 4, sell: 6 },
+  { id: 'corn', label: '玉米', time: 120, price: 6, sell: 9 },
+  { id: 'watermelon', label: '西瓜', time: 180, price: 20, sell: 18 },
+  { id: 'pumpkin', label: '南瓜', time: 150, price: 18, sell: 16 },
+  { id: 'blueberry', label: '蓝莓', time: 100, price: 21, sell: 15 },
 ]
 const products = [
-  { id: 'duckegg', label: '鸭蛋', type: 'ingredient', sell: 4 },
-  { id: 'wool', label: '羊毛', type: 'fiber', sell: 7 },
+  { id: 'duckegg', label: '鸭蛋', type: 'ingredient', sell: 7 },
+  { id: 'wool', label: '羊毛', type: 'fiber', sell: 8 },
 ]
 const supplies = [
-  { id: 'cake', need: { berryfruit: 1, wheat: 1, egg: 1 }, category: 'sweet', label: '草莓蛋糕', price: 8, type: 'food' },
-  { id: 'pudding', need: { egg: 1, milk: 1 }, category: 'sweet', label: '焦糖布丁', price: 5, type: 'food' },
-  { id: 'cookie', need: { wheat: 1, egg: 1 }, category: 'sweet', label: '曲奇饼干', price: 3, type: 'food' },
-  { id: 'apple', label: '脆苹果', price: 4, type: 'food' },
-  { id: 'egg', sell: 2, label: '鸡蛋', price: 2, type: 'ingredient' },
+  { id: 'cake', sell: 30, need: { berryfruit: 1, wheat: 1, egg: 1 }, category: 'sweet', label: '草莓蛋糕', price: 46, type: 'food' },
+  { id: 'pudding', sell: 15, need: { egg: 1, milk: 1 }, category: 'sweet', label: '焦糖布丁', price: 32, type: 'food' },
+  { id: 'cookie', sell: 18, need: { wheat: 1, egg: 1 }, category: 'sweet', label: '曲奇饼干', price: 34, type: 'food' },
+  { id: 'apple', label: '脆苹果', price: 17, type: 'food' },
+  { id: 'egg', sell: 4, label: '鸡蛋', price: 14, type: 'ingredient' },
   { id: 'boba', label: '珍珠奶茶', price: 7, type: 'drink' },
-  { id: 'milk', sell: 3, label: '鲜牛奶', price: 3, type: 'drink' },
+  { id: 'milk', sell: 6, label: '鲜牛奶', price: 18, type: 'drink' },
   { id: 'cocoa', label: '热可可', price: 5, type: 'drink' },
   { id: 'juice', label: '橙汁', price: 5, type: 'drink' },
-  { id: 'feed', label: '肥料', price: 2, type: 'tool' },
-  { id: 'planter', label: '花盆', price: 18, type: 'decor' },
-  { id: 'mat', label: '野餐垫', price: 25, type: 'decor' },
+  { id: 'feed', label: '肥料', price: 55, type: 'tool' },
+  { id: 'planter', label: '花盆', price: 100, type: 'decor' },
+  { id: 'mat', label: '野餐垫', price: 120, type: 'decor' },
 ]
 const recipes = [
-  { id: 'shake', category: 'drink', label: '草莓牛奶', need: { berryfruit: 1, milk: 1 }, type: 'drink', pay: 10 },
-  { id: 'bread', category: 'meal', label: '香烤面包', need: { wheat: 2 }, type: 'food', pay: 16 },
-  { id: 'omelet', category: 'meal', label: '番茄炒蛋', need: { tomato: 1, egg: 1 }, type: 'food', pay: 12 },
-  { id: 'popcorn', category: 'sweet', label: '爆米花', need: { corn: 1 }, type: 'food', pay: 11 },
-  { id: 'melonjuice', category: 'drink', label: '冰西瓜汁', need: { watermelon: 1 }, type: 'drink', pay: 15 },
-  { id: 'chowder', category: 'meal', label: '玉米浓汤', need: { corn: 1, milk: 1 }, type: 'food', pay: 15 },
-  { id: 'pancakes', category: 'sweet', label: '鲜奶松饼', need: { wheat: 1, egg: 1, milk: 1 }, type: 'food', pay: 17 },
-  { id: 'applemilk', category: 'drink', label: '苹果奶昔', need: { apple: 1, milk: 1 }, type: 'drink', pay: 12 },
-  { id: 'pumpkinsoup', category: 'meal', label: '奶香南瓜汤', need: { pumpkin: 1, milk: 1 }, type: 'food', pay: 18, unlock: 1 },
-  { id: 'berryice', category: 'drink', label: '蓝莓冰沙', need: { blueberry: 2 }, type: 'drink', pay: 19, unlock: 3 },
-  { id: 'berrytart', category: 'sweet', label: '蓝莓蛋挞', need: { blueberry: 1, duckegg: 1, wheat: 1 }, type: 'food', pay: 24, unlock: 5 },
+  { id: 'shake', category: 'drink', label: '草莓牛奶', need: { berryfruit: 1, milk: 1 }, type: 'drink', sell: 16 },
+  { id: 'bread', category: 'meal', label: '香烤面包', need: { wheat: 2 }, type: 'food', sell: 20 },
+  { id: 'omelet', category: 'meal', label: '番茄炒蛋', need: { tomato: 1, egg: 1 }, type: 'food', sell: 17 },
+  { id: 'popcorn', category: 'sweet', label: '爆米花', need: { corn: 1 }, type: 'food', sell: 15 },
+  { id: 'melonjuice', category: 'drink', label: '冰西瓜汁', need: { watermelon: 1 }, type: 'drink', sell: 21 },
+  { id: 'chowder', category: 'meal', label: '玉米浓汤', need: { corn: 1, milk: 1 }, type: 'food', sell: 24 },
+  { id: 'pancakes', category: 'sweet', label: '鲜奶松饼', need: { wheat: 1, egg: 1, milk: 1 }, type: 'food', sell: 30 },
+  { id: 'applemilk', category: 'drink', label: '苹果奶昔', need: { apple: 1, milk: 1 }, type: 'drink', sell: 19 },
+  { id: 'pumpkinsoup', category: 'meal', label: '奶香南瓜汤', need: { pumpkin: 2, milk: 1 }, type: 'food', sell: 60, unlock: 1 },
+  { id: 'berryice', category: 'drink', label: '蓝莓冰沙', need: { blueberry: 2 }, type: 'drink', sell: 60, unlock: 3 },
+  { id: 'berrytart', category: 'sweet', label: '蓝莓蛋挞', need: { blueberry: 2, duckegg: 1, wheat: 1 }, type: 'food', sell: 85, unlock: 5 },
 ]
 const seeds = crops.map(c => ({ id: c.id + 'Seed', label: c.label + '种子', price: c.price, icon: c.id, type: 'seed' }))
-const catalog = [...crops.map(c => ({ ...c, type: c.id === 'wheat' ? 'ingredient' : 'food' })), ...recipes.map(r => ({ ...r, sell: r.pay - 3 })), ...supplies, ...products, ...seeds]
+const catalog = [...crops.map(c => ({ ...c, type: c.id === 'wheat' ? 'ingredient' : 'food' })), ...recipes, ...supplies, ...products, ...seeds]
 const byId = id => catalog.find(item => item.id === id)
-const expansion = [30, 50, 70]
+const expansion = [150, 350, 750]
 const tabs = [
   { id: 'land', label: '菜园', icon: 'seedling', tip: '离开也会长，成熟后不会枯萎。' },
   { id: 'ranch', label: '牧场', icon: 'cow', tip: '免费领养，离线也会生产，不会饿坏。' },
@@ -110,8 +110,9 @@ function readHerd(value) {
   }
   return herd
 }
+const cafeBase = r => r.sell + 5
 const orders = [...crops.map(c => ({ id: c.id, qty: 2, pay: 2 * c.sell + 4 })),
-  ...recipes.filter(c => !c.unlock).map(c => ({ id: c.id, qty: 1, pay: c.pay }))]
+  ...catalog.filter(c => c.need && !c.unlock).map(c => ({ id: c.id, qty: 1, pay: c.sell + 3 }))]
 const draw = list => list[Math.floor(Math.random() * list.length)]
 const positive = n => Number.isSafeInteger(n) && n > 0
 function initial() {
@@ -214,7 +215,7 @@ function cafeView(f) {
   const bonus = cafe.served % 3 === 2 ? 5 : 0
   return { ...cafe, ...guest, wool: f.bag.wool || 0, level, bonus, label: r?.label || '',
     count: f.bag[cafe.dish] || 0, category: r?.category || '', ingredients: r ? ingredients(r, f.bag) : '',
-    pay: r ? (r.pay || r.price) + 2 + (level - 1) * 2 + bonus + (cafe.rug ? 2 : 0) : 0 }
+    pay: r ? cafeBase(r) + (level - 1) * 2 + bonus + (cafe.rug ? 2 : 0) : 0 }
 }
 function runCafe(f, w, op, id) {
   const cafe = f.cafe || newCafe()
@@ -264,7 +265,7 @@ function rows(f, panel, filter, previous) {
       if (type === 'ingredient') row.use = '去做饭'
     } else if (panel === 'fair' && (seeds.includes(item) || supplies.includes(item))) {
       if (filter !== groupOf(item)) continue
-      row.info = notes[id] || (type === 'seed' ? byId(item.icon).time + ' 秒成熟' : '买好后去背包享用')
+      row.info = notes[id] || (type === 'seed' ? byId(item.icon).time + ' 秒 · 收成 2 × ' + byId(item.icon).sell + ' 币' : '买好后去背包享用')
       row.price = price
       row.owned = type === 'decor' && count > 0
     } else if (panel === 'cook' && item.need) {
@@ -275,6 +276,8 @@ function rows(f, panel, filter, previous) {
       const missing = Object.keys(item.need).find(key => (f.bag[key] || 0) < item.need[key])
       if (filter === 'ready' ? !row.max : filter !== 'all' && filter !== item.category) continue
       row.info = ingredients(item, f.bag)
+      row.value = item.sell
+      row.cafeBase = cafeBase(item)
       row.canCook = row.max > 0
       if (row.locked) row.unlock = '做过 ' + item.unlock + ' 种菜解锁'
       else if (missing) Object.assign(row, source(missing))
@@ -656,6 +659,7 @@ const methods = {
     const d = this.data.deal
     if (!d.op || d.invalid || !positive(d.qty) || d.qty > d.max) return
     this.cancelDeal()
+    if (d.op === 'shop') return this.purchase(d)
     this.commitFarm(d)
   },
   commitFarm(action) {
@@ -734,4 +738,11 @@ const methods = {
     if (this.data.farmPanel !== 'land' || this.data.walletError) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
 }
-module.exports = { data, methods, readFarm }
+// Both counters share stock and use the same validated purchase operation.
+const groceries = supplies.map(item => ({ ...item, hint: notes[item.id] || '放入背包，可以自己享用或带去野餐。' }))
+function buyGrocery(w, id, qty) {
+  if (!groceries.some(item => item.id === id)) return '商品已下架。'
+  if (!w.farm) w.farm = initial()
+  return apply(w, { op: 'buy', id, qty }, Date.now())
+}
+module.exports = { data, methods, readFarm, groceries, buyGrocery }

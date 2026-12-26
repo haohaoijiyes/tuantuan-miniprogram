@@ -13,7 +13,7 @@ const activities = {
   sofa: '沙发好软，挤一挤吧！', cot: '嘘，团团在做甜甜的梦。', lamp: '暖灯亮啦，靠近一点～',
   pot: '小绿植喝饱水啦。', planter: '团团给小花浇了水。', nest: '猫窝准备好啦，去领养小乖吧！',
   books: '从前有一只爱吃布丁的兔子…', cloud: '碰一碰云朵，变个天气！',
-  tulip: '郁金香灯亮起来啦！', globe: '星愿球闪闪，许个愿吧。',
+  luna: '月牙灯亮了，小狮子打了个哈欠。', tulip: '郁金香灯亮起来啦！', globe: '星愿球闪闪，许个愿吧。',
 }
 function sky(date, choice) {
   const hour = date.getHours()
@@ -31,6 +31,15 @@ const methods = {
   startDay(tab) {
     this.dayTab = tab
     clearTimeout(this.dayTimer)
+    if (tab === 'shop') {
+      const now = new Date()
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      this.dayTimer = setTimeout(() => {
+        this.updateWallet()
+        this.startDay('shop')
+      }, midnight - now)
+      return
+    }
     if (tab !== 'home' && tab !== 'farm') return
     this.updateSky()
     const tick = () => {

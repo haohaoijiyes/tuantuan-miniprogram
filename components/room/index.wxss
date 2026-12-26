@@ -635,14 +635,38 @@ button::after { border: 0; }
 .shopkeeper { position: absolute; right: 66rpx; top: 56rpx; width: 235rpx; height: 274rpx; transform: rotate(6deg); }
 .helper-cat { position: absolute; width: 141rpx; height: 108rpx; right: 232rpx; bottom: 13rpx; }
 .counter { position: absolute; bottom: 0; width: 100%; height: 17rpx; background: #edb17d; border-top: 4rpx solid #a46345; box-shadow: inset 0 6rpx #ffdba6; }
-.shop-tabs { margin-top: 28rpx; background: #f6e7d6; border-radius: 32rpx; display: flex; padding: 7rpx; }
+.shop-tabs { margin-top: 16rpx; background: #f6e7d6; border-radius: 32rpx; display: flex; padding: 7rpx; }
 .shelf { flex: 1; color: #785443; font-size: 28rpx; font-weight: 600; line-height: 70rpx; border-radius: 27rpx; }
 .shelf-on { color: #833821; background: #fffdf6; box-shadow: 0 4rpx 6rpx #ac795443; }
 .shop-info, .wallet-error, .shop-foot { font-size: 25rpx; line-height: 39rpx; padding: 21rpx 0; text-align: center; color: #875643; }
 .wallet-error { color: #a83426; }
-.merch { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cashbook, .departments { display: flex; text-align: center; margin-top: 18rpx; }
+.cashbook { background: #fff2d8; padding: 14rpx 0; border-radius: 28rpx; color: #865338; font-size: 24rpx; }
+.cashbook > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cashbook > div + div { border-left: 2rpx dashed #e9c897; }
+.cashbook span { display: block; font-weight: 800; color: #773f22; font-size: 32rpx; }
+.cashbook > div:first-child span { color: #257356; }
+.cashbook > div:nth-child(2) span { color: #b64e40; }
+.dept { flex: 1; font-weight: bold; color: #84513b; line-height: 74rpx; font-size: 26rpx; border-radius: 25rpx; }
+.dept.current { background: #ffe09d; box-shadow: inset 0 -4rpx #efbb73; color: #70381a; }
+.merch { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 22rpx; }
+.showcase { display: flex; justify-content: center; align-items: center; background: #ffefd9; border-radius: 27rpx; overflow: hidden; }
+.try-bunny, .try-kitty, .try-room { position: relative; margin: 14rpx auto; width: 246rpx; height: 287rpx; }
+.try-kitty { width: 270rpx; height: 270rpx; }
+.try-room { width: 100%; height: auto; aspect-ratio: 750 / 540; margin: 0; }
+.try-piece { position: absolute; width: 35%; height: auto; left: 32.5%; bottom: 12%; }
+.try-tier, .try-hint { font-size: 25rpx; line-height: 38rpx; color: #89553e; margin-top: 12rpx; }
+.grade { position: absolute; top: 0; left: 0; padding: 3rpx 15rpx; border-radius: 19rpx 0 19rpx; font-size: 22rpx; background: #ffffffc9; font-weight: 600; }
+.grade.special { color: #fff; background: #bd4532; }
+.grade.limited { color: #8d3349; background: #ffcedb; }
+.grade.rare { color: #663e93; background: #e0cdff; }
+.list-price { margin-left: 10rpx; text-decoration: line-through; font-weight: 400; font-size: 22rpx; }
+.product .price { width: 86%; }
+.market .receipt { white-space: normal; text-align: center; width: max-content; max-width: 80vw; }
+.product .shelf-art { height: 184rpx; position: relative; }
+.product .product-pic { margin-top: 22rpx; }
 .product {
-  width: 31.3%;
+  width: 100%;
   box-sizing: border-box;
   padding: 11rpx 10rpx 17rpx;
   color: #613828;
@@ -796,7 +820,6 @@ button::after { border: 0; }
 .shortage { color: #814c37; background: #fff1dd; font-size: 23rpx; }
 .recipe-row .stock-info { margin-top: 5rpx; }
 .recipe-row .stock-name { margin-left: 12rpx; }
-.shelf-group { display: block; font-size: 22rpx; font-weight: normal; color: #875643; }
 .shops { margin-bottom: 18rpx; }
 .store { flex: 1; margin: 0 4rpx; font-size: 25rpx; font-weight: bold; line-height: 69rpx; border-radius: 30rpx; border: 2rpx solid #edc9aa; background: #fffdfa; color: #82513a; }
 .store-on { background: #ffddcb; border-color: #e18d66; color: #883621; }
@@ -930,7 +953,7 @@ button::after { border: 0; }
 .bistro .gardener { bottom: 53rpx; left: 149rpx; }
 .bistro .garden-lion { bottom: 53rpx; left: 409rpx; }
 .bistro .garden-cat { bottom: 34rpx; left: 621rpx; }
-.counter { position: absolute; left: 0; bottom: 0; width: 100%; height: 51rpx; background: #de9260; border-top: 6rpx solid #875036; box-shadow: inset 0 11rpx #ffcf88, inset 0 16rpx #ac643c; }
+.bistro .counter { position: absolute; left: 0; bottom: 0; width: 100%; height: 51rpx; background: #de9260; border-top: 6rpx solid #875036; box-shadow: inset 0 11rpx #ffcf88, inset 0 16rpx #ac643c; }
 .counter.woven { background: repeating-linear-gradient(90deg, #cb655455 0 28rpx, transparent 28rpx 56rpx), repeating-linear-gradient(#ffe7c7 0 25rpx,#f8a58b 25rpx 50rpx); box-shadow: inset 0 9rpx #fff4d7; }
 .counter-dish { position: absolute; width: 130rpx; height: 130rpx; bottom: 17rpx; left: 310rpx; }
 .cafe-ticket { border: 3rpx solid #e4b17c; border-radius: 35rpx; padding: 24rpx 28rpx 30rpx; background: #fff7e7; box-shadow: 0 7rpx #efd0a7; margin-bottom: 26rpx; }

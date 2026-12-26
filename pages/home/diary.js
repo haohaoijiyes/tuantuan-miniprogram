@@ -194,7 +194,7 @@ const methods = {
         room.stopFarm()
         room.setData({ mode: '' })
       }
-      if (room && room.data.mode === 'shop') room.setData({ mode: '' })
+      if (room && room.data.mode === 'shop') { room.cancelDeal(); room.setData({ mode: '' }) }
       if (room) { room.rest(); room.startDay(tab) }
       this.stopBreathing()
       this.setData({ tab, panel: '', form: emptyForm, hasKitten: !!(room && room.data.hasCat) })
