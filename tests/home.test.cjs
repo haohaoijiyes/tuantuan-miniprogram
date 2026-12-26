@@ -518,3 +518,122 @@ test('unreadable kitten data is not overwritten by a new adoption', t => {
   assert.match(room.data.catWarning, /读取/)
   assert.equal(storage.get(catKey), 'broken')
 })
+
+function diarySetup(t, initial = new Map()) {
+  const { page, storage } = setup(t, initial)
+  t.mock.timers.setTime(new Date(2026, 4, 12, 23, 45).getTime())
+  page.switchTab('diary')
+  const enter = (kind, fields, id) => {
+    page.beginEntry(event({ kind, id }))
+    for (const [field, value] of Object.entries(fields)) {
+      page.updateEntry({ ...event({ field }), detail: { value } })
+    }
+    page.submitEntry()
+  }
+  return { page, storage, enter }
+}
+
+test('cups, undo, edits, backdating and deletion refresh the whole day', t => {
+  const { page, enter, storage } = diarySetup(t)
+  page.logWater(event({ ml: 300 }))
+  page.logWater(event({ ml: 100 }))
+  assert.equal(page.data.totals.water, 400)
+  page.undoWater()
+  page.undoWater()
+  assert.equal(page.data.points[6].value, 300)
+  enter('water', { value: '1.5' })
+  assert.match(page.data.lifeError, /正整数/)
+  page.cancelEntry()
+  enter('meal', { value: ' 米饭 ', meal: '午餐', time: '12:00' })
+  assert.equal(page.data.totals.meals, 1)
+  const id = page.data.timeline[1].id
+  enter('meal', { date: '2026-05-11', value: '面条' }, id)
+  assert.equal(page.data.timeline[0].detail, '面条')
+  assert.equal(page.data.dayLabel, '昨天')
+  page.removeEntry(event({ kind: 'meal', id }))
+  assert.equal(page.data.timeline.length, 0)
+  page.pickDay(event({ step: 1 }))
+  assert.equal(page.data.totals.meals, 0)
+  assert.equal(storage.get('tuantuan.life').entries.length, 1)
+  t.mock.timers.tick(hour)
+  page.logWater(event({ ml: 500 }))
+  assert.equal(page.data.date, '2026-05-13')
+  assert.equal(page.data.totals.water, 500)
+  assert.equal(page.data.points[5].value, 300)
+})
+
+test('sleep timer survives reopening and assigns overnight sleep to the wake date once', t => {
+  const { page, storage, enter } = diarySetup(t)
+  page.toggleSleep()
+  page.toggleSleep()
+  assert.match(page.data.lifeError, /分钟/)
+  t.mock.timers.tick(8 * hour)
+  page.life = null
+  page.onShow()
+  assert.equal(page.data.sleepSince, '2026-05-12 23:45')
+  enter('sleep', { startTime: '23:55' })
+  assert.match(page.data.lifeError, /计时重叠/)
+  page.cancelEntry()
+  page.toggleSleep()
+  assert.equal(storage.get('tuantuan.life').sleepSince, '')
+  assert.equal(page.data.totals.sleep, 480)
+  page.changeMetric(event({ metric: 'sleep' }))
+  assert.deepEqual(page.data.points.slice(-2).map(p => p.value), [0, 8])
+  enter('sleep', { startTime: '23:00' })
+  assert.match(page.data.lifeError, /重叠/)
+  page.cancelEntry()
+  enter('sleep', { startTime: '20:00', date: '2026-05-12', startDate: '2026-05-12', time: '20:30' })
+  assert.equal(page.data.totals.sleep, 30)
+})
+
+test('historical moods remain editable, including leap days, and the calendar crosses years', t => {
+  const key = 'tuantuan.moodRecords'
+  const old = [{ id: '99', when: '2024-02-29 12:40', mood: '累了', text: '春天' }]
+  const { page, storage, enter } = diarySetup(t, new Map([[key, old]]))
+  page.switchTab('review')
+  page.pickDay(event({ day: '2024-02-29' }))
+  assert.equal(page.data.grid.at(-1).mood, '累了')
+  assert.equal(page.data.timeline[0].detail, '春天')
+  enter('mood', { text: '出门了', mood: '想抱抱' }, '99')
+  assert.equal(storage.get(key).length, 1)
+  assert.equal(page.data.grid.at(-1).face, 'hug')
+  page.removeEntry(event({ kind: 'mood', id: '99' }))
+  assert.equal(page.data.grid.at(-1).logged, false)
+  page.pickDay(event({ month: -1 }))
+  page.pickDay(event({ month: -1 }))
+  assert.equal(page.data.date, '2023-12-01')
+  page.pickDay(event({ day: '2027-02-29' }))
+  assert.equal(page.data.date, '2023-12-01')
+})
+
+test('weight trend takes the latest reading and leaves missing days blank', t => {
+  const { page, enter } = diarySetup(t)
+  enter('weight', { value: '51.456' })
+  assert.match(page.data.lifeError, /小数/)
+  page.cancelEntry()
+  enter('weight', { value: '52.5', date: '2026-05-10' })
+  enter('weight', { value: '52.15', date: '2026-05-12', time: '12:00' })
+  enter('weight', { value: '52.8', time: '09:00' })
+  page.changeMetric(event({ metric: 'weight' }))
+  assert.deepEqual(page.data.points.slice(-3).map(p => p.value), [52.5, null, 52.15])
+  assert.match(page.data.points[4].segment, /rotate/)
+  assert.equal(page.data.totals.weight, 52.15)
+})
+
+test('diary protects corrupt and newer local data and preserves drafts on failed writes', t => {
+  const key = 'tuantuan.life'
+  const { page, storage, enter } = diarySetup(t, new Map([[key, { entries: [null], sleepSince: '' }]]))
+  assert.equal(page.data.lifeReady, false)
+  storage.delete(key)
+  page.retryLife()
+  storage.set(key, { entries: [], sleepSince: '2026-05-12 23:00' })
+  page.logWater(event({ ml: 100 }))
+  assert.match(page.data.lifeError, /更新/)
+  assert.equal(storage.get(key).entries.length, 0)
+  page.retryLife()
+  wx.setStorageSync = () => { throw Error('full') }
+  enter('meal', { value: '汤圆' })
+  assert.equal(page.data.form.value, '汤圆')
+  assert.match(page.data.lifeError, /未保存/)
+  assert.equal(page.data.timeline.length, 0)
+})

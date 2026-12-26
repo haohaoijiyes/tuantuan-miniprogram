@@ -48,11 +48,14 @@ function build() {
   const script = `
     'use strict'
     const assets = ${JSON.stringify(loadAssets())}
+    const diaryModule = { exports: {} }
+    ;(function(module) { ${read('pages/home/diary.js')} })(diaryModule)
     const noteModule = { exports: {} }
     ;(function(module) { ${read('pages/home/notes.js')} })(noteModule)
     let page, room
     ;(function(Page, require) { ${read('pages/home/index.js')} })(
       config => { page = config }, name => {
+        if (name === './diary') return diaryModule.exports
         if (name === './notes') return noteModule.exports
         throw Error('Unsupported module: ' + name)
       })
@@ -80,7 +83,7 @@ function build() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffdebc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 · 网页试玩</title>
+<title>团团和小狮子 V2.2 · 网页试玩</title>
 <style>${base}\n${home.css}</style>
 </head>
 <body>
@@ -92,7 +95,7 @@ function build() {
     </svg>
     导出存档
   </button>
-  <p id="backup-info">已保存的造型、小屋、小乖和心情记录将以明文下载到本机</p>
+  <p id="backup-info">含造型、小屋、小乖和日记，明文保存在本机</p>
   <p id="backup-status" role="status"></p>
 </footer>
 <p id="storage-warning" role="status" hidden>浏览器未开放本地存储，造型、小屋、小乖和记录仅在这次打开时有效。</p>

@@ -10,7 +10,7 @@
       </view>
     </block>
   </block>
-  <button wx:if="{{mode === 'kitten'}}" class="corner cat-back" aria-label="返回小屋" bindtap="closeCat" hover-class="press">
+  <button wx:if="{{mode === 'kitten'}}" class="corner cat-back" aria-label="返回小屋" bindtap="leaveKitten" hover-class="press">
     <image class="corner-icon" src="/assets/room/kitty-back.png" aria-hidden="true" />
   </button>
   <view wx:if="{{mode === 'kitten'}}" class="cat-speech" aria-live="polite">{{catLine || (hasCat ? (appetite === '想吃饭' ? '把猫粮拖给小乖吧！' : '点点小乖，摸摸头～') : '喵～我叫小乖！')}}</view>
@@ -71,7 +71,7 @@
       <text wx:if="{{catAction === 'sleep'}}" class="snore">Zzz</text>
       <button wx:if="{{mode === 'kitten' && hasCat}}" class="target touch-cat" bindtap="care" data-care="stroke" aria-label="摸摸小乖" hover-class="none"></button>
     </view>
-    <button wx:if="{{!mode}}" class="target visit-cat" bindtap="openCat" aria-label="去小乖的小窝" hover-class="none"></button>
+    <button wx:if="{{!mode}}" class="target visit-cat" bindtap="visitKitten" aria-label="去小乖的小窝" hover-class="none"></button>
   </view>
   <image wx:if="{{offered || catAction === 'play'}}" class="cat-prop" src="/assets/room/{{offered || 'kitty-toy'}}.png" aria-hidden="true" />
   <image wx:if="{{action === 'hug'}}" class="love" src="/assets/icons/heart.png" aria-hidden="true" />
@@ -104,7 +104,7 @@
     <image class="tool-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
   </button>
 </view>
-<button wx:if="{{!mode}}" class="cat-entry" bindtap="openCat" hover-class="press">
+<button wx:if="{{!mode}}" class="cat-entry" bindtap="visitKitten" hover-class="press">
   <image class="portrait" src="/assets/room/kitty-icon.png" aria-hidden="true" />
   <view class="entry-copy">
     <view class="entry-name">{{hasCat ? '小乖的小窝' : '小白猫来敲门啦'}}</view>

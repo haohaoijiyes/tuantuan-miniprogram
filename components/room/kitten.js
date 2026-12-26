@@ -85,6 +85,9 @@ const methods = {
     this.setData({ cat, hasCat: true, catWarning, ...status(cat, this.happyUntil, Date.now()) })
   },
 
+  visitKitten() { this.triggerEvent('visit') },
+  leaveKitten() { this.triggerEvent('back') },
+
   openCat() {
     if (this.data.mode) return
     this.rest()

@@ -104,7 +104,7 @@ function mount(name, parent, instance, expressions) {
     for (const {name, value: pattern} of [...node.attributes]) {
       if (name === 'bindtap') node.addEventListener('click', event => instance[pattern](event))
       if (name === 'bindinput') node.addEventListener('input', () => {
-        instance[pattern]({ detail: { value: node.value } })
+        instance[pattern]({ currentTarget: node, detail: { value: node.value } })
       })
       if (name === 'wx:if' || name === 'wx:elif' || name === 'wx:else') {
         updates.push(() => {
@@ -125,13 +125,32 @@ function mount(name, parent, instance, expressions) {
           if (next === previous) return
           previous = next
           if (name === 'data-asset') node.src = assets[next]
-          else if (name === 'value') {
+          else if (name === 'type' && node.tagName === 'INPUT') {
+            node.type = 'text'
+            node.inputMode = next === 'digit' ? 'decimal' : next === 'number' ? 'numeric' : 'text'
+          } else if (name === 'value') {
             if (node.value !== next) node.value = next
           } else node.setAttribute(name, next)
         })
       }
     }
     const children = [...node.childNodes].map(child => bind(child, item)).filter(Boolean)
+    if (node.tagName === 'PICKER') {
+      const input = document.createElement('input')
+      input.type = node.getAttribute('mode')
+      input.setAttribute('aria-label', node.getAttribute('aria-label'))
+      node.append(input)
+      input.addEventListener('change', () => {
+        if (input.value) instance[node.getAttribute('bindchange')]({
+          currentTarget: node, detail: { value: input.value },
+        })
+      })
+      updates.push(() => {
+        input.max = node.getAttribute('end') || ''
+        input.min = node.getAttribute('start') || ''
+        input.value = node.value || ''
+      })
+    }
     return () => {
       updates.forEach(update => update())
       children.forEach(update => update())
@@ -157,6 +176,7 @@ const actor = {
   ...room.methods,
   triggerEvent(name) { page[host.getAttribute('bind:' + name)]() },
 }
+page.selectComponent = selector => selector === '#my-room' ? actor : null
 mount('room', shadow, actor, roomBindings)
 room.lifetimes.attached.call(actor)
 new MutationObserver(() => {
@@ -172,7 +192,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     page.onHide()
     room.pageLifetimes.hide.call(actor)
-  } else room.pageLifetimes.show.call(actor)
+  } else {
+    page.onShow()
+    room.pageLifetimes.show.call(actor)
+  }
 })
 window.addEventListener('pagehide', () => {
   page.onUnload()
@@ -183,14 +206,15 @@ window.addEventListener('pagehide', () => {
 // origin can share localStorage, and the records panel may never have opened.
 function makeBackup() {
   if (!actor.data.hasCat && actor.data.catWarning) throw Error('Unreadable kitten save')
+  const life = diaryModule.exports.readLife(wx.getStorageSync('tuantuan.life'))
   const saved = wx.getStorageSync('tuantuan.moodRecords')
   const moodRecords = saved === '' ? [] : saved
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
   return {
     format: 'tuantuan',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, kitten: actor.data.hasCat ? actor.data.cat : null, moodRecords },
+    data: { ...actor.saved, kitten: actor.data.hasCat ? actor.data.cat : null, life, moodRecords },
   }
 }
 
@@ -221,9 +245,11 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    status.textContent = '已请求下载，包含造型、小屋' + (backup.data.kitten ? '、小乖' : '') + '和 ' +
-      backup.data.moodRecords.length +
-      ' 条记录。请在浏览器下载列表中查看。' + (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') + (page.data.draft.trim() ? '未保存的草稿未导出。' : '')
+    status.textContent = '已请求下载，包含造型、小屋' + (backup.data.kitten ? '、小乖' : '') +
+      '、' + backup.data.life.entries.length + ' 条生活记录和 ' + backup.data.moodRecords.length +
+      ' 条心情记录。请在浏览器下载列表中查看。' +
+      (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') +
+      (page.data.draft.trim() || page.data.form.kind ? '未保存的草稿未导出。' : '')
   } catch {
     status.classList.add('error')
     status.textContent = '无法下载存档，请检查当前浏览器的下载设置。'

@@ -1,6 +1,8 @@
 <view class="screen">
-  <tuantuan-room mood="{{moodId}}" bind:hug="giveHug" />
-  <view class="content">
+  <view class="{{tab === 'home' || tab === 'kitten' ? '' : 'room-away'}}">
+    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" />
+  </view>
+  <view class="content" wx:if="{{tab === 'home'}}">
     <view class="greeting">团团，今天心情怎么样？</view>
     <view class="moods" aria-label="选一个现在的心情">
       <button wx:for="{{choices}}" wx:key="id"
@@ -70,5 +72,155 @@
       </block>
       <view wx:if="{{recordMessage}}" class="record-message" aria-live="polite">{{recordMessage}}</view>
     </view>
+  </view>
+  <view wx:if="{{tab === 'diary' || tab === 'review'}}" class="ledger">
+    <view class="diary-hero {{sleepSince ? 'lights-out' : ''}} reaction-{{response}}">
+      <view class="ledger-title">{{tab === 'diary' ? '团团的一天' : '生活回顾'}}</view>
+      <view class="hero-note">{{sleepSince ? '嘘，一家人睡着啦…' : (tab === 'diary' ? '吃好，喝好，睡个好觉。' : '翻一翻，看看那天的自己。')}}</view>
+      <view class="family">
+        <view class="doll doll-bunny">
+          <image class="doll-layer" src="/assets/room/bunny.png" aria-hidden="true" />
+          <image class="doll-layer" src="/assets/room/bow.png" aria-hidden="true" />
+          <image class="doll-layer" src="/assets/room/{{sleepSince || response ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+        </view>
+        <view class="doll doll-lion">
+          <image class="doll-layer" src="/assets/room/lion.png" aria-hidden="true" />
+          <image class="doll-layer" src="/assets/room/{{sleepSince || response ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+        </view>
+        <image wx:if="{{hasKitten}}" class="tiny-cat" src="/assets/room/kitty-icon.png" aria-hidden="true" />
+        <image wx:if="{{response === 'water' || response === 'meal' || sleepSince}}" class="diary-prop"
+          src="/assets/room/{{sleepSince ? 'kitty-moon' : (response === 'meal' ? 'rice' : 'cup')}}.png" aria-hidden="true" />
+      </view>
+    </view>
+    <view class="life-error" wx:if="{{!lifeReady}}">{{lifeError}}
+      <button class="life-save" bindtap="retryLife">重新读取</button>
+    </view>
+    <block wx:if="{{lifeReady}}">
+      <view wx:if="{{!form.kind}}">
+        <view class="date-row" wx:if="{{tab === 'diary'}}">
+          <button class="jump-day" aria-label="前一天" data-step="-1" bindtap="pickDay">‹</button>
+          <picker class="pick-day" value="{{date}}" mode="date" start="1900-01-01" end="{{today}}" bindchange="pickDay" aria-label="选择日期">
+            <view>{{date}}　{{dayLabel}} ﹀</view>
+          </picker>
+          <button class="jump-day {{date === today ? 'muted-day' : ''}}" aria-label="后一天" data-step="1" bindtap="pickDay">›</button>
+        </view>
+        <button wx:if="{{date !== today}}" class="back-today" data-day="{{today}}" bindtap="pickDay">回到今天</button>
+        <view wx:if="{{tab === 'review'}}" class="sheet calendar">
+          <view class="date-row">
+            <button class="jump-day" aria-label="上个月" data-month="-1" bindtap="pickDay">‹</button>
+            <view>{{monthLabel}}</view>
+            <button class="jump-day {{currentMonth ? 'muted-day' : ''}}" aria-label="下个月" data-month="1" bindtap="pickDay">›</button>
+          </view>
+          <view class="day-grid">
+            <view class="weekday" wx:for="{{weekdays}}" wx:key="*this">{{item}}</view>
+            <button class="day-cell {{item.key === date ? 'selected-date' : ''}} {{item.future ? 'muted-day' : ''}}"
+              wx:for="{{grid}}" wx:key="key" data-day="{{item.key}}" aria-label="{{item.key}} {{item.mood || ''}}" bindtap="pickDay">
+              <view>{{item.number || ''}}</view>
+              <image wx:if="{{item.face}}" class="mood-dot" src="/assets/icons/{{item.face || 'happy'}}.png" aria-hidden="true" />
+              <view wx:if="{{item.logged && !item.face}}" class="logged"></view>
+            </button>
+          </view>
+          <view class="legend">表情是当天最后一次心情，小圆点表示有生活记录</view>
+        </view>
+        <view class="sheet drink" wx:if="{{tab === 'diary'}}">
+          <view class="row-between">
+            <view class="drink-title"><image class="life-icon" src="/assets/room/cup.png" aria-hidden="true" />喝水</view>
+            <view><text class="water-total">{{totals.water}}</text> ml</view>
+          </view>
+          <view class="row-between">
+            <button class="cup-button" wx:for="{{cups}}" wx:key="*this" data-ml="{{item}}" bindtap="logWater" hover-class="press">+{{item}}</button>
+            <button class="cup-button custom" data-kind="water" bindtap="beginEntry" hover-class="press">自定义</button>
+          </view>
+        </view>
+        <view class="row-between actions" wx:if="{{tab === 'diary'}}">
+          <button class="shortcut sc-{{item.id}}" wx:for="{{shortcuts}}" wx:key="id" data-kind="{{item.id}}" bindtap="beginEntry" hover-class="press">
+            <image class="action-icon" src="/assets/{{item.icon}}.png" aria-hidden="true" />
+            记{{item.label}}
+          </button>
+        </view>
+        <view wx:if="{{tab === 'diary' && (date === today || sleepSince)}}" class="sleep-row">
+          <button class="time-sleep" bindtap="toggleSleep" hover-class="press">
+            <image class="life-icon" src="/assets/room/kitty-moon.png" aria-hidden="true" />
+            {{sleepSince ? '睡醒了' : '我要睡了'}}
+            <text class="sleep-label">{{sleepSince ? sleepSince + ' 入睡' : '开始睡眠计时'}}</text>
+          </button>
+          <button wx:if="{{sleepSince}}" class="stop-sleep" bindtap="cancelSleep">取消计时</button>
+        </view>
+        <view wx:if="{{hint}}" class="life-hint" aria-live="polite">{{hint}}
+          <button wx:if="{{undoId}}" class="undo" bindtap="undoWater">撤销</button>
+        </view>
+        <view wx:if="{{tab === 'review'}}" class="sheet week-block">
+          <view class="life-heading">截至 {{date}} 的七天</view>
+          <view class="row-between metrics">
+            <button wx:for="{{metrics}}" wx:key="id" class="tag {{metric === item.id ? 'marked' : ''}}" data-metric="{{item.id}}" bindtap="changeMetric">{{item.label}}</button>
+          </view>
+          <view class="plot chart-{{metric}}">
+            <view class="plot-inner">
+              <view class="bar-col" wx:for="{{points}}" wx:key="key">
+                <view class="bar" style="height:{{item.height}}%">
+                  <view wx:if="{{item.segment}}" class="segment" style="{{item.segment}}"></view>
+                  <view class="bar-label">{{item.display}}</view>
+                  <view wx:if="{{metric === 'weight' && item.height}}" class="dot"></view>
+                </view>
+                <view class="axis">{{item.label}}</view>
+              </view>
+            </view>
+          </view>
+          <view class="legend">{{metric === 'weight' ? '每天取最后一次体重，缺少记录的日期用点表示' : '按日合计，小圆点表示没有记录'}}</view>
+        </view>
+        <view class="sheet daily">
+          <view class="row-between">
+            <view class="life-heading">{{date === today ? '今天' : date}}的记录</view>
+            <button wx:if="{{tab === 'review'}}" class="write-day" data-tab="diary" bindtap="navigate">去记录 ›</button>
+          </view>
+          <view class="summary">饮食 {{totals.meals}} 次 · {{totals.water}} ml · 睡眠 {{totals.asleep}} · {{totals.weight || '—'}} kg</view>
+          <view wx:if="{{!timeline.length}}" class="empty-day">这一天还没有记录</view>
+          <view wx:for="{{timeline}}" wx:key="key" class="log-row">
+            <view class="entry-time">{{item.time}}</view>
+            <image class="log-icon" src="/assets/{{item.icon}}.png" aria-hidden="true" />
+            <view class="entry-main">{{item.title}}<view wx:if="{{item.detail}}" class="entry-text">{{item.detail}}</view></view>
+            <button class="log-edit" data-kind="{{item.kind}}" data-id="{{item.id}}" bindtap="beginEntry">编辑</button>
+            <button class="log-delete" data-kind="{{item.kind}}" data-id="{{item.id}}" bindtap="removeEntry">删除</button>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{form.kind}}" class="sheet entry-form">
+        <view class="life-heading">{{form.id ? '修改' : '记录'}}{{form.title}}</view>
+        <view class="field-row" wx:if="{{form.kind === 'sleep'}}">
+          <text>入睡</text>
+          <picker class="pick-field" mode="date" value="{{form.startDate}}" end="{{today}}" start="1900-01-01" data-field="startDate" bindchange="updateEntry" aria-label="入睡日期"><view>{{form.startDate}}</view></picker>
+          <picker class="pick-field" mode="time" value="{{form.startTime}}" data-field="startTime" bindchange="updateEntry" aria-label="入睡时间"><view>{{form.startTime}}</view></picker>
+        </view>
+        <view class="field-row">
+          <text>{{form.kind === 'sleep' ? '醒来' : '时间'}}</text>
+          <picker class="pick-field" mode="date" value="{{form.date}}" end="{{today}}" start="1900-01-01" data-field="date" bindchange="updateEntry" aria-label="记录日期"><view>{{form.date}}</view></picker>
+          <picker class="pick-field" mode="time" value="{{form.time}}" data-field="time" bindchange="updateEntry" aria-label="记录时间"><view>{{form.time}}</view></picker>
+        </view>
+        <view wx:if="{{form.kind === 'meal'}}" class="row-between meal-tags">
+          <button wx:for="{{meals}}" wx:key="*this" class="tag {{form.meal === item ? 'marked' : ''}}" data-field="meal" data-option="{{item}}" bindtap="updateEntry">{{item}}</button>
+        </view>
+        <view wx:if="{{form.kind === 'mood'}}" class="row-between meal-tags">
+          <button wx:for="{{choices}}" wx:key="id" class="mini-mood {{form.mood === item.label ? 'marked' : ''}}" data-field="mood" data-option="{{item.label}}" bindtap="updateEntry">
+            <image class="mini-face" src="/assets/icons/{{item.id}}.png" aria-hidden="true" />{{item.label}}
+          </button>
+        </view>
+        <textarea wx:if="{{form.kind === 'mood'}}" class="life-input mood-lines" value="{{form.value}}" data-field="value" bindinput="updateEntry"
+          maxlength="120" placeholder="写一句话（选填）" aria-label="心情文字" />
+        <input wx:if="{{form.kind !== 'sleep' && form.kind !== 'mood'}}" class="life-input" value="{{form.value}}" data-field="value" bindinput="updateEntry"
+          type="{{form.kind === 'water' ? 'number' : (form.kind === 'weight' ? 'digit' : 'text')}}" maxlength="120"
+          placeholder="{{form.kind === 'meal' ? '这顿吃了什么？' : (form.kind === 'water' ? '喝了多少毫升？' : '体重（kg）')}}" aria-label="记录内容" />
+        <view class="row-between form-buttons">
+          <button class="life-cancel" bindtap="cancelEntry">取消</button>
+          <button class="life-save" bindtap="submitEntry">保存记录</button>
+        </view>
+      </view>
+      <view wx:if="{{lifeError}}" class="life-error" aria-live="polite">{{lifeError}}</view>
+    </block>
+  </view>
+  <view class="bottom-nav">
+    <button wx:for="{{tabs}}" wx:key="id" class="destination {{tab === item.id ? 'current' : ''}}" data-tab="{{item.id}}" bindtap="navigate"
+      aria-label="{{item.label}}{{tab === item.id ? '，当前页面' : ''}}" hover-class="press">
+      <image class="nav-image" src="/assets/{{item.icon}}.png" mode="aspectFit" aria-hidden="true" />{{item.label}}
+    </button>
   </view>
 </view>

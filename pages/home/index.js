@@ -1,11 +1,15 @@
 const { moods, hugNotes } = require('./notes')
 
+const diary = require('./diary')
+
 const startingMood = moods.find(mood => mood.id === 'hug')
 const recordKey = 'tuantuan.moodRecords'
 const breathSeconds = 24
 
 Page({
+  ...diary.methods,
   data: {
+    ...diary.data,
     choices: moods.map(({ id, label }) => ({ id, label })),
     moodId: startingMood.id,
     moodLabel: startingMood.label,
@@ -21,6 +25,12 @@ Page({
     records: [],
     recordsReady: false,
     recordMessage: '',
+  },
+
+  onShow() {
+    if ((this.data.tab === 'diary' || this.data.tab === 'review') && !this.data.form.kind) {
+      this.openLife(this.data.date === this.data.today ? diary.today() : this.data.date)
+    }
   },
 
   onHide() {
@@ -86,26 +96,29 @@ Page({
 
   writeRecords(records, changes) {
     try {
+      const saved = wx.getStorageSync(recordKey)
+      if (JSON.stringify(saved === '' ? [] : saved) !== JSON.stringify(this.data.records)) {
+        this.setData({ recordMessage: '本机心情有更新，请重新打开记录后再修改。' })
+        return false
+      }
       wx.setStorageSync(recordKey, records)
     } catch (error) {
       this.setData({ recordMessage: '这次没能更新本机记录，可以再试一次。' })
-      return
+      return false
     }
     this.setData({ records, ...changes })
+    return true
   },
 
   saveRecord() {
     if (!this.data.recordsReady) return
     const now = new Date()
-    const pad = number => String(number).padStart(2, '0')
-    const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-    const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`
     const mood = moods.find(choice => choice.id === this.data.moodId)
     let timestamp = now.getTime()
     while (this.data.records.some(record => record.id === String(timestamp))) timestamp += 1
     const record = {
       id: String(timestamp),
-      when: `${date} ${time}`,
+      when: diary.stamp(now),
       mood: mood.label,
       text: this.data.draft.trim(),
     }
