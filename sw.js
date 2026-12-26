@@ -1,5 +1,5 @@
-const REVISION = "a0102f02f1f867ff10bb"
-const FILES = {"index.html":"sha256-RUB0ksoEMgThFhf7os0L1TNXHIHky3PooCOdsDJWAcc=","manifest.webmanifest":"sha256-y6TqwKAflvysz1jZeTxfDBx3zTR8lJbZbAz4cKaSTpE=","icon-180.png":"sha256-TXAk2zQ4zDGi9e6F7MtwFlJOle97QSmFAUkuZAaqFaU=","icon-192.png":"sha256-tAC3otGH+APV+tQV5+5LilwxSvAEW8zJAtAN0LY3q04=","icon-512.png":"sha256-rjleSF/yqyk1gzxezfnw6Yp1l+rAicuWppDeoGRDGrc=","icon-maskable.png":"sha256-gtzE4CLGJ7JS5piG+yETUIGHblHrwlhbM6pSJVT3kvY="}
+const REVISION = "abcf0a456b2b10a59b91"
+const FILES = {"index.html":"sha256-WjGs4KIyHSuAunJtLMVWQbsEqHbf4tOBN4vLXEv7zcc=","manifest.webmanifest":"sha256-y6TqwKAflvysz1jZeTxfDBx3zTR8lJbZbAz4cKaSTpE=","icon-180.png":"sha256-TXAk2zQ4zDGi9e6F7MtwFlJOle97QSmFAUkuZAaqFaU=","icon-192.png":"sha256-tAC3otGH+APV+tQV5+5LilwxSvAEW8zJAtAN0LY3q04=","icon-512.png":"sha256-rjleSF/yqyk1gzxezfnw6Yp1l+rAicuWppDeoGRDGrc=","icon-maskable.png":"sha256-gtzE4CLGJ7JS5piG+yETUIGHblHrwlhbM6pSJVT3kvY="}
 // The builder prepends REVISION and FILES (relative file names and their SRI hashes).
 const scope = self.registration.scope
 const prefix = 'tuantuan-pwa:' + scope + ':'
