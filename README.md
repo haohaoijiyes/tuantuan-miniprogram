@@ -2,6 +2,8 @@
 
 团团是戴蝴蝶结的小白兔，小狮子负责陪她玩，两位伙伴还可以领养小白猫小乖。首页保留六种心情、每种五句陪伴文案、24 秒呼吸引导和本机心情记录。
 
+后续开发集中在 `web` 分支的离线 PWA。[小程序 V2.14](https://github.com/haohaoijiyes/tuantuan-miniprogram/tree/main) 保留在 `main`。游戏进度和个人记录保存在当前设备，不接后端，不自动同步。
+
 [查看各版本功能记录](CHANGELOG.md) · [后续开发计划](ROADMAP.md)
 
 ## 把团团小屋添加到桌面
@@ -140,21 +142,15 @@
 
 图为 375 像素宽的浏览器模拟截图或局部截图。
 
-## 运行与验证
-
-1. 在微信开发者工具中导入包含 `project.config.json` 的项目目录，沿用现有项目配置。本地编译无需安装 npm 依赖。
-2. 在模拟器中检查三个角色的点击区域、连续使用道具、抱抱与心情切换。真机检查拖拽、双指捏脸、甩飞、音效和振动、动画流畅度、切到后台再返回、键盘弹出和小屏布局。
-3. 分别保存衣服、头饰、背景和家具位置，保存一条心情记录后退出重进，确认搭配和记录还在。再测试取消编辑、恢复初始搭配，以及连续拖动和收起家具。计时中切换面板或离开页面，呼吸引导应停止。
-
-4. 在小窝里试试拖到小乖身上和拖到空白处，确认只有前者喂食成功。重进后检查亲密度、饱食度、项圈和猫垫。
+## 本机数据
 
 小乖使用 `tuantuan.kitten`，仅保存领养和最近吃正餐的时间、亲密度、上次奖励日、项圈和猫垫。开心状态仅本次打开有效，不逐次保存互动历史。尚未接入云端，两个账号不会同步养成进度。
 
-萝萝币余额、当日任务、兑换清单及成就进度保存在 `tuantuan.market`，不逐次保存赚币历史。首次进入菜园后，这份存档的 `farm` 字段会保存地块、播种时间、背包、当前订单和菜园布置，与余额一同写入。饮食、饮水、体重、睡眠和进行中的睡眠计时保存在 `tuantuan.life`。心情记录沿用 `tuantuan.moodRecords`，衣柜和小屋一起保存在 `tuantuan.studio`。没有新存档时会读取原有的 `tuantuan.accessory`。数据只保存在本机，清理数据可能丢失。小程序打包时排除网页、文档和测试目录。
+萝萝币余额、当日任务、兑换清单及成就进度保存在 `tuantuan.market`，不逐次保存赚币历史。首次进入菜园后，这份存档的 `farm` 字段会保存地块、播种时间、背包、当前订单和菜园布置，与余额一同写入。饮食、饮水、体重、睡眠和进行中的睡眠计时保存在 `tuantuan.life`。心情记录沿用 `tuantuan.moodRecords`，衣柜和小屋一起保存在 `tuantuan.studio`。没有新存档时会读取原有的 `tuantuan.accessory`。数据只保存在本机，清理数据可能丢失。
 
-角色、动作与台词在 `components/room/`，分层图在 `assets/room/`，心情文案在 `pages/home/notes.js`。在仓库根目录用 Node.js 24 运行 `node --test tests/home.test.cjs`，可用模拟的微信接口验证交互逻辑。
+角色、动作与台词在 `components/room/`，分层图在 `assets/room/`，心情文案在 `pages/home/notes.js`。在仓库根目录用 Node.js 24 运行 `node --test tests/home.test.cjs`，可验证游戏和记录逻辑。
 
-## 手机网页版试玩
+## 手机网页版与存档
 
 网页版、主屏幕版和单文件版默认限制双击和双指缩放页面，保留滚动、拖动和双指捏狮子脸。系统辅助缩放与浏览器的强制缩放设置仍可能生效。
 
@@ -172,20 +168,22 @@
 
 「导入存档」支持 16 MB 以内、格式版本 7 的网页备份。核对导出时间、余额和记录条数后再确认。导入会替换本机进度和日记，不会合并两份数据。若已有本机进度，会保留最近一次替换前的备份，可在同一位置恢复或删除。这份备份也会随网站数据一起清除。
 
-[下载单文件试玩版](https://github.com/haohaoijiyes/tuantuan-miniprogram/raw/refs/heads/main/docs/tuantuan.html)。也可在仓库中打开 `docs/tuantuan.html` 再选择 Download raw file。下载后用支持本地 HTML 和 JavaScript 的浏览器打开。部分手机会限制本地网页，遇到这种情况可联网打开试玩站。下载的单文件版不提供安装和自动检查更新功能。
+[下载单文件试玩版](https://github.com/haohaoijiyes/tuantuan-miniprogram/raw/refs/heads/web/docs/tuantuan.html)。也可在仓库中打开 `docs/tuantuan.html` 再选择 Download raw file。下载后用支持本地 HTML 和 JavaScript 的浏览器打开。部分手机会限制本地网页，遇到这种情况可联网打开试玩站。下载的单文件版不提供安装和自动检查更新功能。
 
-网页版的记录、造型、小屋和小乖只保存在当前浏览器的当前站点，与微信和其他设备分别存储。离线文件换路径或换浏览器后，原来的记录可能不可见。推荐用虚构内容测试。试玩页用于验证布局与主交互，微信专属能力仍需开发者工具和真机验证。
+网页版的记录、造型、小屋和小乖只保存在当前浏览器的当前站点，与微信和其他设备分别存储。离线文件换路径或换浏览器后，原来的记录可能不可见。推荐用虚构内容测试。
 
-### 开发同步
+### 网页开发与测试
 
-- 用 Node.js 24 在根目录运行 `node web/preview.cjs`。服务监听端口 3000，每次刷新都重新读取本工作区里的小程序页面、组件和素材，下载路径为 `/tuantuan.html`。服务本身不提供鉴权，适合在受信任的开发环境或云端私人 HTTP 预览中使用。环境重启后如服务停止，需重新运行。
-- 运行 `node web/preview.cjs --build` 生成独立 HTML，无需安装依赖。把生成文件和小程序改动一起提交。已经下载到手机的旧文件不会自行更新。
+- 用 Node.js 24 在根目录运行 `node web/preview.cjs`。服务监听端口 3000，每次刷新都重新读取当前分支的页面、组件和素材，下载路径为 `/tuantuan.html`。服务本身不提供鉴权，适合在受信任的开发环境或云端私人 HTTP 预览中使用。环境重启后如服务停止，需重新运行。
+- 运行 `node web/preview.cjs --build` 生成独立 HTML，无需安装依赖。把生成文件和源码改动一起提交到 `web`。已经下载到手机的旧文件不会自行更新。
 - 运行 `node --test tests/*.test.cjs` 检查核心逻辑、网页脚本和生成文件一致性。已装 Playwright 的环境可用 `CHROMIUM_BIN=/usr/bin/chromium node tests/mobile.cjs` 测试独立 HTML，追加本机预览地址可同时测试服务。浏览器测试通过拦截请求加载 HTML，未模拟手机文件管理器。
 - 用 `CHROMIUM_BIN=/usr/bin/chromium node tests/pwa.cjs` 在临时浏览器配置中测试项目子路径、安装条件、离线重开、缓存恢复、版本更新和导入回滚。安装和离线缓存需要 HTTPS 或 localhost。
-- 目前适配首页和小屋组件使用的指令、事件及微信本地接口。新增页面、原生接口、组件或图片目录时需检查适配范围。试玩页生成工具只读取明确指定的源码与素材，不会托管仓库目录。
+- 保留现有模板、组件和素材，网页构建器只读取指定文件。按需要在 `web/` 使用浏览器原生能力，无需同步维护微信版本。
 
-### 公开试玩站
+### 自动部署
 
-`gh-pages` 是独立的静态网页分支，根目录仅包含 `index.html`、`manifest.webmanifest`、`sw.js` 和四个 PNG 应用图标。托管时只选该分支根目录，无需构建命令。GitHub Pages 需要仓库所有者在 Settings → Pages 中启用，私有仓库还需账号方案支持。公开仓库中的文件和提交历史对所有人可见。
+[发布工作流](.github/workflows/pages.yml) 监听 `web` 分支推送。构建任务使用 Node.js 24 运行测试，在新的 `_site/` 目录生成 `index.html`、`manifest.webmanifest`、`sw.js` 和四个 PNG 图标。部署任务只使用这些静态文件。单文件下载版、说明文档和仓库配置不在发布包里。
 
-在更新并推送 main 后运行 `node web/sync-pages.cjs` 同步试玩文件。脚本检查源码与下载版是否一致，若页面没有变化就跳过推送。脚本只更新分支，不会开通托管或修改访问权限。
+首次切换时，在仓库的 Settings → Environments → github-pages 中允许 `web` 分支部署，再在 Settings → Pages 选择 GitHub Actions。保留原站，直到首次部署成功。只需配置一次。随后在 [Actions](https://github.com/haohaoijiyes/tuantuan-miniprogram/actions/workflows/pages.yml) 核对对应提交的 build 和 deploy 结果。
+
+要在本地检查发布包，在没有 `_site/` 的目录执行 `node web/build-pages.cjs`。脚本不会覆盖已有目录，也不会修改 Git 分支或远程站点。需要回退时在 `web` 撤销有问题的提交，重新构建验证后推送。
