@@ -1,0 +1,157 @@
+.scene {
+  position: relative;
+  height: 0;
+  padding-bottom: 72%;
+  overflow: hidden;
+  background: #ffedce;
+}
+
+.layer, .motion, .body, .target {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.speech {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fffef6;
+  border: 3rpx solid #925839;
+  box-shadow: 0 6rpx #edbc90;
+  border-radius: 38rpx;
+  padding: 0 29rpx;
+  white-space: nowrap;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 63rpx;
+}
+
+.speech::after {
+  content: '';
+  position: absolute;
+  width: 20rpx;
+  height: 20rpx;
+  background: #fffef6;
+  border-right: 3rpx solid #925839;
+  border-bottom: 3rpx solid #925839;
+  transform: rotate(45deg);
+  bottom: -12rpx;
+  right: 26%;
+}
+
+.count { color: #bc4330; }
+.actor {
+  position: absolute;
+  top: 19%;
+  width: 40%;
+  height: 64.815%;
+  transition: transform .32s ease-out;
+}
+.rabbit { left: 11%; z-index: 1; }
+.lion { right: 11%; }
+.shade {
+  position: absolute;
+  width: 74%;
+  height: 10%;
+  bottom: -1.5%;
+  left: 13%;
+  border-radius: 50%;
+  background: rgba(168, 85, 42, .22);
+}
+.body, .motion { transform-origin: 50% 97%; }
+.body { animation: breathe 3.6s ease-in-out infinite; }
+.lion .body { animation-delay: -1.4s; }
+.blink { transform-origin: 50% 54.3%; animation: blink 4.6s linear infinite; }
+.lion .blink { animation-delay: -2s; }
+.tail { width: 121.33%; transform-origin: 55% 87%; animation: wag 1.8s ease-in-out infinite; }
+button {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+button::after { border: 0; }
+.accessory {
+  position: absolute;
+  width: 35%;
+  height: 30%;
+  left: 8%;
+  top: 16%;
+}
+.hug .rabbit { transform: translateX(14%) rotate(6deg); }
+.hug .lion { transform: translateX(-14%) rotate(-6deg); }
+.love, .pow {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.love {
+  width: 11%;
+  height: 15.28%;
+  left: 44.5%;
+  top: 25%;
+  animation: pulse .7s ease-in-out infinite;
+}
+.pow {
+  width: 14%;
+  height: 18.28%;
+  left: 45%;
+  top: 43%;
+  animation: pop .52s ease-out both;
+}
+
+.hop .rabbit .motion { animation: jump .64s ease-in-out; }
+.pet .lion .motion { animation: nuzzle .72s ease-in-out; }
+.punch .rabbit .motion { animation: lunge .38s ease-out; }
+.punch .lion .motion { animation: rebound .45s ease-out; }
+.again.hop .rabbit .motion { animation-name: jump2; }
+.again.pet .lion .motion { animation-name: nuzzle2; }
+.again.punch .rabbit .motion { animation-name: lunge2; }
+.again.punch .lion .motion { animation-name: rebound2; }
+.again .pow { animation-name: pop2; }
+
+@keyframes breathe { 50% { transform: scale(1.012, .975); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.06); } }
+@keyframes wag { 50% { transform: rotate(9deg); } }
+@keyframes pulse { 50% { transform: scale(1.14); } }
+@keyframes jump { 15%, 80% { transform: scale(1.06,.91); } 48% { transform: translateY(-10%) rotate(-6deg); } }
+@keyframes jump2 { 15%, 80% { transform: scale(1.06,.91); } 48% { transform: translateY(-10%) rotate(6deg); } }
+@keyframes nuzzle { 35% { transform: rotate(-6deg); } 70% { transform: rotate(4deg); } }
+@keyframes nuzzle2 { 35% { transform: rotate(6deg); } 70% { transform: rotate(-4deg); } }
+@keyframes lunge { 35% { transform: translateX(17%) rotate(9deg); } }
+@keyframes lunge2 { 35% { transform: translateX(20%) rotate(6deg); } }
+@keyframes rebound { 40% { transform: translateX(8%) rotate(10deg) scale(.88,1.08); } 76% { transform: scale(1.06,.93); } }
+@keyframes rebound2 { 40% { transform: translateX(9%) rotate(8deg) scale(.9,1.05); } 76% { transform: scale(1.08,.91); } }
+@keyframes pop { 0% { transform: scale(.1); } 42% { transform: scale(1.2); } 100% { transform: translateY(-40%); opacity: 0; } }
+@keyframes pop2 { 0% { transform: scale(.1); } 42% { transform: scale(1.2) rotate(20deg); } 100% { transform: translateY(-48%); opacity: 0; } }
+
+.play {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: -14rpx 36rpx 0;
+}
+.play button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 48.4%;
+  height: 96rpx;
+  border-radius: 48rpx;
+  border: 3rpx solid #864536;
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #592f25;
+}
+.play .cuddle { background: #ffb2bb; box-shadow: 0 6rpx #c77576, inset 0 6rpx #ffd5d8; }
+.play .box { background: #ffcf77; box-shadow: 0 6rpx #d89149, inset 0 6rpx #ffe4ae; }
+.icon { width: 49rpx; height: 49rpx; margin-right: 12rpx; }
+.press { transform: translateY(4rpx) scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .scene .actor { transition: none; }
+  .scene .actor .motion, .scene .actor .layer, .scene .actor .body, .love, .pow { animation: none; }
+}

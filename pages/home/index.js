@@ -2,7 +2,6 @@ const { moods, hugNotes } = require('./notes')
 
 const startingMood = moods.find(mood => mood.id === 'hug')
 const recordKey = 'tuantuan.moodRecords'
-const petReplies = ['团团眯起了眼睛。', '团团轻轻蹭了蹭你的手。', '团团把脸凑近了一点。']
 const breathSeconds = 24
 
 Page({
@@ -14,7 +13,6 @@ Page({
     note: startingMood.notes[0],
     hugIndex: -1,
     hugging: false,
-    petReply: '',
     panel: '',
     breathState: 'idle',
     breathPhase: '',
@@ -26,26 +24,11 @@ Page({
   },
 
   onHide() {
-    this.clearPet()
     this.stopBreathing()
   },
 
   onUnload() {
-    clearTimeout(this.petTimer)
     clearInterval(this.breathTimer)
-  },
-
-  clearPet() {
-    clearTimeout(this.petTimer)
-    if (this.data.petReply) this.setData({ petReply: '' })
-  },
-
-  petTuantuan() {
-    clearTimeout(this.petTimer)
-    const index = this.petIndex || 0
-    this.petIndex = (index + 1) % petReplies.length
-    this.setData({ petReply: petReplies[index] })
-    this.petTimer = setTimeout(() => this.clearPet(), 1800)
   },
 
   togglePanel(event) {
@@ -54,6 +37,11 @@ Page({
     this.stopBreathing()
     this.setData({ panel })
     if (panel === 'records') this.loadRecords()
+    if (panel) {
+      wx.nextTick(() => {
+        if (this.data.panel === panel) wx.pageScrollTo({ selector: '.extras', duration: 240 })
+      })
+    }
   },
 
   startBreathing() {

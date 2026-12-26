@@ -2,7 +2,7 @@
   "pages": ["pages/home/index"],
   "window": {
     "navigationBarTitleText": "不做米糊糊",
-    "navigationBarBackgroundColor": "#fff8ef",
+    "navigationBarBackgroundColor": "#ffdebc",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#fff8ef"
   }

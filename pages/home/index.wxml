@@ -1,81 +1,74 @@
 <view class="screen">
-  <view class="hero">
-    <view class="illustration {{hugging ? 'illustration--hug' : ''}} {{petReply ? 'illustration--pet' : ''}}" aria-role="button" aria-label="摸摸团团" bindtap="petTuantuan">
-      <view class="halo"></view>
-      <view class="sparkle sparkle--left">✦</view>
-      <view class="sparkle sparkle--right">✧</view>
-      <view class="heart">{{hugging ? '♥' : '♡'}}</view>
-      <view class="shadow"></view>
-      <view class="rice">
-        <view class="eye eye--left"></view>
-        <view class="eye eye--right"></view>
-        <view class="cheek cheek--left"></view>
-        <view class="cheek cheek--right"></view>
-        <view class="smile"></view>
-      </view>
-      <view class="arm arm--left"></view>
-      <view class="arm arm--right"></view>
+  <tuantuan-room mood="{{moodId}}" bind:hug="giveHug" />
+  <view class="content">
+    <view class="greeting">团团，今天心情怎么样？</view>
+    <view class="moods" aria-label="选一个现在的心情">
+      <button wx:for="{{choices}}" wx:key="id"
+        class="mood {{moodId === item.id ? 'mood--active' : ''}}"
+        aria-label="{{item.label}}{{moodId === item.id ? '，已选' : ''}}"
+        data-id="{{item.id}}" bindtap="selectMood" hover-class="press">
+        <image class="face" src="/assets/icons/{{item.id}}.png" aria-hidden="true" />
+        <text>{{item.label}}</text>
+      </button>
     </view>
-    <view class="greeting">团团，来这儿坐坐。</view>
-    <button class="pet-button" bindtap="petTuantuan" hover-class="press" aria-label="摸摸团团">
-      <text aria-live="polite">{{petReply || '摸摸团团'}}</text>
-    </button>
-  </view>
 
-  <view class="moods" aria-label="选一个现在的心情">
-    <button
-      wx:for="{{choices}}" wx:key="id"
-      class="mood {{moodId === item.id ? 'mood--active' : ''}}"
-      aria-label="{{item.label}}{{moodId === item.id ? '，已选' : ''}}"
-      data-id="{{item.id}}" bindtap="selectMood" hover-class="press"
-    >{{item.label}}</button>
-  </view>
-
-  <view class="note" aria-role="status" aria-live="polite">
-    <view class="note-icon" aria-hidden="true">{{hugging ? '♥' : '✦'}}</view>
-    <view class="note-title">{{note.title}}</view>
-    <view class="note-body">{{note.body}}</view>
-  </view>
-
-  <view class="actions">
-    <button class="hug-button" bindtap="giveHug" hover-class="press">给团团一个抱抱</button>
-    <button class="next-button" bindtap="showNextNote" hover-class="press">换一句</button>
-  </view>
-  <view class="extras">
-    <button class="quiet-button" data-panel="breath" bindtap="togglePanel" hover-class="press">{{panel === 'breath' ? '收起呼吸' : '一起呼吸'}}</button>
-    <button class="quiet-button" data-panel="records" bindtap="togglePanel" hover-class="press">{{panel === 'records' ? '收起记录' : '心情小记录'}}</button>
-  </view>
-
-  <view wx:if="{{panel === 'breath'}}" class="extra-panel breath-panel">
-    <view class="breath-orb {{breathState === 'running' ? (breathPhase === '吸气' ? 'breath-orb--in' : 'breath-orb--out') : ''}}">
-      <text aria-live="polite">{{breathPhase || (breathState === 'done' ? '完成啦' : '24 秒')}}</text>
-    </view>
-    <view class="panel-copy" wx:if="{{breathState === 'running'}}">慢慢来，还有 {{breathRemaining}} 秒</view>
-    <view class="panel-copy" wx:elif="{{breathState === 'done'}}">谢谢团团，给自己留了这一小会儿。</view>
-    <view class="panel-copy" wx:else>跟着圆圈慢慢吸气、呼气，按舒服的节奏来。</view>
-    <button wx:if="{{breathState === 'running'}}" class="small-button" bindtap="stopBreathing" hover-class="press">提前结束</button>
-    <button wx:else class="small-button" bindtap="startBreathing" hover-class="press">{{breathState === 'done' ? '再来一次' : '开始'}}</button>
-  </view>
-
-  <view wx:if="{{panel === 'records'}}" class="extra-panel">
-    <view class="panel-copy">只存在这台设备上。可以只记下心情，也可以写一句。</view>
-    <block wx:if="{{recordsReady}}">
-      <view class="record-mood">现在的心情 · {{moodLabel}}</view>
-      <textarea class="record-input" value="{{draft}}" bindinput="editDraft" maxlength="120" auto-height placeholder="想给自己留句话吗？（选填）" aria-label="记录一句话，选填" />
-      <button class="small-button" bindtap="saveRecord" hover-class="press">保存这次心情</button>
-      <view class="records-list" wx:if="{{records.length}}">
-        <view class="record" wx:for="{{records}}" wx:key="id">
-          <view class="record-header">
-            <view>
-              <view class="record-mood">{{item.mood}}</view>
-              <view class="record-time">{{item.when}}</view>
-            </view>
-            <button class="delete-button" data-id="{{item.id}}" bindtap="deleteRecord" hover-class="press" aria-label="删除这条{{item.mood}}记录">删除</button>
-          </view>
-          <view class="record-text" wx:if="{{item.text}}">{{item.text}}</view>
+    <view class="note" aria-role="status" aria-live="polite">
+      <view class="tape"></view>
+      <view class="note-header">
+        <view class="from">
+          <image class="icon" src="/assets/icons/{{hugging ? 'heart' : 'book'}}.png" aria-hidden="true" />
+          {{hugging ? '来自小狮子的抱抱' : '小狮子的悄悄话'}}
         </view>
+        <button class="next-button" bindtap="showNextNote" hover-class="press">
+          <image class="swap" src="/assets/icons/swap.png" aria-hidden="true" />换一句
+        </button>
       </view>
-    </block>
-    <view wx:if="{{recordMessage}}" class="record-message" aria-live="polite">{{recordMessage}}</view>
+      <view class="note-title">{{note.title}}</view>
+      <view class="note-body">{{note.body}}</view>
+    </view>
+
+    <view class="extras">
+      <button class="quiet-button breath" data-panel="breath" bindtap="togglePanel" hover-class="press">
+        <image class="icon" src="/assets/icons/wind.png" aria-hidden="true" />
+        {{panel === 'breath' ? '收起呼吸' : '一起呼吸'}}
+      </button>
+      <button class="quiet-button journal" data-panel="records" bindtap="togglePanel" hover-class="press">
+        <image class="icon" src="/assets/icons/book.png" aria-hidden="true" />
+        {{panel === 'records' ? '收起记录' : '心情小记录'}}
+      </button>
+    </view>
+
+    <view wx:if="{{panel === 'breath'}}" class="extra-panel breath-panel">
+      <view class="breath-orb {{breathState === 'running' ? (breathPhase === '吸气' ? 'breath-orb--in' : 'breath-orb--out') : ''}}">
+        <text aria-live="polite">{{breathPhase || (breathState === 'done' ? '完成啦' : '24 秒')}}</text>
+      </view>
+      <view class="panel-copy" wx:if="{{breathState === 'running'}}">慢慢来，还有 {{breathRemaining}} 秒</view>
+      <view class="panel-copy" wx:elif="{{breathState === 'done'}}">谢谢团团，给自己留了这一小会儿。</view>
+      <view class="panel-copy" wx:else>跟着圆圈慢慢吸气、呼气，按舒服的节奏来。</view>
+      <button wx:if="{{breathState === 'running'}}" class="small-button" bindtap="stopBreathing" hover-class="press">提前结束</button>
+      <button wx:else class="small-button" bindtap="startBreathing" hover-class="press">{{breathState === 'done' ? '再来一次' : '开始'}}</button>
+    </view>
+
+    <view wx:if="{{panel === 'records'}}" class="extra-panel">
+      <view class="panel-copy">只存在这台设备上。可以只记下心情，也可以写一句。</view>
+      <block wx:if="{{recordsReady}}">
+        <view class="record-mood">现在的心情 · {{moodLabel}}</view>
+        <textarea class="record-input" value="{{draft}}" bindinput="editDraft" maxlength="120" auto-height placeholder="想给自己留句话吗？（选填）" aria-label="记录一句话，选填" />
+        <button class="small-button" bindtap="saveRecord" hover-class="press">保存这次心情</button>
+        <view class="records-list" wx:if="{{records.length}}">
+          <view class="record" wx:for="{{records}}" wx:key="id">
+            <view class="record-header">
+              <view>
+                <view class="record-mood">{{item.mood}}</view>
+                <view class="record-time">{{item.when}}</view>
+              </view>
+              <button class="delete-button" data-id="{{item.id}}" bindtap="deleteRecord" hover-class="press" aria-label="删除这条{{item.mood}}记录">删除</button>
+            </view>
+            <view class="record-text" wx:if="{{item.text}}">{{item.text}}</view>
+          </view>
+        </view>
+      </block>
+      <view wx:if="{{recordMessage}}" class="record-message" aria-live="polite">{{recordMessage}}</view>
+    </view>
   </view>
 </view>

@@ -1,0 +1,39 @@
+<view class="scene {{action}} {{alternate ? 'again' : ''}}">
+  <image class="layer" src="/assets/room/room.png" mode="scaleToFill" aria-hidden="true" />
+  <view class="speech" aria-live="polite">
+    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{line || '点点团团和小狮子吧！'}}
+  </view>
+  <view class="actor rabbit">
+    <view class="shade"></view>
+    <view class="motion">
+      <view class="body">
+        <image class="layer" src="/assets/room/bunny.png" aria-hidden="true" />
+        <image class="layer" src="/assets/room/{{accessory}}.png" aria-hidden="true" />
+        <image class="layer {{action === 'hop' || action === 'hug' ? '' : 'blink'}}" src="/assets/room/{{action === 'hop' || action === 'hug' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
+      </view>
+    </view>
+    <button class="target" aria-label="摸摸小兔子团团" bindtap="hop" hover-class="none"></button>
+    <button class="accessory" aria-label="更换团团的头饰" bindtap="dress" hover-class="none"></button>
+  </view>
+  <view class="actor lion">
+    <view class="shade"></view>
+    <view class="motion">
+      <image class="layer tail" src="/assets/room/tail.png" aria-hidden="true" />
+      <view class="body">
+        <image class="layer" src="/assets/room/lion.png" aria-hidden="true" />
+        <image class="layer {{!action || action === 'hop' ? 'blink' : ''}}" src="/assets/room/{{action === 'punch' ? 'squint' : (action === 'hug' || action === 'pet' ? 'smile' : 'eyes')}}.png" aria-hidden="true" />
+      </view>
+    </view>
+    <button class="target" aria-label="摸摸小狮子" bindtap="pet" hover-class="none"></button>
+  </view>
+  <image wx:if="{{action === 'hug'}}" class="love" src="/assets/icons/heart.png" aria-hidden="true" />
+  <image wx:if="{{action === 'punch'}}" class="pow" src="/assets/room/pow.png" aria-hidden="true" />
+</view>
+<view class="play">
+  <button class="cuddle" bindtap="hug" hover-class="press">
+    <image class="icon" src="/assets/icons/heart.png" aria-hidden="true" />抱抱团团
+  </button>
+  <button class="box" bindtap="punch" hover-class="press">
+    <image class="icon" src="/assets/icons/fist.png" aria-hidden="true" />揍揍狮子
+  </button>
+</view>
