@@ -1,6 +1,6 @@
-<view class="scene {{mode}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
+<view class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
   <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : background}}.png" mode="scaleToFill" aria-hidden="true" />
-  <block wx:if="{{mode !== 'closet'}}">
+  <block wx:if="{{mode !== 'closet' && mode !== 'kitten'}}">
     <block wx:for="{{pieces}}" wx:key="id">
       <view wx:if="{{layout[item.id]}}" class="furniture {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
         style="left:{{layout[item.id] ? layout[item.id].x : 0}}%;top:{{layout[item.id] ? layout[item.id].y : 0}}%;width:{{item.size}}%;height:{{item.size / 0.72}}%">
@@ -10,7 +10,11 @@
       </view>
     </block>
   </block>
-  <button wx:if="{{mode}}" class="corner reset-design" bindtap="resetDesign" aria-label="预览初始搭配" hover-class="press">
+  <button wx:if="{{mode === 'kitten'}}" class="corner cat-back" aria-label="返回小屋" bindtap="closeCat" hover-class="press">
+    <image class="corner-icon" src="/assets/room/kitty-back.png" aria-hidden="true" />
+  </button>
+  <view wx:if="{{mode === 'kitten'}}" class="cat-speech" aria-live="polite">{{catLine || (hasCat ? (appetite === '想吃饭' ? '把猫粮拖给小乖吧！' : '点点小乖，摸摸头～') : '喵～我叫小乖！')}}</view>
+  <button wx:if="{{mode === 'closet' || mode === 'decor'}}" class="corner reset-design" bindtap="resetDesign" aria-label="预览初始搭配" hover-class="press">
     <image class="corner-icon" src="/assets/icons/swap.png" aria-hidden="true" />
   </button>
   <button wx:if="{{mode === 'closet'}}" class="corner shuffle" bindtap="shuffle" aria-label="随机试一套" hover-class="press">
@@ -22,7 +26,7 @@
   <button wx:if="{{mode !== 'closet'}}" class="corner sound-toggle" bindtap="toggleSound" aria-label="{{sound ? '关闭' : '开启'}}音效和轻振动" hover-class="press">
     <image class="corner-icon" src="/assets/room/{{sound ? 'sound' : 'mute'}}.png" aria-hidden="true" />
   </button>
-  <view class="speech" aria-live="polite">
+  <view wx:if="{{mode !== 'kitten'}}" class="speech" aria-live="polite">
     <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{mode === 'closet' ? '团团的衣柜' : (mode === 'decor' ? '拖动家具，再点图标收起' : (line || '拖动甩飞，双指捏脸！'))}}
   </view>
   <view class="actor rabbit">
@@ -50,6 +54,26 @@
     <button wx:if="{{!mode}}" class="target" aria-label="摸摸小狮子，也可以拖动或双指捏脸" bindtap="pet"
       bindtouchstart="grab" catchtouchmove="drag" bindtouchend="drop" bindtouchcancel="cancelGrab" hover-class="none"></button>
   </view>
+  <view wx:if="{{mode === 'kitten' || (!mode && hasCat)}}" class="cat-spot">
+    <image wx:if="{{mode === 'kitten'}}" class="layer cat-bed" src="/assets/room/bed-{{cat.bed}}.png" aria-hidden="true" />
+    <view class="cat-shape {{cat.bond >= 4 ? 'grown' : (cat.bond >= 2 ? 'growing' : '')}}">
+      <image class="layer cat-tail" src="/assets/room/kitty-tail.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/kitty.png" aria-hidden="true" />
+      <image class="paw paw-left" src="/assets/room/kitty-paw.png" aria-hidden="true" />
+      <image class="paw paw-right" src="/assets/room/kitty-paw.png" aria-hidden="true" />
+      <image class="layer" src="/assets/room/collar-{{cat.collar}}.png" aria-hidden="true" />
+      <view class="layer cat-head">
+        <image class="layer" src="/assets/room/kitty-face.png" aria-hidden="true" />
+        <image class="layer cat-eyes" src="/assets/room/kitty-{{catAction === 'sleep' ? 'sleep' : (catAction && catAction !== 'miss' && catAction !== 'full' ? 'joy' : 'eyes')}}.png" aria-hidden="true" />
+      </view>
+      <image wx:if="{{catAction === 'bath'}}" class="layer foam" src="/assets/room/kitty-foam.png" aria-hidden="true" />
+      <image wx:if="{{catAction === 'stroke' || catAction === 'rub' || catAction === 'knead' || catAction === 'adopt'}}" class="cat-heart" src="/assets/icons/heart.png" aria-hidden="true" />
+      <text wx:if="{{catAction === 'sleep'}}" class="snore">Zzz</text>
+      <button wx:if="{{mode === 'kitten' && hasCat}}" class="target touch-cat" bindtap="care" data-care="stroke" aria-label="摸摸小乖" hover-class="none"></button>
+    </view>
+    <button wx:if="{{!mode}}" class="target visit-cat" bindtap="openCat" aria-label="去小乖的小窝" hover-class="none"></button>
+  </view>
+  <image wx:if="{{offered || catAction === 'play'}}" class="cat-prop" src="/assets/room/{{offered || 'kitty-toy'}}.png" aria-hidden="true" />
   <image wx:if="{{action === 'hug'}}" class="love" src="/assets/icons/heart.png" aria-hidden="true" />
   <view wx:for="{{effects}}" wx:key="id" class="impact" aria-hidden="true">
     <image wx:if="{{item.tool === 'punch'}}" class="pow" src="/assets/room/pow.png" />
@@ -80,7 +104,49 @@
     <image class="tool-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
   </button>
 </view>
-<view wx:if="{{mode}}" class="editor">
+<button wx:if="{{!mode}}" class="cat-entry" bindtap="openCat" hover-class="press">
+  <image class="portrait" src="/assets/room/kitty-icon.png" aria-hidden="true" />
+  <view class="entry-copy">
+    <view class="entry-name">{{hasCat ? '小乖的小窝' : '小白猫来敲门啦'}}</view>
+    <view class="entry-sub">{{hasCat ? (stage + ' · 亲密度 ' + cat.bond) : '团团，想养一只小猫吗？'}}</view>
+  </view>
+  <view class="go-kitty">{{hasCat ? '去看看' : '去领养'}} ›</view>
+</button>
+<view wx:if="{{mode === 'kitten'}}" class="nursery">
+  <view wx:if="{{catWarning}}" class="notice" aria-live="polite">{{catWarning}}</view>
+  <view wx:if="{{!hasCat}}" class="welcome">
+    <view class="welcome-title">带小乖回家</view>
+    <view>它喜欢小鱼干，也喜欢趴在狮子头上睡觉。</view>
+    <view>每天第一次照顾会增加亲密度，晚回来也没关系。</view>
+    <button wx:if="{{!catWarning}}" class="adopt" bindtap="adopt" hover-class="press">领养小乖</button>
+  </view>
+  <view wx:if="{{hasCat}}" class="pet-panel">
+    <view class="cat-status">
+      <view class="meter belly"><image class="meter-icon" src="/assets/room/kibble.png" aria-hidden="true" />{{appetite}}</view>
+      <view class="meter mood-cat"><image class="meter-icon" src="/assets/room/kitty-icon.png" aria-hidden="true" />{{catAction === 'sleep' ? '睡着啦' : (happy ? '开心' : '自在')}}</view>
+      <view class="meter affinity"><image class="meter-icon" src="/assets/icons/heart.png" aria-hidden="true" />亲密 {{cat.bond}}</view>
+    </view>
+    <view class="pet-info">{{stage}} · {{cat.bond >= 4 ? '摸摸头，试试踩奶和蹭蹭' : (cat.bond >= 2 ? '已学会踩奶，亲密 4 解锁蹭蹭' : '每天首次照顾 +1，亲密 2 解锁踩奶')}}</view>
+    <view class="snacks">
+      <view class="food-hint">点一下，或拖给小乖</view>
+      <view class="food-list">
+        <button wx:for="{{food}}" wx:key="id" class="food-card {{draggingFood === item.id ? 'picked' : ''}}" data-care="{{item.id}}" hover-class="none"
+          bindtap="tapFood" bindtouchstart="startFood" catchtouchmove="moveFood" bindtouchend="finishFood" bindtouchcancel="cancelFood">
+          <image class="food-picture" src="/assets/room/{{item.id}}.png" aria-hidden="true" />
+          <view>{{item.label}}</view>
+          <view class="food-use">{{item.id === 'kibble' ? '正餐' : '零食'}}</view>
+        </button>
+      </view>
+    </view>
+    <view class="tasks">
+      <button wx:for="{{activities}}" wx:key="id" class="task task-{{item.id}}" data-care="{{item.id}}" bindtap="care" hover-class="press">
+        <image class="task-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />{{item.label}}
+      </button>
+    </view>
+    <image wx:if="{{draggingFood}}" class="carried" style="{{foodPose}}" src="/assets/room/{{draggingFood || 'kibble'}}.png" aria-hidden="true" />
+  </view>
+</view>
+<view wx:if="{{mode === 'closet' || mode === 'decor'}}" class="editor">
   <view wx:if="{{mode === 'closet'}}">
     <view class="choices">
       <button wx:for="{{outfits}}" wx:key="id" class="choice {{item.id === outfit ? 'chosen' : ''}}"

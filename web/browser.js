@@ -49,12 +49,17 @@ function bindGestures(node, instance) {
       if (type === 'pointerdown') {
         if (event.button !== 0) return
         node.setPointerCapture(event.pointerId)
-        instance.sceneWidth = node.closest('.scene').getBoundingClientRect().width
+        const scene = node.closest('.scene')
+        if (scene) instance.sceneWidth = scene.getBoundingClientRect().width
       } else if (!points.has(event.pointerId)) return
       if (type === 'pointercancel') points.clear()
       else if (type === 'pointerup') points.delete(event.pointerId)
       else points.set(event.pointerId, event)
-      instance[node.getAttribute(attribute)]({ currentTarget: node, touches: [...points.values()] })
+      const catBox = type === 'pointerup' && instance.foodDrag
+        ? node.getRootNode().querySelector('.cat-spot').getBoundingClientRect() : null
+      instance[node.getAttribute(attribute)]({
+        currentTarget: node, touches: [...points.values()], changedTouches: [event], catBox,
+      })
     })
   }
 }
@@ -167,7 +172,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     page.onHide()
     room.pageLifetimes.hide.call(actor)
-  }
+  } else room.pageLifetimes.show.call(actor)
 })
 window.addEventListener('pagehide', () => {
   page.onUnload()
@@ -177,14 +182,15 @@ window.addEventListener('pagehide', () => {
 // Read only this game's saved fields. Other sites on the same GitHub Pages
 // origin can share localStorage, and the records panel may never have opened.
 function makeBackup() {
+  if (!actor.data.hasCat && actor.data.catWarning) throw Error('Unreadable kitten save')
   const saved = wx.getStorageSync('tuantuan.moodRecords')
   const moodRecords = saved === '' ? [] : saved
   if (!Array.isArray(moodRecords)) throw Error('Invalid mood records')
   return {
     format: 'tuantuan',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
-    data: { ...actor.saved, moodRecords },
+    data: { ...actor.saved, kitten: actor.data.hasCat ? actor.data.cat : null, moodRecords },
   }
 }
 
@@ -196,7 +202,7 @@ document.querySelector('#export-save').addEventListener('click', () => {
     backup = makeBackup()
   } catch {
     status.classList.add('error')
-    status.textContent = '读不到完整的心情记录，未导出。请保留浏览器数据，稍后重试。'
+    status.textContent = '读不到完整的存档，未导出。请保留浏览器数据，稍后重试。'
     return
   }
 
@@ -215,8 +221,9 @@ document.querySelector('#export-save').addEventListener('click', () => {
       // Mobile browsers may start reading the blob after the click handler returns.
       setTimeout(() => URL.revokeObjectURL(url), 60000)
     }
-    status.textContent = '已请求下载，包含已保存的造型、小屋和 ' + backup.data.moodRecords.length +
-      ' 条记录。请在浏览器下载列表中查看。' + (actor.data.mode ? '试用中的改动未导出。' : '') + (page.data.draft.trim() ? '未保存的草稿未导出。' : '')
+    status.textContent = '已请求下载，包含造型、小屋' + (backup.data.kitten ? '、小乖' : '') + '和 ' +
+      backup.data.moodRecords.length +
+      ' 条记录。请在浏览器下载列表中查看。' + (['closet', 'decor'].includes(actor.data.mode) ? '试用中的改动未导出。' : '') + (page.data.draft.trim() ? '未保存的草稿未导出。' : '')
   } catch {
     status.classList.add('error')
     status.textContent = '无法下载存档，请检查当前浏览器的下载设置。'

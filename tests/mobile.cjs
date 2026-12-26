@@ -12,7 +12,7 @@ async function exportSave(page) {
   assert.match(download.suggestedFilename(), /^tuantuan-\d{4}-[\dTZ-]+\.json$/)
   const backup = JSON.parse(await readFile(await download.path(), 'utf8'))
   assert.equal(backup.format, 'tuantuan')
-  assert.equal(backup.version, 2)
+  assert.equal(backup.version, 3)
   assert.equal(new Date(backup.exportedAt).toISOString(), backup.exportedAt)
   return backup.data
 }
@@ -35,7 +35,7 @@ async function checkStudio(page) {
   await tap('.open-closet')
   await tap('[data-id="jam"]')
   await tap('[data-id="crown"]')
-  assert.deepEqual(await exportSave(page), { ...original, accessory: 'flower', moodRecords: [] })
+  assert.deepEqual(await exportSave(page), { ...original, kitten: null, accessory: 'flower', moodRecords: [] })
   await tap('.save-design')
   await tap('.open-decor')
   await tap('[data-id="garden"]')
@@ -74,9 +74,71 @@ async function checkStudio(page) {
   await tap('.reset-design')
   assert.equal(await el('.furniture:visible').count(), 0)
   await tap('.cancel-design')
-  assert.deepEqual(await exportSave(page), { ...saved, moodRecords: [] })
+  assert.deepEqual(await exportSave(page), { ...saved, kitten: null, moodRecords: [] })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), scene.width)
   return saved
+}
+
+async function checkKitten(page) {
+  const el = selector => page.locator(selector)
+  const tap = selector => el(selector).tap()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.kitten')))
+  await tap('.cat-entry')
+  await tap('.cat-back')
+  assert.equal(await saved(), null)
+  await tap('.cat-entry')
+  await tap('.adopt')
+  assert.equal((await saved()).bond, 0)
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const meal = '[data-care="kibble"]'
+  const feed = async hit => {
+    const start = await el(meal).boundingBox()
+    const spot = await el('.touch-cat').boundingBox()
+    const x = start.x + start.width / 2
+    const y = start.y + start.height / 2
+    const endX = hit ? spot.x + spot.width / 2 : 10
+    const endY = spot.y + spot.height / 2
+    await touch('touchStart', [{ x, y }])
+    for (let i = 1; i <= 7; i++) {
+      await touch('touchMove', [{ x: x + (endX - x) * i / 7, y: y + (endY - y) * i / 7 }])
+    }
+    assert.ok(await el('.carried').isVisible())
+    await page.waitForTimeout(120)
+    await touch('touchEnd', [])
+    assert.ok(await el('.carried').isHidden())
+  }
+  await feed(false)
+  assert.equal((await saved()).mealAt, null)
+  await feed(true)
+  await cdp.detach()
+  const mealAt = (await saved()).mealAt
+  assert.ok(mealAt)
+  assert.match(await el('.belly').innerText(), /吃饱/)
+  await tap(meal)
+  assert.ok(await el('.cat-full').isVisible())
+  for (const action of ['fish', 'treat', 'play', 'bath', 'sleep', 'stroke', 'collar', 'bed']) {
+    await tap('[data-care="' + action + '"]')
+    assert.ok(await el('.scene.cat-' + action).isVisible(), action)
+  }
+  const cat = await saved()
+  assert.equal(cat.bond, 1)
+  assert.equal(cat.mealAt, mealAt)
+  assert.equal(cat.collar, 'pink')
+  assert.equal(cat.bed, 'lemon')
+  await tap('.cat-back')
+  await page.reload()
+  const small = await el('.cat-spot').boundingBox()
+  const rabbit = await el('.rabbit').boundingBox()
+  assert.ok(small.height < rabbit.height / 2)
+  await tap('.visit-cat')
+  assert.ok(await el('.adopt').isHidden())
+  assert.ok((await el('.cat-spot').boundingBox()).height > small.height)
+  assert.match(await el('.belly').innerText(), /吃饱/)
+  assert.match(await el('.mood-cat').innerText(), /自在/)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), await el('.scene').evaluate(n => n.clientWidth))
+  await tap('.cat-back')
+  return cat
 }
 
 async function checkPlay(page) {
@@ -153,8 +215,9 @@ async function check(browser, width, url) {
   assert.equal(await el('.actor').count(), 2)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   assert.ok(await el('main img').evaluateAll(imgs => imgs.length > 10 && imgs.every(img => img.naturalWidth)))
-  assert.deepEqual(await exportSave(page), { ...original, moodRecords: [] })
+  assert.deepEqual(await exportSave(page), { ...original, kitten: null, moodRecords: [] })
   const look = await checkStudio(page)
+  const kitten = await checkKitten(page)
   await checkPlay(page)
   await tap('.rabbit .target')
   assert.ok(await el('.scene.hop').isVisible())
@@ -192,7 +255,7 @@ async function check(browser, width, url) {
   assert.equal(records.length, 2)
   await page.reload()
   // Export without opening the journal. Only app data should be present.
-  assert.deepEqual(await exportSave(page), { ...look, accessory: 'bow', moodRecords: records })
+  assert.deepEqual(await exportSave(page), { ...look, kitten, accessory: 'bow', moodRecords: records })
   assert.match(await el('.rabbit .hat').getAttribute('src'), /^data:image/)
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.studio')).accessory), 'bow')
   await tap('.journal')
@@ -201,7 +264,7 @@ async function check(browser, width, url) {
   await el('.delete-button').first().tap()
   assert.equal(await el('.record-text').innerText(), draft)
   await el('textarea').fill('还没保存')
-  assert.deepEqual(await exportSave(page), { ...look, accessory: 'bow', moodRecords: [records[1]] })
+  assert.deepEqual(await exportSave(page), { ...look, kitten, accessory: 'bow', moodRecords: [records[1]] })
   assert.match(await el('#backup-status').innerText(), /草稿未导出/)
   assert.equal(await el('textarea').inputValue(), '还没保存')
   page.once('dialog', dialog => dialog.dismiss())

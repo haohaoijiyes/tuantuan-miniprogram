@@ -14,7 +14,7 @@
   height: 100%;
 }
 
-.speech {
+.speech, .cat-speech {
   position: absolute;
   top: 5%;
   left: 50%;
@@ -32,7 +32,7 @@
   line-height: 63rpx;
 }
 
-.speech::after {
+.speech::after, .cat-speech::after {
   content: '';
   position: absolute;
   width: 20rpx;
@@ -377,7 +377,7 @@ button::after { border: 0; }
   font-size: 23rpx;
   font-weight: bold;
 }
-.cancel-design, .save-design {
+.cancel-design, .save-design, .adopt {
   height: 88rpx;
   line-height: 82rpx;
   font-size: 30rpx;
@@ -387,5 +387,177 @@ button::after { border: 0; }
   border-radius: 44rpx;
 }
 .cancel-design { width: 32%; background: #fff6e6; box-shadow: 0 6rpx #e3c09c; }
-.save-design { width: 64%; background: #ffb2bb; box-shadow: 0 6rpx #c77576, inset 0 6rpx #ffd5d8; }
+.save-design, .adopt { width: 64%; background: #ffb2bb; box-shadow: 0 6rpx #c77576, inset 0 6rpx #ffd5d8; }
 .notice { color: #a73526; font-size: 26rpx; padding-top: 20rpx; text-align: center; }
+
+/* 小乖在小屋里坐在两位伙伴中间。进入猫窝时给它留出喂食和玩耍的空间。 */
+.cat-spot {
+  position: absolute;
+  z-index: 3;
+  left: 41%;
+  top: 65%;
+  width: 18%;
+  height: 25%;
+}
+.kitten .cat-spot { left: 27%; top: 24%; width: 46%; height: 63.89%; }
+.kitten .actor { top: 36%; width: 29%; height: 47%; }
+.kitten .rabbit { left: 1%; }
+.kitten .lion { right: 1%; }
+.cat-back { left: 4.8%; }
+.cat-back .corner-icon { width: 40rpx; height: 40rpx; }
+.cat-shape {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+  transform: scale(.9);
+  transition: transform .35s ease;
+}
+.cat-shape.growing { transform: scale(.96); }
+.cat-shape.grown { transform: scale(1.03); }
+.cat-head { animation: kitty-bob 3s ease-in-out infinite; transform-origin: 50% 67%; }
+.cat-eyes { animation: blink 4s linear infinite; transform-origin: 50% 40%; }
+.cat-tail { animation: kitty-tail 1.9s ease-in-out infinite; transform-origin: 67% 77%; }
+.paw { position: absolute; top: 71%; width: 18.33%; height: 23.67%; transform-origin: 50% 0; }
+.paw-left { left: 32%; }
+.paw-right { left: 50%; }
+.cat-bed { transform: scaleX(1.1); }
+.cat-heart, .snore { position: absolute; right: 7%; top: -5%; width: 17%; height: 17%; animation: pulse .55s infinite alternate; }
+.cat-prop {
+  pointer-events: none;
+  position: absolute;
+  z-index: 4;
+  width: 16%;
+  height: 22.22%;
+  top: 51%;
+  left: 34%;
+  animation: offer 1.2s ease-out both;
+}
+.cat-kibble .cat-prop, .cat-full .cat-prop { top: 65%; left: 41%; width: 19%; height: 26.39%; }
+.cat-full .cat-prop { animation: refuse .93s both; }
+.cat-full .cat-head { animation: kitty-no .35s ease-in-out 3; }
+.cat-play .cat-prop { left: 21%; top: 65%; animation: pass-ball 1.2s ease-in-out 2 alternate; }
+.cat-play .paw-left, .cat-full .paw-left { animation: paw-up .58s ease-in-out 3; }
+.cat-knead .paw-left, .cat-knead .paw-right { animation: knead .54s ease-in-out 4; }
+.cat-knead .paw-right { animation-delay: .27s; }
+.cat-stroke .cat-head, .cat-adopt .cat-head, .cat-watch .cat-head { animation: head-tip .8s ease-in-out 2 alternate; }
+.cat-bath .foam { animation: kitty-bob .45s ease-in-out infinite; }
+.cat-kibble .cat-head, .cat-treat .cat-head, .cat-fish .cat-head { animation: nibble .45s ease-in-out 5; }
+.cat-kibble .lion, .cat-treat .lion, .cat-fish .lion, .cat-visit .lion { transform: translate(-21%,-12%) rotate(-12deg); }
+.cat-kibble .rabbit, .cat-treat .rabbit, .cat-fish .rabbit, .cat-rub .rabbit { transform: translateX(14%) rotate(9deg); }
+.cat-play .rabbit .motion, .cat-watch .rabbit .motion { animation: jump .7s ease-in-out 2; }
+.cat-play .lion .motion { animation: jump2 .7s .83s ease-in-out 2; }
+.cat-visit .cat-shape { transform: translateX(38%) rotate(10deg) scale(.86); }
+.cat-rub .cat-shape { transform: translateX(-41%) rotate(-11deg) scale(.85); }
+.cat-rub .cat-head { animation: kitty-no .7s ease-in-out 3; }
+.cat-sleep .cat-shape { transform: translate(73%,-45%) scale(.48,.4) rotate(5deg); }
+.cat-sleep .lion .motion { transform: scaleY(.93); }
+.cat-sleep .cat-tail { animation: none; }
+.snore { top: -20%; left: -13%; font-size: 54rpx; font-weight: bold; color: #64467d; text-shadow: 1px 1px white; }
+.repeat-cat .cat-prop { animation-duration: 1.15s; }
+@keyframes kitty-tail { 50% { transform: rotate(-14deg); } }
+@keyframes kitty-bob { 50% { transform: translateY(1.4%) rotate(1.5deg); } }
+@keyframes kitty-no { 25% { transform: rotate(7deg); } 75% { transform: rotate(-7deg); } }
+@keyframes offer { from { transform: translate(-75%,25%) rotate(-15deg); } 75% { transform: translate(8%,-5%); } }
+@keyframes refuse { to { transform: translate(-78%,10%) rotate(-24deg); } }
+@keyframes pass-ball { from { transform: rotate(-60deg); } 48% { transform: translate(123%,-42%) rotate(95deg); } to { transform: translate(242%,0) rotate(240deg); } }
+@keyframes paw-up { 50% { transform: rotate(58deg) translate(-38%,0); } }
+@keyframes knead { 50% { transform: translateY(-19%) scaleY(.88); } }
+@keyframes head-tip { to { transform: rotate(-9deg) translateY(2%); } }
+@keyframes nibble { 50% { transform: translate(-3%,7%) rotate(-4deg); } }
+
+.cat-entry {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 90.4%;
+  margin: 38rpx auto 0;
+  padding: 21rpx 24rpx;
+  background: #e1f4ec;
+  border: 3rpx solid #87b9a7;
+  box-shadow: 0 5rpx #b9dfce, inset 0 6rpx #f5fff9;
+  border-radius: 32rpx;
+  color: #563127;
+  line-height: 1.4;
+}
+.portrait { width: 108rpx; height: 82rpx; }
+.entry-copy { flex: 1; margin-left: 17rpx; }
+.entry-name, .welcome-title { font-size: 32rpx; font-weight: bold; }
+.entry-sub { font-size: 24rpx; color: #446959; margin-top: 4rpx; }
+.go-kitty {
+  padding: 12rpx 19rpx;
+  background: #fffefa;
+  color: #346453;
+  border: 2rpx solid #8ac6b2;
+  border-radius: 40rpx;
+  font-size: 26rpx;
+  font-weight: bold;
+}
+.nursery { margin: 0 36rpx; }
+.welcome {
+  text-align: center;
+  font-size: 25rpx;
+  line-height: 1.8;
+  padding: 20rpx 8rpx 31rpx;
+  background: #fffdf5;
+  border-radius: 34rpx;
+  border: 3rpx solid #f0ccac;
+  box-shadow: 0 6rpx #f6ddc2;
+}
+.welcome-title { margin-bottom: 8rpx; }
+.adopt { display: block; margin: 22rpx auto 0; }
+.cat-status, .tasks, .food-list { display: flex; justify-content: space-between; }
+.meter {
+  width: 31.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: bold;
+  line-height: 65rpx;
+  border-radius: 36rpx;
+}
+.belly { color: #854531; background: #ffe5bd; }
+.mood-cat { color: #315c54; background: #d9f2e8; }
+.affinity { color: #943e51; background: #ffdee1; }
+.meter-icon { width: 43rpx; height: 43rpx; margin-right: 10rpx; }
+.mood-cat .meter-icon { width: 51rpx; height: 39rpx; }
+.pet-info, .food-hint { text-align: center; font-size: 24rpx; line-height: 38rpx; color: #89513c; }
+.pet-info { padding: 14rpx 0 20rpx; }
+.snacks {
+  border: 3rpx solid #d5a47c;
+  background: #ffe7cc;
+  border-radius: 36rpx;
+  box-shadow: 0 6rpx #ebc39e, inset 0 7rpx #fff3dd;
+  padding: 16rpx 20rpx 21rpx;
+}
+.food-hint { font-weight: 600; font-size: 27rpx; margin-bottom: 14rpx; }
+.food-card, .task {
+  color: #62392b;
+  font-size: 26rpx;
+  font-weight: bold;
+  line-height: 36rpx;
+  background: #fffcf3;
+  border: 2rpx solid #e4b389;
+  border-radius: 25rpx;
+}
+.food-card { width: 31%; padding: 9rpx 0; touch-action: none; cursor: grab; -webkit-touch-callout: none; }
+.food-use { font-weight: normal; font-size: 22rpx; line-height: 30rpx; color: #9a5640; }
+.food-picture { display: block; width: 98rpx; height: 98rpx; margin: auto; }
+.carried { position: fixed; width: 110rpx; height: 110rpx; transform: translate(-50%,-70%); z-index: 10; pointer-events: none; }
+.picked { opacity: .5; }
+.tasks { margin-top: 31rpx; }
+.task { width: 18%; font-size: 24rpx; box-shadow: 0 4rpx #f0d5bc; padding: 8rpx 0; }
+.task-icon { display: block; width: 70rpx; height: 70rpx; margin: 0 auto 5rpx; }
+.task-bath { background: #d9f2fa; }
+.task-sleep { background: #eee3ff; }
+.task-play { background: #ffe2e4; }
+.task-collar { background: #d8f5ec; }
+.task-bed { background: #ffebce; }
+@media (prefers-reduced-motion: reduce) {
+  .cat-shape { transition: none; }
+  .scene .cat-shape, .scene .cat-shape .layer, .scene .cat-shape .paw, .scene .cat-prop,
+  .scene .cat-heart, .scene .snore, .scene.kitten .actor .motion { animation: none !important; }
+}

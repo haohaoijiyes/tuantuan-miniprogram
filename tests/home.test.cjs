@@ -359,3 +359,162 @@ test('every studio option has matching local assets', () => {
   for (const { id } of [...catalog.background, ...pieces]) check(id)
   check('fitting')
 })
+
+const catKey = 'tuantuan.kitten'
+const care = (room, action) => room.care(event({ care: action }))
+const hour = 60 * 60 * 1000
+
+test('adoption is explicit, survives remount and keeps only a snapshot', t => {
+  const { room, storage } = setup(t)
+  room.openCat()
+  room.closeCat()
+  assert.equal(storage.has(catKey), false)
+  room.openCat()
+  room.adopt()
+  care(room, 'treat')
+  assert.equal(room.data.cat.mealAt, null)
+  assert.equal(room.data.happy, true)
+  care(room, 'kibble')
+  care(room, 'collar')
+  care(room, 'bed')
+  const snapshot = storage.get(catKey)
+  assert.deepEqual(Object.keys(snapshot).sort(), ['adoptedAt', 'bed', 'bond', 'collar', 'lastCareDay', 'mealAt'])
+  room.closeCat()
+  component.lifetimes.attached.call(room)
+  room.openCat()
+  room.adopt()
+  assert.equal(room.data.happy, false)
+  assert.equal(room.data.hasCat, true)
+  assert.equal(room.data.cat.bond, 1)
+  assert.equal(room.data.cat.bed, 'lemon')
+  assert.equal(room.data.cat.collar, 'pink')
+  assert.equal(room.data.appetite, '吃饱啦')
+})
+
+test('hunger changes after 4 and 8 hours, snacks affect mood only, mood fades after 15 min', t => {
+  const { room } = setup(t)
+  room.openCat()
+  room.adopt()
+  care(room, 'kibble')
+  const advance = ms => {
+    component.pageLifetimes.hide.call(room)
+    t.mock.timers.tick(ms)
+    component.pageLifetimes.show.call(room)
+  }
+  advance(4 * hour - 1)
+  care(room, 'kibble')
+  assert.equal(room.data.catAction, 'full')
+  assert.equal(room.data.cat.mealAt, 0)
+  advance(1)
+  assert.equal(room.data.appetite, '刚刚好')
+  advance(4 * hour)
+  assert.equal(room.data.appetite, '想吃饭')
+  care(room, 'fish')
+  assert.equal(room.data.cat.mealAt, 0)
+  assert.equal(room.data.appetite, '想吃饭')
+  advance(hour / 4 - 1)
+  assert.equal(room.data.happy, true)
+  advance(1)
+  assert.equal(room.data.happy, false)
+  care(room, 'kibble')
+  assert.equal(room.data.cat.mealAt, Date.now())
+})
+
+test('one bond per local day unlocks kneading and rubbing, without streaks or idle writes', t => {
+  const { room, storage } = setup(t)
+  let writes = 0
+  wx.setStorageSync = (key, data) => { writes++; storage.set(key, data) }
+  room.openCat()
+  room.adopt()
+  for (let i = 0; i < 15; i++) care(room, 'stroke')
+  assert.equal(writes, 2)
+  assert.equal(room.data.cat.bond, 1)
+  for (const bond of [2, 3, 4]) {
+    room.closeCat()
+    t.mock.timers.tick(24 * hour)
+    room.openCat()
+    care(room, 'stroke')
+    assert.equal(room.data.catAction, bond === 4 ? 'rub' : 'knead')
+    assert.equal(room.data.cat.bond, bond)
+  }
+  room.closeCat()
+  t.mock.timers.tick(180 * 24 * hour)
+  room.openCat()
+  assert.equal(room.data.cat.bond, 4)
+  assert.equal(room.data.stage, '大猫咪')
+  t.mock.timers.tick(18000)
+  assert.equal(room.data.catAction, 'watch')
+  component.pageLifetimes.hide.call(room)
+  t.mock.timers.tick(18000)
+  assert.equal(room.data.catAction, '')
+  assert.equal(writes, 5)
+})
+
+test('an interrupted food drag cannot award a meal or play an idle scene in the background', t => {
+  const { room } = setup(t)
+  room.openCat()
+  room.adopt()
+  room.startFood({ ...event({ care: 'kibble' }), ...fingers([67, 415]) })
+  room.moveFood({ ...event({ care: 'kibble' }), ...fingers([170, 140]) })
+  assert.equal(room.data.draggingFood, 'kibble')
+  component.pageLifetimes.hide.call(room)
+  room.finishFood({ changedTouches: [{ clientX: 171, clientY: 139 }] })
+  t.mock.timers.tick(18500)
+  assert.equal(room.data.cat.mealAt, null)
+  assert.equal(room.data.catAction, '')
+  assert.equal(room.data.draggingFood, '')
+})
+
+test('saving can recover from a storage failure, and loaded cat data is allowlisted', t => {
+  const { room, storage } = setup(t)
+  const write = wx.setStorageSync
+  wx.setStorageSync = () => { throw Error('full') }
+  room.openCat()
+  room.adopt()
+  assert.match(room.data.catWarning, /保存失败/)
+  wx.setStorageSync = write
+  care(room, 'play')
+  assert.equal(room.data.catWarning, '')
+  storage.set(catKey, { ...storage.get(catKey), bed: 'invalid', collar: '../test', extra: 'unrelated' })
+  room.loadCat()
+  assert.equal(room.data.cat.collar, 'mint')
+  assert.equal(room.data.cat.bed, 'peach')
+  assert.equal('extra' in room.data.cat, false)
+})
+
+test('native drop measures the kitten and discards callbacks after leaving the nest', t => {
+  const { room } = setup(t)
+  room.openCat()
+  room.adopt()
+  let measured
+  room.createSelectorQuery = () => ({
+    select(selector) { assert.equal(selector, '.cat-spot'); return this },
+    boundingClientRect(callback) { measured = callback; return this },
+    exec() {},
+  })
+  const meal = event({ care: 'kibble' })
+  const drop = () => {
+    room.startFood({ ...meal, ...fingers([90, 400]) })
+    room.moveFood({ ...meal, ...fingers([160, 170]) })
+    room.finishFood({ ...meal, changedTouches: [{ clientX: 160, clientY: 170 }] })
+    room.tapFood(meal)
+  }
+  const rect = { left: 80, top: 80, width: 170, height: 170 }
+  drop()
+  room.closeCat()
+  measured(rect)
+  assert.equal(room.data.cat.mealAt, null)
+  room.openCat()
+  drop()
+  measured(rect)
+  assert.equal(room.data.catAction, 'kibble')
+  assert.equal(room.data.cat.bond, 1)
+})
+
+test('unreadable kitten data is not overwritten by a new adoption', t => {
+  const { room, storage } = setup(t, new Map([[catKey, 'broken']]))
+  room.openCat()
+  room.adopt()
+  assert.match(room.data.catWarning, /读取/)
+  assert.equal(storage.get(catKey), 'broken')
+})

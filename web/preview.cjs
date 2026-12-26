@@ -56,12 +56,15 @@ function build() {
         if (name === './notes') return noteModule.exports
         throw Error('Unsupported module: ' + name)
       })
+    const kitten = { exports: {} }
+    ;(function(module) { ${read('components/room/kitten.js')} })(kitten)
     const studio = { exports: {} }
     ;(function(module) { ${read('components/room/studio.js')} })(studio)
     const gestures = { exports: {} }
     ;(function(module) { ${read('components/room/gestures.js')} })(gestures)
     ;(function(Component, require) { ${read('components/room/index.js')} })(
       config => { room = config }, name => {
+        if (name === './kitten') return kitten.exports
         if (name === './studio') return studio.exports
         if (name === './gestures') return gestures.exports
         throw Error('Unsupported module: ' + name)
@@ -89,10 +92,10 @@ function build() {
     </svg>
     导出存档
   </button>
-  <p id="backup-info">已保存的造型、小屋和心情记录将以明文下载到本机</p>
+  <p id="backup-info">已保存的造型、小屋、小乖和心情记录将以明文下载到本机</p>
   <p id="backup-status" role="status"></p>
 </footer>
-<p id="storage-warning" role="status" hidden>浏览器未开放本地存储，造型、小屋和记录仅在这次打开时有效。</p>
+<p id="storage-warning" role="status" hidden>浏览器未开放本地存储，造型、小屋、小乖和记录仅在这次打开时有效。</p>
 ${home.markup}
 ${room.markup}
 <template id="room-style"><style>${base}\n${room.css}</style></template>

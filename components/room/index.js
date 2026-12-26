@@ -1,5 +1,6 @@
 const gestures = require('./gestures')
 const studio = require('./studio')
+const kitten = require('./kitten')
 const props = [
   { id: 'hammer', label: '充气锤' },
   { id: 'slipper', label: '小拖鞋' },
@@ -50,6 +51,7 @@ Component({
 
   data: {
     ...studio.design(),
+    ...kitten.data,
     mode: '',
     moving: '',
     notice: '',
@@ -82,9 +84,13 @@ Component({
         // Storage may be disabled. Keep the default look available for play.
       }
       this.setData(this.saved)
+      this.loadCat()
     },
     ready() { this.measure() },
     detached() {
+      clearTimeout(this.catTimer)
+      clearTimeout(this.visitTimer)
+      this.foodDrag = null
       this.stopMotion()
       if (this.player) this.player.destroy()
       this.player = null
@@ -92,8 +98,10 @@ Component({
   },
 
   pageLifetimes: {
-    resize() { this.endMove(); this.rest(); this.measure() },
+    show() { this.resumeCat() },
+    resize() { this.cancelFood(); this.endMove(); this.rest(); this.measure() },
     hide() {
+      if (this.data.mode === 'kitten') this.pauseCat()
       this.endMove()
       if (this.player) this.player.stop()
       this.rest()
@@ -101,6 +109,8 @@ Component({
   },
 
   methods: {
+    ...kitten.methods,
+
     stopMotion() {
       clearTimeout(this.timer)
       clearTimeout(this.holdTimer)
