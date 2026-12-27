@@ -663,7 +663,7 @@
         <view wx:if="{{richNext && richStock}}" class="rich-hint">首轮传说率 {{slow ? '6%' : '1%'}} · 用品质肥后不能催熟</view>
         <view class="fields">
           <button wx:for="{{plots}}" wx:key="slot" class="plot-box plot-{{item.action}}" data-op="{{item.action}}" data-slot="{{item.slot}}" bindtap="farmAction" hover-class="press">
-            <view class="plot-name">{{item.slow ? '慢养 · ' : ''}}{{item.label}}</view>
+            <view class="plot-name">{{item.label}}</view>
             <view class="soil"></view>
             <image class="plot-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
             <view class="plot-clock">{{item.countdown || '待播种'}}</view>
