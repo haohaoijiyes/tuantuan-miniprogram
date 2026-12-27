@@ -300,6 +300,7 @@ async function main() {
     await tap('.farm-tab[data-panel=work]')
     page.once('dialog', d => d.accept())
     await tap('[data-op=install][data-id=mill]')
+    page.once('dialog', d => d.accept())
     await tap('[data-op=process][data-input=wheat]')
     await tap('.destination[data-tab=home]')
     const [file] = await Promise.all([page.waitForEvent('download'), tap('#export-save')])

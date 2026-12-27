@@ -75,9 +75,10 @@ function quote(f, item, qty, only = -1, min = 0) {
   if (qty) throw Error('Not enough stock')
   return { total, highest, breakdown: parts.join(' · ') }
 }
-function roll(slow, boost = 0, enriched = false) {
+function roll(slow, boost = 0, enriched = false, feedGrade = 0) {
   // Extra legendary rolls come from the normal tier, preserving the other bonuses.
-  const extra = enriched ? (slow ? 3 : 1) : 0
+  const extra = (enriched ? (slow ? 3 : 1) : 0) + [0,1,3,6][feedGrade]
+  boost += [0,6,12,20][feedGrade]
   const n = Math.random() * 100 - extra
   if (n < (slow ? 3 : 0)) return 3
   if (enriched) boost += 18
@@ -101,11 +102,11 @@ function bond(f, pen, now, points) {
   return gained
 }
 const machines = [
-  { id: 'presser', family: 'fruitJam', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','strawberryJam'],['blueberry','blueberryJam'],['peach','peachJam'],['pineapple','pineappleJam']] },
+  { id: 'presser', family: 'fruitJam', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','strawberryJam'],['blueberry','blueberryJam'],['peach','peachJam'],['pineapple','pineappleJam'],['orange','orangeJam'],['apple','appleJam']] },
   { id: 'mill', name: '磨坊', price: 600, lv: 1, seconds: 90, recipes: [['wheat','flour']] },
-  { id: 'dairy', family: 'cheese', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','milkCheese'],['goatMilk','goatCheese'],['richMilk','richCheese']] },
+  { id: 'dairy', family: 'cheese', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','milkCheese'],['goatMilk','goatCheese'],['richMilk','richCheese'],['alpineMilk','alpineCheese']] },
   { id: 'loom', family: 'cloth', name: '织布机', price: 1000, lv: 2, seconds: 240, recipes: [['wool','cloth'],['fineWool','worsted'],['cashmere','cashmereCloth']] },
-  { id: 'press', name: '榨油机', price: 1500, lv: 3, seconds: 300, recipes: [['corn','oil'],['truffle','truffleOil']] },
+  { id: 'press', name: '榨油机', price: 1500, lv: 3, seconds: 300, recipes: [['corn','oil'],['truffle','truffleOil'],['whiteTruffle','whiteOil']] },
   { id: 'cask', name: '酿造桶', price: 2000, lv: 4, seconds: 420, recipes: [['grape','brew'],['apple','vinegar']] },
 ]
 // Older saves have unflavoured stock and jobs. Keep those IDs as the generic
@@ -116,10 +117,11 @@ function stock(bag, id) {
   return families[id] ? families[id].reduce((n, key) => n + (bag[key] || 0), 0) : bag[id] || 0
 }
 // Resolve the same stacks for the preview, the actual debit and order pricing.
-function materialPlan(f, id, qty, best, byId) {
-  const choices = families[id].map(byId).sort((a,b) => a.sell - b.sell)
+function materialPlan(f, id, qty, best, byId, min = 0) {
+  const choices = (families[id] || [id]).map(byId).sort((a,b) => a.sell - b.sell)
   const parts = []
   for (const grade of best ? [3,2,1,0] : [0,1,2,3]) {
+    if (grade < min) continue
     for (const item of choices) {
       const amount = Math.min(qty, counts(f,item.id)[grade])
       if (!amount) continue
@@ -247,6 +249,39 @@ const requests = [
   [['flour',1], ['fruitJam',1], ['cheese',1], ['cloth',1]],
 ]
 const rareSeeds = ['snowBerry','goldPumpkin','rainbowCorn']
+// New ticket IDs follow the original three. Keep their rotation and existing
+// completion flags stable when opening a pre-2.29 save mid-day.
+const premiumRequests = [
+  { title:'精品委托', min:2, bonus:55, sets:[['milk'],['wheat'],['egg'],['blueberry'],['corn']] },
+  { title:'传说委托', min:3, bonus:120, sets:[['berryfruit'],['tomato'],['wheat'],['milk'],['egg']] },
+  { title:'综合订单', min:0, bonus:85, sets:[
+    ['apple','flour','applePie'], ['tomato','egg','omelet'], ['blueberry','flour','jamBread'],
+    ['milk','peachJam','peachJelly'], ['corn','oil','fries'], ['wheat','milkCheese','bread'],
+  ] },
+]
+function premiumTickets(f, date, byId) {
+  return premiumRequests.map(({title,min,bonus,sets},i) => {
+    const index = i + requests.length
+    const items = sets[date % sets.length]
+    const parts = [], labels = []
+    let total = 0
+    for (const id of items) {
+      const item = byId(id), grade = pick(f,id,false,min)
+      const count = counts(f,id).slice(min).reduce((sum,n)=>sum+n,0)
+      labels.push(item.label + ' ' + count + '/1')
+      total += value(item, grade ?? min)
+      if (grade !== undefined) parts.push({id,grade,amount:1})
+    }
+    const seed = rareSeeds[(date + index) % rareSeeds.length]
+    return { id:String(index), date, title, min, items, item:items[0], bundle:labels.join(' · '),
+      need:min === 3 ? '仅传说' : min ? '精品及以上' : '各交一份',
+      have:parts.length, qty:items.length, parts, seed, done:f.requests?.day === date && f.requests.done.includes(index),
+      highest:Math.max(0,...parts.map(p=>p.grade)),
+      breakdown:parts.map(p=>ranks[p.grade] + byId(p.id).label + ' ×1').join(' · '),
+      pay:Math.round((total + bonus) * (1 + Math.floor(level(f,'trade') / 5) * .1)),
+      bonus:byId(seed).label + '种子 · 经营经验 +3' }
+  })
+}
 function tickets(f, now, byId) {
   const date = today(now)
   return requests.map((list, i) => {
@@ -269,7 +304,7 @@ function tickets(f, now, byId) {
       label: { fruitJam:'任意果酱', cheese:'任意奶酪', cloth:'任意布料' }[item] || product.label,
       need: min ? '优良以上' : '任意品质', title: advanced ? '进阶急单' : ['邻里采购','品质委托','工坊急单'][i],
       bonus: i ? byId(seed).label + '种子' + (i === 2 ? ' · 有机会得花车' : '') : '经营经验 +3' }
-  })
+  }).concat(premiumTickets(f,date,byId))
 }
 function submit(w, a, now, byId) {
   const f = w.farm
@@ -282,7 +317,7 @@ function submit(w, a, now, byId) {
   train(f, 'trade', 3)
   w.balance += row.pay
   a.note = row.title + '完成，获得 ' + row.pay + ' 币'
-  if (row.min || row.id === '2') {
+  if (row.id !== '0') {
     give(f, row.seed + 'Seed', 0)
     a.note += '和' + byId(row.seed).label + '种子'
   }
@@ -346,7 +381,7 @@ function restore(source, f, byId) {
   check(['bee','goat','pig'].filter(id => f.herd?.[id]).length <= (f.barn || 0))
   if (source.requests !== undefined) {
     const { day, done, advanced } = source.requests
-    check(number(day) && Array.isArray(done) && done.every(n => number(n,2)) && new Set(done).size === done.length)
+    check(number(day) && Array.isArray(done) && done.every(n => number(n,requests.length + premiumRequests.length - 1)) && new Set(done).size === done.length)
     check(typeof advanced === 'boolean')
     f.requests = { day, done: done.slice(), advanced }
   }
