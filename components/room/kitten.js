@@ -1,6 +1,8 @@
 // Only the current kitten is persisted. Happiness and animations live in this session.
 const { goods } = require('./market')
 const key = 'tuantuan.kitten'
+const defaultName = '小乖'
+const validName = name => typeof name === 'string' && /^[\p{L}\p{N}]{1,4}$/u.test(name)
 const hour = 3600000
 const collars = ['mint', 'pink', 'sky']
 const beds = ['peach', 'lemon', 'lavender']
@@ -30,13 +32,15 @@ const lines = {
   sleep: '狮子枕头，软乎乎～',
   visit: '小狮子，来贴贴！',
   watch: '团团，你的耳朵会动耶！',
-  miss: '把食物拖到小乖身上哦',
+  miss: name => '把食物拖到' + name + '身上哦',
 }
 const blank = { adoptedAt: null, mealAt: null, bond: 0, lastCareDay: 0, collar: 'mint', bed: 'peach' }
 const validTime = value => Number.isSafeInteger(value) && value >= 0 && value <= 8640000000000000
 function readCat(value) {
   if (!value || !validTime(value.adoptedAt)) return null
   return {
+    // Keep the original shape for legacy backups without a custom name.
+    ...(validName(value.name) ? {name:value.name} : {}),
     adoptedAt: value.adoptedAt,
     mealAt: validTime(value.mealAt) ? value.mealAt : null,
     bond: Number.isSafeInteger(value.bond) && value.bond > 0 ? value.bond : 0,
@@ -59,6 +63,7 @@ function dayStamp(now) {
 }
 
 const data = {
+  catName:defaultName, editingCatName:false, catNameDraft:'', catNameError:'',
   hasCat: false, cat: blank, food, activities, ...status(blank, 0, 0),
   catAction: '', catLine: '', catAgain: false, catWarning: '', offered: '', draggingFood: '', foodPose: '',
 }
@@ -72,8 +77,52 @@ const methods = {
       if (value && !cat) throw Error('Invalid kitten save')
       if (cat) this.setData({ cat, hasCat: true, ...status(cat, 0, Date.now()) })
     } catch (error) {
-      this.setData({ catWarning: '未能读取小乖存档，请重新打开后再试。' })
+      this.setData({ catWarning: '未能读取小猫存档，请重新打开后再试。' })
     }
+    this.syncCatName()
+  },
+
+  syncCatName() {
+    const name = this.data.cat.name || defaultName
+    this.setData({catName:name})
+    this.triggerEvent('catname', {name})
+  },
+
+  editCatName() {
+    if (this.data.mode !== 'kitten' || !this.data.hasCat) return
+    this.setData({editingCatName:true, catNameDraft:this.data.catName, catNameError:''})
+  },
+
+  typeCatName(event) {
+    this.setData({catNameDraft:event.detail.value, catNameError:''})
+  },
+
+  resetCatName() {
+    this.setData({catNameDraft:defaultName, catNameError:''})
+  },
+
+  cancelCatName() {
+    this.setData({editingCatName:false, catNameDraft:'', catNameError:''})
+  },
+
+  saveCatName() {
+    if (!this.data.editingCatName || this.data.mode !== 'kitten' || !this.data.hasCat) return
+    const name = this.data.catNameDraft.trim()
+    if (!validName(name)) return this.setData({catNameError:'请输入 1～4 个汉字、字母或数字。'})
+    if (name === this.data.catName) return this.cancelCatName()
+    const cat = {...this.data.cat}
+    if (name === defaultName) delete cat.name
+    else cat.name = name
+    try {
+      wx.setStorageSync(key,cat)
+    } catch {
+      return this.setData({catNameError:'改名未保存，请重试。'})
+    }
+    this.setData({cat, catWarning:''})
+    this.cancelCatName()
+    this.syncCatName()
+    this.updateWallet()
+    this.catReact('adopt','喵～以后叫我' + name + '吧！')
   },
 
   keepCat(cat) {
@@ -104,6 +153,7 @@ const methods = {
   },
 
   closeCat() {
+    this.cancelCatName()
     this.pauseCat()
     this.setData({ mode: '' })
   },
@@ -136,7 +186,8 @@ const methods = {
     clearTimeout(this.catTimer)
     clearTimeout(this.visitTimer)
     const offered = food.some(item => item.id === action) ? action : action === 'full' ? 'kibble' : ''
-    this.setData({ catAction: action, catLine: message || lines[action], offered, catAgain: !this.data.catAgain })
+    const line = lines[action]
+    this.setData({ catAction: action, catLine: message || (typeof line === 'function' ? line(this.data.catName) : line), offered, catAgain: !this.data.catAgain })
     this.catTimer = setTimeout(() => {
       this.setData({ catAction: '', catLine: '', offered: '' })
       this.resumeCat()

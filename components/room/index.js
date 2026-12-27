@@ -93,9 +93,9 @@ Component({
         // Storage may be disabled. Keep the default look available for play.
       }
       this.setData({ space: 'home', otherRooms: null, ...this.saved })
+      this.loadCat()
       this.updateWallet()
       this.setData({ fitted: studio.fitted(this.saved.layout, this.data.pieces) })
-      this.loadCat()
       this.startDay('home')
     },
     ready() { this.measure() },

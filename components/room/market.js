@@ -3,7 +3,7 @@ const { readFarm, groceries, buyGrocery } = require('./farm')
 const key = 'tuantuan.market'
 const spaces = [
   { id: 'home', label: '小屋', price: 0, art: 'room', hint: '原有的三款背景都在这里。' },
-  { id: 'balcony', label: '暖阳台', price: 2000, art: 'balcony', hint: '靠着花架，和小乖一起晒太阳。' },
+  { id: 'balcony', label: '暖阳台', price: 2000, art: 'balcony', hint: name => '靠着花架，和' + name + '一起晒太阳。' },
   { id: 'bakery', label: '烘焙间', price: 3000, art: 'bakery', hint: '单独布置甜点屋，农场做菜仍免费。' },
   { id: 'orchard', label: '樱花庭院', price: 8000, art: 'orchard', hint: '在花树下给一家人留一片草地。' },
 ]
@@ -37,7 +37,7 @@ function selection(date) {
   const seed = Math.imul(n ^ (n >>> 8), 2654435761) >>> 0
   return { special: permanent[(seed >>> 16) % permanent.length].id, limited: limited[Math.abs(n) % limited.length].id }
 }
-function shelves(w, date) {
+function shelves(w, date, catName) {
   const picks = selection(date)
   const products = goods.map(item => {
     const bought = w.owned.includes(item.id)
@@ -47,7 +47,7 @@ function shelves(w, date) {
     return { ...item, department: tabs[item.type], tier: item.tier || '普通', original: item.price,
       icon: item.type === 'piece' ? item.id : 'mini-' + item.id, price, bought, special, available,
       hint: item.type === 'piece' ? '购买后可在小屋自由摆放、互动。' :
-        tabs[item.type] === 'pet' ? '领养小乖后可在小窝反复换用。' : '购买后可在团团的衣柜反复搭配。' }
+        tabs[item.type] === 'pet' ? '领养' + catName + '后可在小窝反复换用。' : '购买后可在团团的衣柜反复搭配。' }
   })
   const supplies = groceries.map(item => ({ ...item, department: 'daily', icon: item.id,
     tier: '普通', original: item.price, stock: w.farm?.bag[item.id] || 0, available: true,
@@ -58,7 +58,7 @@ const tasks = [
   { id: 'hop', label: '点团团，让她蹦一下', icon: 'mini-bow' },
   { id: 'hug', label: '抱抱团团', icon: 'mini-sprout' },
   { id: 'combo', label: '揍狮子打出 5 连击', icon: 'hammer' },
-  { id: 'care', label: '摸摸、喂食或陪小乖玩', icon: 'kitty-icon' },
+  { id: 'care', label: name => '摸摸、喂食或陪' + name + '玩', icon: 'kitty-icon' },
   { id: 'design', label: '保存一次造型或布置', icon: 'closet' },
 ]
 const reward = 10
@@ -94,12 +94,12 @@ function read(value = wx.getStorageSync(key)) {
   return wallet
 }
 
-function badges(w) {
+function badges(w, catName) {
   return [
     ['第一根萝卜', '第一次获得萝萝币', 'luoluo', w.balance || w.owned.length || Number(!!(w.farm && w.farm.traded)), 1],
     ['鬃毛爆炸', '一次打出 20 连击', 'hammer', Number(w.streak20), 1],
     ['抱抱收藏家', '累计 3 天抱抱团团', 'mini-bow', w.hugs, 3],
-    ['小乖的依靠', '累计 3 天照顾小乖', 'kitty-icon', w.cares, 3],
+    [catName + '的依靠', '累计 3 天照顾' + catName, 'kitty-icon', w.cares, 3],
     ['满载而归', '兑换 3 件好物', 'closet', w.owned.length, 3],
     ['小铺收藏家', '集齐首批 6 件好物', 'medal', starter.filter(g => w.owned.includes(g.id)).length, 6],
   ].map(([label, hint, icon, count, target]) => ({
@@ -110,15 +110,16 @@ function badges(w) {
 function totals(w, date) {
   return w.ledger?.date === date ? w.ledger : { date, income: 0, expense: 0 }
 }
-function display(w, department = 'all') {
+function display(w, department = 'all', catName = '小猫') {
   const now = new Date()
   const date = day(now)
   const done = w.day === date ? w.done : []
-  const awards = badges(w)
+  const awards = badges(w, catName)
   const { income, expense } = totals(w, date)
-  const rooms = spaces.map(s => ({ ...s, open: !s.price || !!w.expanded?.includes(s.id),
+  const rooms = spaces.map(s => ({ ...s, hint:typeof s.hint === 'function' ? s.hint(catName) : s.hint,
+    open: !s.price || !!w.expanded?.includes(s.id),
     gap: Math.max(0, s.price - w.balance), progress: s.price ? Math.min(100, 100 * w.balance / s.price) : 100 }))
-  const products = shelves(w, now)
+  const products = shelves(w, now, catName)
   const featured = products.filter(g => g.special || (g.tier === '限定' && g.available))
   const picks = ['tea', 'tulip', 'sunset', 'mat', 'sprout'].map(id => products.find(g => g.id === id))
   const visible = department === 'all'
@@ -128,7 +129,7 @@ function display(w, department = 'all') {
   return {
     rooms, wish: rooms.find(s => s.id === w.wish) || {},
     rewardDay: w.day, balance: w.balance, owned: w.owned, awards, earnedCount: awards.filter(b => b.earned).length,
-    daily: tasks.map(t => ({ ...t, complete: done.includes(t.id) })), todayEarned: done.length * reward,
+    daily: tasks.map(t => ({ ...t, label:typeof t.label === 'function' ? t.label(catName) : t.label, complete: done.includes(t.id) })), todayEarned: done.length * reward,
     income, expense, net: income - expense, shopDate: date, products, visible, collectionSize: goods.length,
   }
 }
@@ -157,7 +158,7 @@ const methods = {
       const changed = planter !== !!this.data.hasPlanter || this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
       const inventory = changed ? this.inventory(w.owned, planter) : {}
       const garden = this.data.mode === 'farm' && w.farm ? this.farmView(w.farm) : {}
-      this.setData({ ...display(w, this.data.department), walletError: '', ...inventory, ...garden })
+      this.setData({ ...display(w, this.data.department, this.data.catName), walletError: '', ...inventory, ...garden })
       return result
     } catch (error) {
       this.setData({ walletError: '萝萝币存档读写失败，未更改余额。请重试。' })
@@ -251,7 +252,7 @@ const methods = {
     let error = ''
     const purchased = this.updateWallet(w => {
       const now = new Date()
-      const item = shelves(w, now).find(g => g.id === d.id)
+      const item = shelves(w, now, this.data.catName).find(g => g.id === d.id)
       if (!item || !item.available || day(now) !== d.date || item.price !== d.unit) {
         error = '今日上新了，请重新确认商品和价格。'
         return false

@@ -1043,7 +1043,7 @@ const methods = {
     let line, trick = '', icon = 'treat'
     if (who === 'kitty') {
       trick = Math.random() < .5 ? 'hide' : 'purr'
-      line = trick === 'hide' ? '小乖叼着猫条钻进篮子啦！' : '小乖吃着猫条，呼噜噜～'
+      line = this.data.catName + (trick === 'hide' ? '叼着猫条钻进篮子啦！' : '吃着猫条，呼噜噜～')
     } else {
       if (!id) return this.setData({ picnicLine: '先从下方挑一样好吃的吧。' })
       if (approvedRev === undefined && P.pick(this.farmSave,id) >= 2) {
@@ -1435,7 +1435,7 @@ const methods = {
       if (op === 'use' && item.type !== 'decor') {
         const drink = item.type === 'drink'
         note = drink ? '咕嘟咕嘟，' + item.label + '真好喝！' : '啊呜一口，' + item.label + '真香！'
-        if (this.data.hasCat && this.data.picnic) note += '小乖也有猫条！'
+        if (this.data.hasCat && this.data.picnic) note += this.data.catName + '也有猫条！'
         clearTimeout(this.tasteTimer)
         this.setData({ serving: id, tasting: drink ? 'sip' : 'bite' })
         this.tasteTimer = setTimeout(() => this.setData({ tasting: '' }), 2500)

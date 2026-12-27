@@ -1,6 +1,6 @@
 <view class="screen">
   <view class="{{tab === 'home' || tab === 'kitten' || tab === 'farm' || tab === 'shop' ? '' : 'room-away'}}">
-    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:back="visitHome" bind:trip="shopTrip" bind:farm="visitFarm" />
+    <tuantuan-room id="my-room" mood="{{moodId}}" bind:hug="giveHug" bind:visit="visitCat" bind:catname="onCatName" bind:back="visitHome" bind:trip="shopTrip" bind:farm="visitFarm" />
   </view>
   <view class="content" wx:if="{{tab === 'home'}}">
     <button class="farm-link" bindtap="visitFarm" hover-class="press">
@@ -9,7 +9,7 @@
     </button>
     <view class="game-links">
       <button class="game-link to-stars" data-game="stars" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/wish.png" aria-hidden="true" />团团接星星 ›</button>
-      <button class="game-link to-pond" data-game="fishing" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/peachfin.png" aria-hidden="true" />小乖钓鱼 ›</button>
+      <button class="game-link to-pond" data-game="fishing" bindtap="openGame" hover-class="press"><image class="game-icon" src="/assets/room/peachfin.png" aria-hidden="true" />{{catName}}钓鱼 ›</button>
     </view>
     <view class="greeting">团团，今天心情怎么样？</view>
     <view class="moods" aria-label="选一个现在的心情">
@@ -228,7 +228,7 @@
   <view wx:if="{{game}}" class="arcade {{game}} {{roundState}}">
     <view class="game-toolbar">
       <button class="game-back" bindtap="leaveGame">‹ 小屋</button>
-      <view class="game-name">{{game === 'stars' ? '团团接星星' : '小乖钓鱼'}}</view>
+      <view class="game-name">{{game === 'stars' ? '团团接星星' : catName + '钓鱼'}}</view>
       <button class="game-pause" wx:if="{{roundState === 'playing'}}" bindtap="pauseGame">暂停</button>
       <view wx:else class="game-clock">{{roundState === 'paused' ? '暂停中' : '30 秒'}}</view>
     </view>

@@ -34,7 +34,8 @@ function setup(t, storage = new Map()) {
     ...component.methods,
     data: { ...component.data },
     setData(update) { Object.assign(this.data, update) },
-    triggerEvent(name) {
+    triggerEvent(name, detail) {
+      if (name === 'catname') return page.onCatName({detail})
       assert.equal(name, 'hug')
       page.giveHug()
     },
@@ -389,6 +390,79 @@ test('adoption is explicit, survives remount and keeps only a snapshot', t => {
   assert.equal(room.data.cat.bed, 'lemon')
   assert.equal(room.data.cat.collar, 'pink')
   assert.equal(room.data.appetite, '吃饱啦')
+})
+
+test('cat name follows the kitten through care, daily tasks, picnic, diary and fishing', t => {
+  const {room,page,storage,deal} = garden(t,250)
+  page.switchTab('kitten')
+  room.adopt()
+  care(room,'kibble')
+  care(room,'collar')
+  const before = structuredClone(storage.get(catKey))
+  room.editCatName()
+  room.typeCatName({detail:{value:' 芝麻汤圆 '}})
+  room.saveCatName()
+  const name = '芝麻汤圆'
+  assert.deepEqual(storage.get(catKey),{...before,name})
+  assert.equal(page.data.tabs.find(t=>t.id==='kitten').label,name)
+  assert.ok(room.data.daily.find(t=>t.id==='care').label.includes(name))
+  assert.ok(room.data.awards.some(a=>a.label.includes(name) && a.hint.includes(name)))
+  assert.ok(room.data.rooms.find(r=>r.id==='balcony').hint.includes(name))
+  assert.ok(room.data.products.find(p=>p.id==='sunset').hint.includes(name))
+  room.catReact('miss')
+  assert.ok(room.data.catLine.includes(name))
+  care(room,'bed')
+  assert.equal(storage.get(catKey).name,name)
+  page.visitFarm()
+  deal('buy','mat')
+  room.goFarm(event({panel:'outing'}))
+  room.shareDish(event({diner:'kitty'}))
+  assert.ok(room.data.picnicLine.includes(name))
+  page.switchTab('diary')
+  page.logWater(event({ml:200}))
+  assert.ok(page.data.hint.includes(name))
+  page.visitHome()
+  page.openGame(event({game:'fishing'}))
+  page.startGame()
+  page.reel()
+  page.reel()
+  assert.ok(page.data.message.includes(name))
+})
+
+test('cat name validates before saving, survives reload and can revert to the original snapshot', t => {
+  const {room,page,storage} = setup(t)
+  room.openCat()
+  room.adopt()
+  const original = structuredClone(storage.get(catKey))
+  const save = value => {
+    room.editCatName()
+    room.typeCatName({detail:{value}})
+    room.saveCatName()
+  }
+  for (const value of ['  ','名字太长啦','<b>']) {
+    save(value)
+    assert.ok(room.data.catNameError)
+    assert.deepEqual(storage.get(catKey),original)
+  }
+  const write = t.mock.method(wx,'setStorageSync',()=>{throw Error('full')})
+  save('小满')
+  assert.match(room.data.catNameError,/未保存/)
+  assert.equal(page.data.catName,'小乖')
+  write.mock.restore()
+  room.saveCatName()
+  room.closeCat()
+  component.lifetimes.attached.call(room)
+  room.openCat()
+  assert.equal(room.data.catName,'小满')
+  room.editCatName()
+  room.resetCatName()
+  room.cancelCatName()
+  assert.equal(room.data.catName,'小满')
+  room.editCatName()
+  room.resetCatName()
+  room.saveCatName()
+  assert.equal(page.data.catName,'小乖')
+  assert.deepEqual(storage.get(catKey),original)
 })
 
 test('hunger changes after 4 and 8 hours, snacks affect mood only, mood fades after 15 min', t => {

@@ -21,7 +21,7 @@
   <button wx:if="{{mode === 'kitten'}}" class="corner cat-back" aria-label="返回小屋" bindtap="leaveKitten" hover-class="press">
     <image class="corner-icon" src="/assets/room/kitty-back.png" aria-hidden="true" />
   </button>
-  <view wx:if="{{mode === 'kitten'}}" class="cat-speech" aria-live="polite">{{catLine || (hasCat ? (appetite === '想吃饭' ? '把猫粮拖给小乖吧！' : '点点小乖，摸摸头～') : '喵～我叫小乖！')}}</view>
+  <view wx:if="{{mode === 'kitten'}}" class="cat-speech" aria-live="polite">{{catLine || (hasCat ? (appetite === '想吃饭' ? '把猫粮拖给' + catName + '吧！' : '点点' + catName + '，摸摸头～') : '喵～我叫' + catName + '！')}}</view>
   <button wx:if="{{mode === 'closet' || (mode === 'decor' && !tour.id)}}" class="corner reset-design" bindtap="resetDesign" aria-label="预览初始搭配" hover-class="press">
     <image class="corner-icon" src="/assets/icons/swap.png" aria-hidden="true" />
   </button>
@@ -84,10 +84,10 @@
       <image wx:if="{{catAction === 'bath'}}" class="layer foam" src="/assets/room/kitty-foam.png" aria-hidden="true" />
       <image wx:if="{{action === 'using-nest' || catAction === 'stroke' || catAction === 'rub' || catAction === 'knead' || catAction === 'adopt'}}" class="cat-heart" src="/assets/icons/heart.png" aria-hidden="true" />
       <text wx:if="{{catAction === 'sleep'}}" class="snore">Zzz</text>
-      <button wx:if="{{mode === 'kitten' && hasCat}}" class="target touch-cat" bindtap="care" data-care="stroke" aria-label="摸摸小乖" hover-class="none"></button>
+      <button wx:if="{{mode === 'kitten' && hasCat}}" class="target touch-cat" bindtap="care" data-care="stroke" aria-label="摸摸{{catName}}" hover-class="none"></button>
     </view>
     <image wx:if="{{!mode && layout.nest}}" class="layer nest-rim" src="/assets/room/nest.png" aria-hidden="true" />
-    <button wx:if="{{!mode}}" class="target visit-cat" bindtap="visitKitten" aria-label="去小乖的小窝" hover-class="none"></button>
+    <button wx:if="{{!mode}}" class="target visit-cat" bindtap="visitKitten" aria-label="去{{catName}}的小窝" hover-class="none"></button>
   </view>
   <image wx:if="{{offered || catAction === 'play'}}" class="cat-prop" src="/assets/room/{{offered || 'kitty-toy'}}.png" aria-hidden="true" />
   <view wx:if="{{action === 'using-cot'}}" class="quilt">☾　✦　☾</view>
@@ -153,7 +153,7 @@
 <button wx:if="{{!mode}}" class="cat-entry" bindtap="visitKitten" hover-class="press">
   <image class="portrait" src="/assets/room/kitty-icon.png" aria-hidden="true" />
   <view class="entry-copy">
-    <view class="entry-name">{{hasCat ? '小乖的小窝' : '小白猫来敲门啦'}}</view>
+    <view class="entry-name">{{hasCat ? catName + '的小窝' : '小白猫来敲门啦'}}</view>
     <view class="entry-sub">{{hasCat ? (stage + ' · 亲密度 ' + cat.bond) : '团团，想养一只小猫吗？'}}</view>
   </view>
   <view class="go-kitty">{{hasCat ? '去看看' : '去领养'}} ›</view>
@@ -161,20 +161,36 @@
 <view wx:if="{{mode === 'kitten'}}" class="nursery">
   <view wx:if="{{catWarning}}" class="notice" aria-live="polite">{{catWarning}}</view>
   <view wx:if="{{!hasCat}}" class="welcome">
-    <view class="welcome-title">带小乖回家</view>
+    <view class="welcome-title">带{{catName}}回家</view>
     <view>它喜欢小鱼干，也喜欢趴在狮子头上睡觉。</view>
     <view>每天第一次照顾会增加亲密度，晚回来也没关系。</view>
-    <button wx:if="{{!catWarning}}" class="adopt" bindtap="adopt" hover-class="press">领养小乖</button>
+    <button wx:if="{{!catWarning}}" class="adopt" bindtap="adopt" hover-class="press">领养{{catName}}</button>
   </view>
   <view wx:if="{{hasCat}}" class="pet-panel">
+    <view wx:if="{{!editingCatName}}" class="cat-profile">
+      <view>{{catName}}<text class="cat-stage">{{stage}}</text></view>
+      <button class="edit-cat-name" bindtap="editCatName" aria-label="给{{catName}}改名">改名</button>
+    </view>
+    <view wx:else class="cat-editor">
+      <view class="farm-between">
+        <view>给小猫改名</view>
+        <button class="name-reset" bindtap="resetCatName">恢复默认名</button>
+      </view>
+      <view class="cat-form">
+        <input class="cat-input" type="text" autocomplete="off" value="{{catNameDraft}}" bindinput="typeCatName" aria-label="小猫名字" placeholder="输入新名字" />
+        <button class="cancel-cat-name" bindtap="cancelCatName">取消</button>
+        <button class="save-cat-name" bindtap="saveCatName">保存</button>
+      </view>
+      <view class="name-guide {{catNameError ? 'name-error' : ''}}" aria-live="polite">{{catNameError || '可使用 1～4 个汉字、字母或数字'}}</view>
+    </view>
     <view class="cat-status">
       <view class="meter belly"><image class="meter-icon" src="/assets/room/kibble.png" aria-hidden="true" />{{appetite}}</view>
       <view class="meter mood-cat"><image class="meter-icon" src="/assets/room/kitty-icon.png" aria-hidden="true" />{{catAction === 'sleep' ? '睡着啦' : (happy ? '开心' : '自在')}}</view>
       <view class="meter affinity"><image class="meter-icon" src="/assets/icons/heart.png" aria-hidden="true" />亲密 {{cat.bond}}</view>
     </view>
-    <view class="pet-info">{{stage}} · {{cat.bond >= 4 ? '摸摸头，试试踩奶和蹭蹭' : (cat.bond >= 2 ? '已学会踩奶，亲密 4 解锁蹭蹭' : '每天首次照顾 +1，亲密 2 解锁踩奶')}}</view>
+    <view class="pet-info">{{cat.bond >= 4 ? '摸摸头，试试踩奶和蹭蹭' : (cat.bond >= 2 ? '已学会踩奶，亲密 4 解锁蹭蹭' : '每天首次照顾 +1，亲密 2 解锁踩奶')}}</view>
     <view class="snacks">
-      <view class="food-hint">点一下，或拖给小乖</view>
+      <view class="food-hint">点一下，或拖给{{catName}}</view>
       <view class="food-list">
         <button wx:for="{{food}}" wx:key="id" class="food-card {{draggingFood === item.id ? 'picked' : ''}}" data-care="{{item.id}}" hover-class="none"
           bindtap="tapFood" bindtouchstart="startFood" catchtouchmove="moveFood" bindtouchend="finishFood" bindtouchcancel="cancelFood">
@@ -400,7 +416,7 @@
       <image class="layer" src="/assets/room/lion.png" aria-hidden="true" />
       <image class="layer" src="/assets/room/{{diner === 'lion' || picnicTrick === 'sneaky' ? 'smile' : 'eyes'}}.png" aria-hidden="true" />
     </button>
-    <button wx:if="{{hasCat}}" class="dine-kitty" bindtap="shareDish" data-diner="kitty" aria-label="给小乖猫条">
+    <button wx:if="{{hasCat}}" class="dine-kitty" bindtap="shareDish" data-diner="kitty" aria-label="给{{catName}}猫条">
       <image class="layer" src="/assets/room/kitty-icon.png" aria-hidden="true" />
     </button>
     <image class="picnic-basket" src="/assets/room/basket.png" aria-hidden="true" />
@@ -431,7 +447,7 @@
       <block wx:if="{{hasMat}}">
         <view class="farm-between serve-actions">
           <button class="feed-btn" data-diner="bunny" bindtap="shareDish">喂团团</button>
-          <button wx:if="{{hasCat}}" class="feed-btn cat-snack" data-diner="kitty" bindtap="shareDish">喂小乖猫条</button>
+          <button wx:if="{{hasCat}}" class="feed-btn cat-snack" data-diner="kitty" bindtap="shareDish">喂{{catName}}猫条</button>
           <button class="feed-btn feed-lion" data-diner="lion" bindtap="shareDish">喂小狮子</button>
         </view>
         <view class="seed-card basket-panel">

@@ -217,7 +217,7 @@ const methods = {
     r.cast = null
     r.until = elapsed + 900
     if (elapsed < r.bite || elapsed >= r.deadline) {
-      this.setData({ hook: 'missed', message: '太早啦！小乖钓到了空气。', mood: 'oops' })
+      this.setData({ hook: 'missed', message: '太早啦！' + this.data.catName + '钓到了空气。', mood: 'oops' })
       return
     }
     const roll = Math.random()

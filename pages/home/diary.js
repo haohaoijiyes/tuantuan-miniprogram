@@ -131,10 +131,10 @@ function report(life, moods, choices, date, metric) {
 
 const emptyForm = { id: '', kind: '', title: '', date: '', time: '', startDate: '', startTime: '', value: '', meal: '', mood: '' }
 const data = {
-  tab: 'home',
+  tab: 'home', catName:'小猫',
   tabs: [
     { id: 'home', label: '小屋', icon: 'room/cottage' },
-    { id: 'kitten', label: '小乖', icon: 'room/kitty-icon' },
+    { id: 'kitten', label: '小猫', icon: 'room/kitty-icon' },
     { id: 'farm', label: '农场', icon: 'room/seedling' },
     { id: 'shop', label: '小铺', icon: 'room/luoluo' },
     { id: 'diary', label: '日记', icon: 'icons/book' },
@@ -170,6 +170,10 @@ function makeEntry(form, id) {
 }
 
 const methods = {
+  onCatName(event) {
+    const catName = event.detail.name
+    this.setData({catName, tabs:this.data.tabs.map(t => t.id === 'kitten' ? {...t,label:catName} : t)})
+  },
   navigate(event) { this.switchTab(event.currentTarget.dataset.tab) },
   visitCat() { this.switchTab('kitten') },
   visitHome() { this.switchTab('home') },
@@ -372,7 +376,7 @@ const methods = {
     }
     const hint = form.id ? '记录已更新。' : {
       meal: '小狮子也端起了饭碗！',
-      water: (this.data.hasKitten ? '小乖陪你喝水啦！' : '团团喝水啦！') + ' +' + row.value + ' ml',
+      water: (this.data.hasKitten ? this.data.catName + '陪你喝水啦！' : '团团喝水啦！') + ' +' + row.value + ' ml',
       sleep: '睡了' + (kind === 'sleep' ? duration(minutes(row.start, row.when)) : '') + '，记在醒来这天。',
       weight: '已记下体重。',
     }[kind]

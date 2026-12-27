@@ -390,7 +390,7 @@ button::after { border: 0; }
 .save-design, .end-tour, .adopt { width: 64%; background: #ffb2bb; box-shadow: 0 6rpx #c77576, inset 0 6rpx #ffd5d8; }
 .notice { color: #a73526; font-size: 26rpx; padding-top: 20rpx; text-align: center; }
 
-/* 小乖在小屋里坐在两位伙伴中间。进入猫窝时给它留出喂食和玩耍的空间。 */
+/* 小猫在小屋里坐在两位伙伴中间。进入猫窝时给它留出喂食和玩耍的空间。 */
 .cat-spot {
   position: absolute;
   z-index: 3;
@@ -516,6 +516,16 @@ button::after { border: 0; }
   font-weight: bold;
 }
 .nursery { margin: 0 36rpx; }
+.cat-profile, .cat-form { display:flex; align-items:center; justify-content:space-between; gap:14rpx; }
+.cat-profile, .cat-editor { font-size:32rpx; font-weight:700; color:#593327; margin:0 0 16rpx; }
+.cat-stage { font-size:24rpx; margin-left:16rpx; color:#537360; font-weight:500; }
+.edit-cat-name, .cat-form button { color:#774527; font-size:26rpx; font-weight:700; line-height:68rpx; padding:0 26rpx; border-radius:34rpx; background:#fff0d6; border:2rpx solid #efcca4; }
+.cat-editor { background:#fffaf0; border:2rpx solid #efd8b5; border-radius:28rpx; padding:10rpx 22rpx 16rpx; }
+.name-reset { font-size:25rpx; color:#874832; line-height:66rpx; }
+.cat-input { flex:1; min-width:0; font-size:16px; border-radius:18rpx; border:2rpx solid #d2a376; padding:0 18rpx; height:78rpx; color:#593327; background:#fff; }
+.cat-form .save-cat-name { background:#cdf3dc; border-color:#92c7a9; color:#285c42; }
+.name-guide { font-size:24rpx; margin-top:12rpx; color:#805847; font-weight:400; }
+.name-error { color:#a73526; }
 .welcome {
   text-align: center;
   font-size: 25rpx;

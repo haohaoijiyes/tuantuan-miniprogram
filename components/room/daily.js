@@ -6,12 +6,12 @@ const weather = [
 const moments = [
   { action: 'stretch', line: '小狮子伸了个大懒腰。' },
   { action: 'sway', line: '跟团团一起，左摇右摆～' },
-  { action: 'rub', line: '小乖蹭了蹭狮子的鬃毛。' },
-  { action: 'peek', line: '小乖在跟团团捉迷藏！' },
+  { action: 'rub', line: name => name + '蹭了蹭狮子的鬃毛。' },
+  { action: 'peek', line: name => name + '在跟团团捉迷藏！' },
 ]
 const activities = {
   sofa: '沙发好软，挤一挤吧！', cot: '嘘，团团在做甜甜的梦。', lamp: '暖灯亮啦，靠近一点～',
-  pot: '小绿植喝饱水啦。', planter: '团团给小花浇了水。', nest: '猫窝准备好啦，去领养小乖吧！',
+  pot: '小绿植喝饱水啦。', planter: '团团给小花浇了水。', nest: name => '猫窝准备好啦，去领养' + name + '吧！',
   books: '从前有一只爱吃布丁的兔子…', cloud: '碰一碰云朵，变个天气！',
   flowerCart: '满车的花，送给今天的团团。',
   teaStand: '团团给大家分点心啦！', chime: '叮铃～风从窗前跑过去了。', swing: '荡高一点，摸摸云！',
@@ -51,7 +51,7 @@ const methods = {
         const options = moments.slice(0, this.data.hasCat && !this.data.layout.nest ? 4 : 2).filter(m => m.action !== this.lastMoment)
         const moment = options[Math.floor(Math.random() * options.length)]
         this.lastMoment = moment.action
-        this.react(moment.action, moment.line)
+        this.react(moment.action, typeof moment.line === 'function' ? moment.line(this.data.catName) : moment.line)
       }
       this.dayTimer = setTimeout(tick, 22000)
     }
@@ -81,8 +81,8 @@ const methods = {
       this.setSky({ currentTarget: { dataset: { sky: weather[i % 4 + 1].id } } })
     }
     this.setData({ dailyPanel: '' })
-    const line = id === 'nest' && this.data.hasCat ? '小乖窝好啦，呼噜噜～' : activities[id]
-    this.react('using-' + id, line)
+    const line = id === 'nest' && this.data.hasCat ? this.data.catName + '窝好啦，呼噜噜～' : activities[id]
+    this.react('using-' + id, typeof line === 'function' ? line(this.data.catName) : line)
   },
 }
 module.exports = { data, methods, sky }
