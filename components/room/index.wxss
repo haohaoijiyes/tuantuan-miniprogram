@@ -1044,9 +1044,21 @@ button::after { border: 0; }
 .farm-toggle[aria-pressed=true], .grade-options [aria-pressed=true] { background:#ffda91; color:#764321; }
 .mini-row, .make-product, .care-tools { display:flex; align-items:center; padding:10rpx 0; }
 .mini-row .seed-icon, .make-product .seed-icon { margin:0; flex-shrink:0; }
-.make-product { width:100%; background:#e6f5e8; margin:8rpx 0; padding:6rpx 16rpx; box-sizing:border-box; color:#2e5a44; gap:14rpx; border-radius:22rpx; font-size:25rpx; }
+.make-product {
+  display:grid; grid-template-columns:58rpx 1fr 40rpx 58rpx 1fr 84rpx; align-items:center;
+  width:100%; background:#e6f5e8; margin:10rpx 0; padding:12rpx 14rpx; box-sizing:border-box;
+  color:#2e5a44; gap:8rpx; border-radius:22rpx; font-size:26rpx; line-height:1.4; text-align:left;
+}
 .make-product .seed-icon { width:58rpx; height:58rpx; }
-.make-product span:last-child:not(:first-of-type) { margin-left:auto; font-weight:bold; }
+.work-part, .work-start { font-weight:bold; }
+.work-arrow { text-align:center; font-size:31rpx; }
+.work-start { text-align:right; }
+.work-sub { font-size:23rpx; font-weight:normal; }
+.flavor-blueberryJam { filter:hue-rotate(246deg) saturate(.83); }
+.flavor-peachJam { filter:hue-rotate(329deg) saturate(.8) brightness(1.14); }
+.flavor-pineappleJam { filter:hue-rotate(49deg) brightness(1.26); }
+.flavor-goatCheese { filter:saturate(.22) brightness(1.13); }
+.flavor-richCheese { filter:hue-rotate(-22deg) saturate(1.2); }
 .make-product:disabled,.stock-act:disabled { color:#896754; background:#f4ece2; }
 .atlas-item { text-align:center; font-size:23rpx; box-sizing:border-box; }
 .perk { padding:5rpx 14rpx; font-size:25rpx; line-height:38rpx; color:#855c46; }

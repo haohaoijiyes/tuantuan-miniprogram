@@ -475,7 +475,7 @@
         <view class="stock-info">普通 / 优良 / 精品 / 传说分别卖 1、1.5、2.5、5 倍。慢养更容易出高品质。</view>
         <view class="seed-rack">
           <view wx:for="{{atlas}}" wx:key="id" class="seed atlas-item">
-            <image class="seed-icon" src="/assets/room/{{item.id}}.png" />{{item.label}}
+            <image class="seed-icon flavor-{{item.id}}" src="/assets/room/{{item.icon}}.png" />{{item.label}}
             <view class="seed-count">{{item.grade}}</view>
           </view>
         </view>
@@ -484,7 +484,7 @@
     <view wx:if="{{farmPanel === 'work'}}">
       <view wx:for="{{machines}}" wx:key="id" class="seed-card workshop">
         <view class="mini-row">
-          <image class="stock-img" src="/assets/room/{{item.id}}.png" />
+          <image class="stock-img flavor-{{item.output || ''}}" src="/assets/room/{{item.icon || item.id}}.png" />
           <view class="stock-name">{{item.name}}
             <view class="stock-info">{{item.busy ? item.product : '一份用时 ' + item.time + ' · 保留品质'}}</view>
           </view>
@@ -493,9 +493,12 @@
         </view>
         <view wx:if="{{!item.busy}}" class="{{item.owned ? 'installed' : 'uninstalled'}}">
           <button wx:for="{{item.choices}}" wx:key="input" class="make-product" data-op="process" data-id="{{item.machine}}" data-input="{{item.input}}" disabled="{{!item.have || !item.enabled}}" bindtap="farmAction">
-            <image class="seed-icon" src="/assets/room/{{item.output}}.png" />
-            <text>{{item.grade}}{{item.name}} ×{{item.count}} → {{item.product}}</text>
-            <text wx:if="{{item.enabled && item.have}}">开工 ›</text>
+            <image class="seed-icon" src="/assets/room/{{item.input}}.png" aria-hidden="true" />
+            <view class="work-part">{{item.name}}<view class="work-sub">库存 {{item.count}}</view></view>
+            <text class="work-arrow">→</text>
+            <image class="seed-icon flavor-{{item.output}}" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+            <view class="work-part">{{item.product}}<view class="work-sub">{{item.grade || '普通'}} {{item.price}} 币</view></view>
+            <text wx:if="{{item.enabled && item.have}}" class="work-start">开工 ›</text>
           </button>
         </view>
       </view>
@@ -716,8 +719,9 @@
       <view class="farm-heading">每日委托 · 零点更新</view>
       <view wx:for="{{tickets}}" wx:key="id" class="stock-row">
         <image class="stock-img" src="/assets/room/{{item.item}}.png" />
-        <view class="stock-name">{{item.title}} · {{item.pay}} 币
+        <view class="stock-name">{{item.title}} · {{item.have < item.qty && !item.done ? '预计 ' : ''}}{{item.pay}} 币
           <view class="stock-info">{{item.need}} · {{item.label}} {{item.have}}/{{item.qty}}</view>
+          <view wx:if="{{item.parts && !item.done}}" class="stock-info">交付 {{item.breakdown}}</view>
           <view class="stock-info">{{item.bonus}}</view>
         </view>
         <button class="stock-act selling" data-op="submit" data-id="{{item.id}}" data-date="{{item.date}}" disabled="{{item.done || item.have < item.qty}}" bindtap="farmAction">{{item.done ? '已交' : item.have >= item.qty ? '交单' : '未齐'}}</button>
@@ -737,7 +741,7 @@
     <view wx:if="{{farmPanel === 'bag' && !farmRows.length}}" class="farm-help">这里还没有物品，去农场收获或到集市补货吧。</view>
     <view wx:if="{{farmPanel === 'cook' && !farmRows.length}}" class="farm-help">暂时没有能做的菜，点「全部」看看缺哪些食材。</view>
     <view wx:for="{{farmRows}}" wx:key="id" class="stock-row {{farmPanel === 'cook' ? 'recipe-row' : ''}} {{item.id === cafe.dish ? 'requested' : ''}}">
-      <view class="stock-img {{item.isSeed ? 'seed-packet' : 'stock-picture'}}"><image src="/assets/room/{{item.icon}}.png" aria-hidden="true" /></view>
+      <view class="stock-img {{item.isSeed ? 'seed-packet' : 'stock-picture'}}"><image class="flavor-{{item.id}}" src="/assets/room/{{item.icon}}.png" aria-hidden="true" /></view>
       <view class="stock-name">{{item.label}} <text wx:if="{{farmPanel !== 'cook' || item.count}}" class="stock-num">{{farmPanel === 'bag' ? '×' : '库存 '}}{{item.count}}</text>
         <view wx:if="{{farmPanel === 'cook'}}" class="dish-rating">{{item.locked ? item.unlock : (item.made ? item.stars + ' · 做过 ' + item.made + ' 份' : '还没做过')}}</view>
         <view class="stock-info">{{item.info}}</view>
@@ -786,7 +790,7 @@
         </view>
         <view class="try-tier">{{deal.tier}}{{deal.special ? ' · 今日八折，原价 ' + deal.original : ''}}{{deal.department === 'daily' ? ' · 背包已有 ' + deal.stock + ' 份' : ''}}</view>
       </block>
-      <view wx:if="{{deal.op !== 'shop'}}" class="stock-img {{deal.isSeed ? 'seed-packet' : 'stock-picture'}}"><image src="/assets/room/{{deal.icon}}.png" aria-hidden="true" /></view>
+      <view wx:if="{{deal.op !== 'shop'}}" class="stock-img {{deal.isSeed ? 'seed-packet' : 'stock-picture'}}"><image class="flavor-{{deal.id}}" src="/assets/room/{{deal.icon}}.png" aria-hidden="true" /></view>
       <view class="farm-heading">{{deal.label}}</view>
       <view wx:if="{{deal.isSeed}}" class="stock-info">每袋 {{deal.unit}} 币 · 已有 {{deal.stock}} 袋{{deal.quickSeed ? ' · 买后自动选中' : ''}}</view>
       <view wx:if="{{deal.op === 'shop'}}" class="try-hint">{{deal.hint}}</view>

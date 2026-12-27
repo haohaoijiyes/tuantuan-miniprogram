@@ -98,13 +98,44 @@ function bond(f, pen, now, points) {
   return gained
 }
 const machines = [
-  { id: 'presser', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','fruitJam'],['blueberry','fruitJam'],['peach','fruitJam'],['pineapple','fruitJam']] },
+  { id: 'presser', family: 'fruitJam', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','strawberryJam'],['blueberry','blueberryJam'],['peach','peachJam'],['pineapple','pineappleJam']] },
   { id: 'mill', name: '磨坊', price: 600, lv: 1, seconds: 90, recipes: [['wheat','flour']] },
-  { id: 'dairy', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','cheese'],['goatMilk','cheese'],['richMilk','cheese']] },
+  { id: 'dairy', family: 'cheese', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','milkCheese'],['goatMilk','goatCheese'],['richMilk','richCheese']] },
   { id: 'loom', name: '织布机', price: 1000, lv: 2, seconds: 240, recipes: [['wool','cloth'],['cashmere','cloth']] },
   { id: 'press', name: '榨油机', price: 1500, lv: 3, seconds: 300, recipes: [['corn','oil'],['truffle','truffleOil']] },
   { id: 'cask', name: '酿造桶', price: 2000, lv: 4, seconds: 420, recipes: [['grape','brew'],['apple','vinegar']] },
 ]
+// Older saves have unflavoured stock and jobs. Keep those IDs as the generic
+// ingredient keys. A specific flavour in a recipe only accepts that exact item.
+const families = Object.fromEntries(machines.filter(m => m.family).map(m =>
+  [m.family, [m.family, ...m.recipes.map(pair => pair[1])]]))
+function stock(bag, id) {
+  return families[id] ? families[id].reduce((n, key) => n + (bag[key] || 0), 0) : bag[id] || 0
+}
+// Resolve the same stacks for the preview, the actual debit and order pricing.
+function materialPlan(f, id, qty, best, byId) {
+  const choices = families[id].map(byId).sort((a,b) => a.sell - b.sell)
+  const parts = []
+  for (const grade of best ? [3,2,1,0] : [0,1,2,3]) {
+    for (const item of choices) {
+      const amount = Math.min(qty, counts(f,item.id)[grade])
+      if (!amount) continue
+      parts.push({ id:item.id, grade, amount, label:item.label, unit:value(item,grade) })
+      qty -= amount
+      if (!qty) return parts
+    }
+  }
+  throw Error('Missing materials')
+}
+function consumePlan(f, parts) {
+  let sum = 0
+  for (const part of parts) {
+    change(f,part.id,part.grade,-part.amount)
+    sum += part.grade * part.amount
+  }
+  return sum
+}
+
 function duration(f, m) {
   const lv = level(f, 'craft')
   return Math.ceil(m.seconds * (lv >= 10 ? .7 : lv >= 5 ? .85 : 1))
@@ -116,10 +147,12 @@ function machineRows(f, now, byId, clock, best) {
     const choices = m.recipes.map(([input, output]) => {
       const grade = pick(f, input, best)
       return { enabled:job === null, machine:m.id, input, output, have: !!f.bag[input], grade: ranks[grade] || '',
-        name: byId(input).label, product: byId(output).label, count: f.bag[input] || 0 }
+        name: byId(input).label, product: byId(output).label, icon: m.family || output,
+        price: value(byId(output), grade ?? 0), count: f.bag[input] || 0 }
     })
     return { ...m, choices, owned: job !== undefined, busy: !!job, left,
       locked: level(f, 'craft') < m.lv, time: clock(duration(f, m)), wait: clock(left),
+      output: job?.output, icon: job && (m.family || job.output),
       product: job ? ranks[job.grade] + byId(job.output).label : '' }
   })
 }
@@ -164,12 +197,18 @@ function tickets(f, now, byId) {
     const [item, qty] = list[(date + i) % list.length]
     const min = i === 1 ? 1 : 0
     const product = byId(item)
-    const have = counts(f, item).slice(min).reduce((a,b) => a + b, 0)
-    const offer = have >= qty ? quote(f,product,qty,-1,min) : { total:value(product,min)*qty }
+    const have = families[item] ? stock(f.bag, item) : counts(f, item).slice(min).reduce((a,b) => a + b, 0)
+    const parts = families[item] && have >= qty ? materialPlan(f,item,qty,false,byId) : null
+    const offer = parts ? {
+      total: parts.reduce((sum,p) => sum + p.unit * p.amount, 0),
+      highest: parts[parts.length - 1].grade,
+      breakdown: parts.map(p => ranks[p.grade] + p.label + ' ×' + p.amount).join(' · '),
+    } : have >= qty ? quote(f,product,qty,-1,min) : { total:value(product,min)*qty }
     const pay = Math.round((offer.total + (advanced ? 90 : [12, 22, 40][i])) * (1 + Math.floor(level(f, 'trade') / 5) * .1))
     const seed = rareSeeds[(date + i) % 3]
     const done = f.requests?.day === date && f.requests.done.includes(i)
-    return { id: String(i), highest:offer.highest, breakdown:offer.breakdown, item, qty, pay, have, date, done, min, seed, label: product.label,
+    return { id: String(i), highest:offer.highest, breakdown:offer.breakdown, item, qty, pay, have, date, done, min, seed, parts,
+      label: families[item] ? '任意' + (item === 'fruitJam' ? '果酱' : '奶酪') : product.label,
       need: min ? '优良以上' : '任意品质', title: advanced ? '进阶急单' : ['邻里采购','品质委托','工坊急单'][i],
       bonus: i ? byId(seed).label + '种子' + (i === 2 ? ' · 有机会得花车' : '') : '经营经验 +3' }
   })
@@ -178,7 +217,8 @@ function submit(w, a, now, byId) {
   const f = w.farm
   const row = tickets(f, now, byId).find(r => r.id === a.id)
   if (!row || row.date !== a.date || f.requests?.day > row.date || row.done || row.have < row.qty) return '委托已变化或材料不足。'
-  take(f, row.item, row.qty, false, row.min)
+  if (row.parts) consumePlan(f,row.parts)
+  else take(f, row.item, row.qty, false, row.min)
   if (f.requests?.day !== row.date) f.requests = { day: row.date, done: [], advanced:level(f,'trade') >= 5 }
   f.requests.done.push(Number(row.id))
   train(f, 'trade', 3)
@@ -219,7 +259,7 @@ function restore(source, f, byId) {
         const m = machines.find(m => m.id === id)
         check(m)
         if (v !== null) {
-          check(record(v) && m.recipes.some(r => r[1] === v.output) && number(v.grade,3) && number(v.end))
+          check(record(v) && ((m.family && v.output === m.family) || m.recipes.some(r => r[1] === v.output)) && number(v.grade,3) && number(v.end))
           f.works[id] = { output: v.output, grade: v.grade, end: v.end }
           continue
         }
@@ -238,5 +278,5 @@ function restore(source, f, byId) {
     f.requests = { day, done: done.slice(), advanced }
   }
 }
-module.exports = { level, train, skillRows, ranks, counts, give, pick, take, change, value, quote, roll,
+module.exports = { families, stock, materialPlan, consumePlan, level, train, skillRows, ranks, counts, give, pick, take, change, value, quote, roll,
   hearts, bond, machines, machineRows, process, tickets, submit, rareSeeds, today, restore }

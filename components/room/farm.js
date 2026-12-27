@@ -20,9 +20,13 @@ const crops = [
   { id: 'rainbowCorn', label: '彩虹玉米', time: 600, sell: 35, rare: true },
 ]
 const crafted = [
-  ['fruitJam','果酱',28], ['flour','面粉',14], ['cheese','奶酪',24], ['cloth','布料',32],
+  ['fruitJam','原味果酱',28], ['cheese','原味奶酪',24],
+  ['strawberryJam','草莓酱',14,'fruitJam'], ['blueberryJam','蓝莓酱',42,'fruitJam'],
+  ['peachJam','蜜桃酱',40,'fruitJam'], ['pineappleJam','菠萝酱',44,'fruitJam'],
+  ['milkCheese','鲜奶酪',16,'cheese'], ['goatCheese','羊奶酪',32,'cheese'], ['richCheese','浓醇奶酪',70,'cheese'],
+  ['flour','面粉',14], ['cloth','布料',32],
   ['oil','玉米油',22], ['truffleOil','松露油',55], ['brew','葡萄果酿',40], ['vinegar','苹果醋',30],
-].map(([id,label,sell]) => ({ id, label, sell, type: 'material' }))
+].map(([id,label,sell,icon]) => ({ id, label, sell, icon, type: 'material' }))
 const produce = [
   ['honey','蜂蜜',12], ['goatMilk','羊奶',14], ['truffle','松露',24], ['goldEgg','金蛋',45],
   ['richMilk','特浓牛奶',48], ['jadeEgg','翡翠鸭蛋',52], ['cashmere','柔软羊绒',55],
@@ -65,6 +69,7 @@ const recipes = [
   { id: 'parfait', category: 'sweet', label: '蜜桃芭菲', need: { peach: 1, fruitJam: 1, milk: 1 }, type: 'food', sell: 78, unlock: 4 },
   { id: 'fizz', category: 'drink', label: '菠萝气泡饮', need: { pineapple: 1, vinegar: 1 }, type: 'drink', sell: 71, unlock: 3 },
   { id: 'waffle', category: 'sweet', label: '蜂蜜松饼', need: { flour: 1, honey: 1, goatMilk: 1 }, type: 'food', sell: 73, skill: 5 },
+  { id: 'pie', category: 'sweet', label: '草莓乳酪派', need: { strawberryJam: 1, goatCheese: 1, flour: 1 }, type: 'food', sell: 88, skill: 6 },
   { id: 'snowCake', category: 'sweet', label: '白雪蛋糕', need: { snowBerry: 1, flour: 1, cheese: 1 }, type: 'food', sell: 128, skill: 10, hidden: true, grade: 2 },
   { id: 'risotto', category: 'meal', label: '金穗焗饭', need: { goldPumpkin: 1, truffleOil: 1, cheese: 1 }, type: 'food', sell: 150, stars: 3, hidden: true },
   { id: 'aurora', category: 'drink', label: '极光果露', need: { rainbowCorn: 1, brew: 1, wildHoney: 1 }, type: 'drink', sell: 150, stars: 4, hidden: true },
@@ -285,11 +290,19 @@ function plots(f, now) {
       slow: slowPlot(field), text: seconds ? clock(seconds) + (field.watered ? (wait ? '' : ' · 施肥') : ' · 浇水') : '收获 ×' + yieldOf(field) }
   })
 }
-function materials(item, qty) {
-  return Object.entries(item.need).map(([id, n]) => byId(id).label + ' ×' + n * qty).join(' · ')
+const ingredientName = id => ({ fruitJam:'任意果酱', cheese:'任意奶酪' }[id] || byId(id).label)
+function materials(item, qty, f, best) {
+  return Object.entries(item.need).map(([id, n]) => {
+    if (!P.families[id]) return byId(id).label + ' ×' + n * qty
+    return P.materialPlan(f,id,n * qty,best,byId).map(p => P.ranks[p.grade] + p.label + ' ×' + p.amount).join(' · ')
+  }).join(' · ')
 }
-function ingredients(item, bag) {
-  return Object.keys(item.need).map(id => byId(id).label + ' ' + (bag[id] || 0) + '/' + item.need[id]).join('  ·  ')
+function ingredients(item, f, best) {
+  return Object.entries(item.need).map(([id, n]) => {
+    const have = P.stock(f.bag,id)
+    const next = P.families[id] && have ? P.materialPlan(f,id,1,best,byId)[0].label : ''
+    return ingredientName(id) + ' ' + have + '/' + n + (next ? '（先用' + next + '）' : '')
+  }).join('  ·  ')
 }
 const notes = { enrich: '播种前选择，每块消耗 1 袋', duckegg: '小黄鸭产出 · 可做蛋挞', wool: '攒 3 份给餐厅织桌布', feed: '日常作物浇水后可催熟', planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园', egg: '牧场产出 · 可做甜点', milk: '牧场产出 · 可做饮品', wheat: '可喂鸡或做面包', corn: '可喂牛或做浓汤', apple: '可做苹果奶昔' }
 function source(id) {
@@ -310,7 +323,7 @@ function locked(f, r) {
   return ''
 }
 const menu = f => cookbook.filter(r => !locked(f, r))
-const portions = (r, f) => Math.min(99, ...Object.entries(r.need).map(([id, n]) => Math.floor((f.bag[id] || 0) / n)),
+const portions = (r, f) => Math.min(99, ...Object.entries(r.need).map(([id, n]) => Math.floor(P.stock(f.bag,id) / n)),
   r.grade ? P.counts(f,'snowBerry').slice(r.grade).reduce((a,b) => a+b,0) : 99)
 const quality = n => n >= 8 ? 3 : n >= 3 ? 2 : 1
 const guests = [
@@ -361,7 +374,7 @@ function cafeView(f, best) {
     theme: decorations[decor-1]?.name || '木屋小馆', grade: P.ranks[grade],
     taste: guest.critic ? '想尝' + P.ranks[min] + '以上的菜' : '偏爱' + categories[tastes[key]],
     featured: f.specials?.length || 0, wool: f.bag.wool || 0, level, bonus, label: r?.label || '',
-    count: f.bag[cafe.dish] || 0, category: r?.category || '', ingredients: r ? ingredients(r, f.bag) : '',
+    count: f.bag[cafe.dish] || 0, category: r?.category || '', ingredients: r ? ingredients(r, f, best) : '',
     pay: r ? P.value(r,grade) + 5 + (level - 1) * 2 + bonus + (cafe.rug ? 2 : 0) + extra : 0 }
 }
 function runCafe(f, w, action) {
@@ -418,7 +431,7 @@ function runCafe(f, w, action) {
   f.cafe = cafe
   return ''
 }
-function rows(f, panel, filter, previous) {
+function rows(f, panel, filter, previous, best) {
   if (!filters[panel]) return []
   const result = []
   for (const item of catalog) {
@@ -452,9 +465,9 @@ function rows(f, panel, filter, previous) {
       row.made = f.made?.[id] || 0
       row.stars = row.made ? '★'.repeat(quality(row.made)) : '未制作'
       row.max = row.locked ? 0 : portions(item, f)
-      const missing = Object.keys(item.need).find(key => (f.bag[key] || 0) < item.need[key])
+      const missing = Object.keys(item.need).find(key => P.stock(f.bag,key) < item.need[key])
       if (filter === 'ready' ? !row.max : filter !== 'all' && filter !== item.category) continue
-      row.info = (item.grade ? '需精品以上白草莓 · ' : '') + ingredients(item, f.bag)
+      row.info = (item.grade ? '需精品以上白草莓 · ' : '') + ingredients(item, f, best)
       row.value = item.sell
       row.cafeBase = cafeBase(item)
       row.canCook = row.max > 0
@@ -510,8 +523,9 @@ function view(f, panel, shop, previous, slow, best, seed) {
   const tip = tabs.find(t => t.id === panel).tip || ''
   return {
     skills: panel === 'journal' ? P.skillRows(f) : [],
-    atlas: panel === 'journal' ? [...crops, ...animals.flatMap(a => [byId(a.output),byId(a.special)]), ...crafted].map(c => ({
-      id:c.id, label:c.label, grade:P.ranks[f.found?.[c.id]] || (f.bag[c.id] ? '普通' : '未收集') })) : [],
+    atlas: panel === 'journal' ? [...crops, ...animals.flatMap(a => [byId(a.output),byId(a.special)]), ...crafted]
+      .filter(c => !P.families[c.id] || f.bag[c.id] || f.found?.[c.id] !== undefined).map(c => ({
+      id:c.id, icon:c.icon || c.id, label:c.label, grade:P.ranks[f.found?.[c.id]] || (f.bag[c.id] ? '普通' : '未收集') })) : [],
     breeds: panel === 'land' ? breeds.map((id,i) => ({ id, label:byId(id).label, rare:P.rareSeeds[i], product:byId(P.rareSeeds[i]).label,
       ready:P.pick(f,id,false,2) !== undefined })) : [],
     machines: panel === 'work' ? P.machineRows(f,now,byId,clock,best) : [],
@@ -530,7 +544,7 @@ function view(f, panel, shop, previous, slow, best, seed) {
     hasMat: !!f.bag.mat,
     provisions: panel === 'outing' ? catalog.filter(item => ['drink', 'food'].includes(item.type) && f.bag[item.id])
       .map(item => ({ id: item.id, label: item.label, count: f.bag[item.id] })) : [],
-    farmRows: rows(f, panel, shop, previous), picnic: f.mat, flowers: f.planter,
+    farmRows: rows(f, panel, shop, previous, best), picnic: f.mat, flowers: f.planter,
   }
 }
 
@@ -731,7 +745,9 @@ function apply(w, action, now) {
     for (let i=0; i<count; i++) {
       let total = 0, amount = 0
       for (const [key,n] of Object.entries(item.need)) {
-        total += P.take(f,key,n,action.best,key === 'snowBerry' ? item.grade : 0)
+        total += P.families[key]
+          ? P.consumePlan(f,P.materialPlan(f,key,n,action.best,byId))
+          : P.take(f,key,n,action.best,key === 'snowBerry' ? item.grade : 0)
         amount += n
       }
       const grade = Math.min(3,Math.floor(total/amount + Math.floor(P.level(f,'cook')/5)*.25))
@@ -992,7 +1008,7 @@ const methods = {
       const max = portions(item, this.farmSave)
       if (!max) return
       this.setData({ deal: { op: 'cook', id, icon: id, label: '批量制作 · ' + item.label, button: '制作',
-        rev: this.farmSave.rev, max, unit: 0, qty: 1, total: 0, info: materials(item, 1) } })
+        rev: this.farmSave.rev, max, unit: 0, qty: 1, total: 0, info: materials(item, 1, this.farmSave, this.data.best) } })
       return
     }
     if (op === 'plant') return this.commitFarm({ op, id: this.data.seed, slot: Number(slot) })
@@ -1025,7 +1041,7 @@ const methods = {
   setAmount(qty, text) {
     const d = this.data.deal
     const valid = positive(qty) && qty <= d.max
-    const info = d.op === 'cook' && valid ? materials(byId(d.id), qty) : ''
+    const info = d.op === 'cook' && valid ? materials(byId(d.id), qty, this.farmSave, this.data.best) : ''
     this.setData({ deal: { ...d, info, qty: valid ? qty : text, invalid: !valid, total: valid ? d.unit * qty : '—',
       ...(valid && d.op === 'sell' ? P.quote(this.farmSave,byId(d.id),qty,d.only) : {}) } })
   },
