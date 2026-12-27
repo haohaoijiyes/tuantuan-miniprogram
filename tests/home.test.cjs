@@ -1935,7 +1935,7 @@ test('failed or stale room purchases never spend twice or erase the wish', t => 
 
 test('all seven watered crops mature exactly on time with both schedules', t => {
   const { room, act, wallet, page, storage } = garden(t)
-  const times = { berryfruit: 60, tomato: 70, wheat: 90, corn: 120, watermelon: 180, pumpkin: 240, blueberry: 300 }
+  const times = { berryfruit: 60, tomato: 70, wheat: 90, corn: 120, watermelon: 190, pumpkin: 240, blueberry: 300 }
   const w = structuredClone(wallet())
   for (const id of Object.keys(times)) w.farm.bag[id + 'Seed'] = 2
   storage.set(marketKey, w)
@@ -2531,8 +2531,9 @@ test('fertilizer price and usage match the shop, confirmation and actual harvest
   const price = id => room.data.products.find(p => p.department === 'daily' && p.id === id).price
   assert.equal(price('feed'),28)
   assert.equal(price('enrich'),6)
-  assert.deepEqual(room.data.seedChoices.filter(c => c.bags === 2).map(c => c.id),
-    ['watermelon','pumpkin','blueberry','grape','pineapple','peach'])
+  for (const c of room.data.seedChoices) {
+    assert.equal(c.bags, c.rare ? 0 : Math.ceil(c.time * 2 / 3 / 180), c.id)
+  }
   room.chooseSeed(event({ seed:'blueberry' }))
   act('plant')
   act('water')
@@ -2559,6 +2560,65 @@ test('fertilizer price and usage match the shop, confirmation and actual harvest
   assert.equal(wallet().farm.bag.feed,1)
   assert.match(room.data.farmToast,/还差 1 袋/)
   assert.ok(!room.data.deal.op)
+})
+
+test('ripening follows remaining time on plots, in care and in the open confirmation', t => {
+  const { room, act, wallet } = garden(t)
+  room.chooseSeed(event({seed:'watermelon'}))
+  assert.equal(room.data.activeSeed.price,20)
+  act('plant')
+  act('water')
+  assert.equal(room.data.plots[0].countdown,'3:10')
+  assert.equal(room.data.plots[0].text,'催熟 · 2 袋')
+  t.mock.timers.tick(9000)
+  act('care')
+  assert.equal(room.data.deal.countdown,'3:01')
+  assert.equal(room.data.deal.ripenBags,2)
+  room.chooseCare(event({choice:'fertilize'}))
+  assert.match(room.data.deal.label,/消耗 2 袋/)
+  t.mock.timers.tick(1000)
+  room.refreshPlots()
+  assert.equal(room.data.plots[0].text,'催熟 · 1 袋')
+  assert.equal(room.data.deal.countdown,'3:00')
+  assert.match(room.data.deal.label,/消耗 1 袋/)
+  room.confirmDeal()
+  assert.equal(wallet().farm.bag.feed,1)
+  assert.equal(room.data.plots[0].action,'harvest')
+})
+
+test('ripening rechecks the clock even when the timer is suspended, and enables affordable care', t => {
+  const game = garden(t)
+  const { room, act, wallet } = game
+  stockFarm(game,{feed:1})
+  room.chooseSeed(event({seed:'watermelon'}))
+  act('plant')
+  act('water')
+  act('care')
+  assert.match(room.data.deal.ripenHint,/还差 1 袋/)
+  t.mock.timers.tick(10000)
+  room.refreshPlots()
+  assert.equal(room.data.deal.ripenBags,1)
+  room.cancelDeal()
+  stockFarm(game,{feed:2})
+  t.mock.timers.setTime(9001)
+  act('fertilize')
+  assert.equal(room.data.deal.ripenBags,2)
+  t.mock.timers.setTime(10000)
+  room.confirmDeal()
+  assert.equal(wallet().farm.bag.feed,1)
+})
+
+test('old watermelons keep their previous clocks and slow yield, with no extra bags', t => {
+  const game = garden(t)
+  const {room,act,wallet} = game
+  const field = {id:'watermelon',planted:Date.now(),watered:true,fed:false}
+  stockFarm(game,{}, {fields:[{...field,duration:270},{...field,duration:16200},field]})
+  assert.deepEqual(room.data.plots.map(p=>p.countdown),['3:00','3小时','2:00'])
+  assert.equal(room.data.plots[0].text,'催熟 · 1 袋')
+  assert.equal(room.data.plots[1].action,'wait')
+  t.mock.timers.setTime(10800000)
+  act('harvest',null,1)
+  assert.equal(wallet().farm.bag.watermelon,3)
 })
 
 test('fertilizer explains restricted plots and rejects an attempted bypass without charging', t => {

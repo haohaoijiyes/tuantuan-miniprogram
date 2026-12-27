@@ -443,7 +443,7 @@ button::after { border: 0; }
 .paw { position: absolute; top: 69%; width: 19.5%; height: 25.5%; transform-origin: 50% 0; }
 .paw-left { left: 31.5%; }
 .paw-right { left: 49%; }
-.cat-bed { transform: scaleX(1.1); }
+.kitten-mat { transform: scaleX(1.1); }
 .cat-heart, .snore { position: absolute; right: 7%; top: -5%; width: 17%; height: 17%; animation: pulse .55s infinite alternate; }
 .cat-prop {
   pointer-events: none;

@@ -640,9 +640,13 @@ async function checkKitten(page) {
   assert.match(await el('.belly').innerText(), /吃饱/)
   await tap(meal)
   assert.ok(await el('.cat-full').isVisible())
+  const sceneWidth = (await el('.scene').boundingBox()).width
   for (const action of ['fish', 'treat', 'play', 'bath', 'sleep', 'stroke', 'collar', 'bed']) {
     await tap('[data-care="' + action + '"]')
     assert.ok(await el('.scene.cat-' + action).isVisible(), action)
+    if (action === 'bed' || action === 'collar') {
+      assert.equal((await el('.scene').boundingBox()).width, sceneWidth)
+    }
   }
   await tap('.edit-cat-name')
   await el('.cat-input').fill('芝麻汤圆')

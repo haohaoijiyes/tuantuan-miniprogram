@@ -5,7 +5,7 @@ const crops = [
   { id: 'tomato', label: '番茄', time: 105, legacy: 60, price: 2, sell: 4 },
   { id: 'wheat', label: '小麦', time: 135, legacy: 90, price: 4, sell: 6 },
   { id: 'corn', label: '玉米', time: 180, legacy: 120, price: 6, sell: 9 },
-  { id: 'watermelon', label: '西瓜', time: 270, legacy: 180, price: 20, sell: 20 },
+  { id: 'watermelon', label: '西瓜', time: 285, priorTimes: [270], legacy: 180, price: 20, sell: 20 },
   { id: 'pumpkin', label: '南瓜', time: 360, legacy: 150, price: 18, sell: 20 },
   { id: 'blueberry', label: '蓝莓', time: 450, legacy: 100, price: 21, sell: 23 },
   { id: 'potato', label: '土豆', time: 120, price: 3, sell: 5 },
@@ -154,14 +154,15 @@ const barnPrices = [350, 800, 1500]
 const animalLines = { bee: '嗡嗡，采蜜去啦！', goat: '小山羊低头蹭蹭你。', pig: '小花猪拱了拱泥土。', hen: '咯咯哒，小母鸡歪着头看团团。', cow: '哞～奶牛摇摇尾巴。', duck: '嘎嘎，小黄鸭拍了拍翅膀！', sheep: '咩～小绵羊蹭了蹭团团。' }
 // Keep a running cycle on the schedule in effect when it began. Old saves have no duration.
 const cycleTime = (seconds, slow) => seconds * (slow ? 60 : 1)
-const slowPlot = plot => plot.duration === cycleTime(byId(plot.id).time, true)
+const cropTimes = crop => [crop.time, ...(crop.priorTimes || [])]
+const slowPlot = plot => cropTimes(byId(plot.id)).some(time => plot.duration === cycleTime(time, true))
 const yieldOf = plot => slowPlot(plot) ? 3 : 2
 function sow(id, planted, slow) {
   return { id, planted, watered: false, fed: false, duration: cycleTime(byId(id).time, slow) }
 }
-function timing(cycle, current) {
+function timing(cycle, ...times) {
   if (cycle.duration === undefined) return {}
-  if (cycle.duration !== current && (cycle.duration !== cycleTime(current, true) || cycle.fed)) throw Error('Invalid production time')
+  if (!times.some(time => cycle.duration === time || (!cycle.fed && cycle.duration === cycleTime(time, true)))) throw Error('Invalid production time')
   return { duration: cycle.duration }
 }
 function span(seconds) {
@@ -271,7 +272,7 @@ function readFarm(f) {
         typeof watered !== 'boolean' || typeof fed !== 'boolean' || (fed && !watered)) throw Error('Invalid field')
     const crop = byId(id)
     if ((field.duration === undefined && !crop.legacy) || (fed && (crop.rare || field.rich))) throw Error('Invalid crop cycle')
-    const plot = { id, planted, watered, fed, ...timing(field, byId(id).time) }
+    const plot = { id, planted, watered, fed, ...timing(field, ...cropTimes(crop)) }
     if (field.rich === true) plot.rich = true
     if (field.round !== undefined) {
       if (!positive(field.round) || field.round >= (byId(id).repeat || 1)) throw Error('Invalid regrowth')
@@ -305,24 +306,45 @@ function readFarm(f) {
   return farm
 }
 
+const wateredDuration = seconds => seconds * 2 / 3
+const minutesPerBag = 3
+const ripeningRule = '每剩 ' + minutesPerBag + ' 分钟用 1 袋，不足 ' + minutesPerBag + ' 分钟按 1 袋算。'
 function remaining(field, now) {
   if (field.fed) return 0
-  const duration = (field.duration ?? byId(field.id).legacy) * (field.watered ? 2 / 3 : 1)
+  const base = field.duration ?? byId(field.id).legacy
+  const duration = field.watered ? wateredDuration(base) : base
   return Math.max(0, Math.ceil(duration - Math.max(0, now - field.planted) / 1000))
 }
 // Preview and commit use the pace stored when this plot was planted.
-function ripening(crop, slow, rich) {
+function ripening(crop, slow, rich, seconds) {
   const reason = slow ? '慢养' : crop.rare ? '稀有' : rich ? '品质肥' : ''
-  const bags = reason ? 0 : crop.time > 195 ? 2 : 1
+  const bags = reason ? 0 : Math.ceil(seconds / (minutesPerBag * 60))
   return { reason, bags }
 }
-function ripeningCost(field, stock) {
-  const { reason, bags } = ripening(byId(field.id), slowPlot(field), field.rich)
+function ripeningCost(field, stock, now) {
+  const { reason, bags } = ripening(byId(field.id), slowPlot(field), field.rich, remaining(field,now))
   if (reason === '品质肥') return { error:'这块地已用品质肥，需自然成熟才能保留品质加成。' }
   if (reason) return { error:reason + '作物不能催熟，离开后也会继续生长。' }
   if (!field.watered) return { error:'先给作物浇水，再点地块催熟。' }
   if (stock < bags) return { error:'催熟需要 ' + bags + ' 袋，还差 ' + (bags - stock) + ' 袋。可到集市「农资」补货。' }
   return { bags }
+}
+function plotDialog(f, op, slot, now) {
+  const field = f.fields[slot]
+  const seconds = field && remaining(field,now)
+  if (!seconds) return {}
+  const crop = byId(field.id)
+  const round = crop.repeat ? ' · 第 ' + ((field.round || 0) + 1) + '/' + crop.repeat + ' 轮' : ''
+  const {error,bags} = ripeningCost(field, f.bag.feed || 0, now)
+  const base = {op, slot, rev:f.rev, ripenBags:bags, countdown:clock(seconds)}
+  if (op === 'care') {
+    const slow = slowPlot(field)
+    return {deal:{...base, icon:field.id, label:crop.label + round, watered:field.watered,
+      rich:!!field.rich, rate:slow ? '6%' : '1%', pace:slow ? '慢养' : '日常', ripenHint:error}}
+  }
+  if (error) return {error}
+  return {deal:{...base, icon:'feed', button:'催熟', qty:1, max:1,
+    label:'立即催熟' + crop.label + round + '？消耗 ' + bags + ' 袋催熟肥，只收普通品质，不掉落稀有种子。'}}
 }
 // Eligibility uses the current round, including unwatered, rare and slow crops.
 function enrichable(field, now) {
@@ -343,7 +365,7 @@ function plots(f, now) {
     if (!field) return { slot, action: 'plant', icon: 'seedling', label: '空地', text: '＋ 播种' }
     const seconds = remaining(field, now)
     const crop = byId(field.id), slow = slowPlot(field)
-    const { reason, bags } = ripening(crop, slow, field.rich)
+    const { reason, bags } = ripening(crop, slow, field.rich, seconds)
     const action = seconds === 0 ? 'harvest' : !field.watered ? 'water' : reason ? 'wait' : 'fertilize'
     const hint = reason === '品质肥' ? '已用品质肥' : reason + '不可催熟'
     const text = action === 'harvest' ? '收获 ×' + yieldOf(field) :
@@ -401,7 +423,7 @@ function ingredients(item, f, best) {
 }
 const notes = {
   enrich: '每轮成熟前可施 1 袋，本轮品质提升，不能催熟',
-  feed: '日常浇水后用 1～2 袋，仅催熟本轮，只收普通品质',
+  feed: '浇水后' + ripeningRule + '只收普通品质。',
   duckegg: '小黄鸭产出 · 可做蛋挞', wool: '织羊毛布，或攒 3 份给餐厅织桌布',
   fineWool: '满心绵羊产出 · 织精纺羊毛布', cashmere: '满心山羊产出 · 织羊绒布',
   cloth: '餐厅布置或工坊急单', worsted: '可出售或交布料委托', cashmereCloth: '可出售或交布料委托',
@@ -697,7 +719,7 @@ function seedInfo(f, crop, slow) {
   const seedId = crop.id + 'Seed'
   const locked = crop.lv > P.level(f, 'grow')
   const price = byId(seedId).price
-  return { ...crop, seedId, price, locked, bags: ripening(crop, slow, false).bags, canBuy: !locked && price > 0,
+  return { ...crop, seedId, price, locked, bags: ripening(crop, slow, false, wateredDuration(crop.time)).bags, canBuy: !locked && price > 0,
     wait: span(cycleTime(crop.time, slow)), count: f.bag[seedId] || 0, cropStock: f.bag[crop.id] || 0 }
 }
 
@@ -714,7 +736,7 @@ function groupSeeds(choices) {
 }
 
 const data = {
-  best: false, richNext: false, richStock: 0, skills: [], machines: [], tickets: [], atlas: [], menuRows: [], breeds: [],
+  ripeningRule, best: false, richNext: false, richStock: 0, skills: [], machines: [], tickets: [], atlas: [], menuRows: [], breeds: [],
   guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, menuOpen: false, decorOpen: false,
   feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
   cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
@@ -936,8 +958,10 @@ function apply(w, action, now) {
     } else if (ready) return '成熟啦，直接收获吧！'
     else if (op === 'water' && !field.watered) field.watered = true
     else if (op === 'fertilize' && field.watered) {
-      const { error, bags } = ripeningCost(field, bag.feed || 0)
+      const { error, bags } = ripeningCost(field, bag.feed || 0, now)
       if (error) return error
+      if (!positive(action.ripenBags) || bags > action.ripenBags) return '催熟用量已变化，请重新确认。'
+      action.ripenBags = bags
       add(bag, 'feed', -bags)
       field.fed = true
     } else return '这块地已经变了，请再看一眼。'
@@ -1083,8 +1107,20 @@ const methods = {
     })
   },
   refreshPlots() {
-    if (this.data.deal.op || this.data.walletError || !this.farmSave) return
+    if (this.data.walletError || !this.farmSave) return
     const now = Date.now()
+    const dialog = this.data.deal
+    if (dialog.op) {
+      if (dialog.op !== 'care' && dialog.op !== 'fertilize') return
+      const {deal} = plotDialog(this.farmSave,dialog.op,dialog.slot,now)
+      if (!deal || deal.rev !== dialog.rev) {
+        this.cancelDeal()
+        this.refreshFarm()
+      } else if (deal.countdown !== dialog.countdown) {
+        this.setData({deal, plots:plots(this.farmSave,now)})
+      }
+      return
+    }
     if (this.farmSave.herd) {
       const herd = prioritized(livestock(this.farmSave, now, this.data.slow, this.data.feedBest),this.data.focus)
       const ranchReady = herd.some(a => a.stage === 'ready')
@@ -1205,8 +1241,8 @@ const methods = {
     const seconds = cycleTime(crop.time, this.data.slow)
     const activeSeed = seedInfo(this.farmSave, crop, this.data.slow)
     const cost = !activeSeed.bags ? '需自然成熟。' : this.data.richNext ? '本轮需自然成熟。' :
-      (crop.repeat ? '每轮' : '') + '催熟需 ' + activeSeed.bags + ' 袋。'
-    this.setData({ seed: id, activeSeed, farmNote: crop.label + ' · ' + span(seconds) + '成熟，浇水后' + span(seconds * 2 / 3) + '，收 ' + (this.data.slow ? 3 : 2) + ' 份。' + (crop.repeat ? '共收 ' + crop.repeat + ' 轮。' : '') + cost })
+      '催熟最多 ' + activeSeed.bags + ' 袋。'
+    this.setData({ seed: id, activeSeed, farmNote: crop.label + ' · ' + span(seconds) + '成熟，浇水后' + span(wateredDuration(seconds)) + '，收 ' + (this.data.slow ? 3 : 2) + ' 份。' + (crop.repeat ? '共收 ' + crop.repeat + ' 轮。' : '') + cost })
   },
   chooseCare(event) {
     const { op, slot, rev } = this.data.deal
@@ -1270,38 +1306,23 @@ const methods = {
       if (item.type === 'tool') this.setData({ farmNote: notes[id] })
       return
     }
-    if (op === 'care' || op === 'enrichAll') {
+    if (op === 'enrichAll') {
       if (this.data.farmPanel !== 'land') return
-      const f = this.farmSave, now = Date.now()
-      if (op === 'enrichAll') {
-        const bags = qualityPlots(f,now).length
-        if (!bags) return this.showFarmToast('没有需要施肥的作物。已成熟或本轮已施肥的地块会跳过。')
-        const missing = bags - (f.bag.enrich || 0)
-        if (missing > 0) return this.showFarmToast('共需 ' + bags + ' 袋，还差 ' + missing + ' 袋。可点作物单独施肥。')
-        this.setData({deal:{ op, rev:f.rev, bags, icon:'enrich', button:'施肥', qty:1, max:1,
-          label:'给 ' + bags + ' 块地施品质肥？消耗 ' + bags + ' 袋。' }})
-        return
-      }
-      const field = f.fields[Number(slot)]
-      if (!field || !remaining(field,now)) return this.refreshFarm()
-      const crop = byId(field.id), slow = slowPlot(field)
-      const round = crop.repeat ? ' · 第 ' + ((field.round || 0) + 1) + '/' + crop.repeat + ' 轮' : ''
-      const {error,bags} = ripeningCost(field,f.bag.feed || 0)
-      this.setData({deal:{op,slot:Number(slot),rev:f.rev,icon:field.id,label:crop.label + round,
-        watered:field.watered,rich:!!field.rich,rate:slow ? '6%' : '1%',pace:slow ? '慢养' : '日常',
-        ripenHint:error, ripenBags:bags}})
+      const f = this.farmSave
+      const bags = qualityPlots(f,Date.now()).length
+      if (!bags) return this.showFarmToast('没有需要施肥的作物。已成熟或本轮已施肥的地块会跳过。')
+      const missing = bags - (f.bag.enrich || 0)
+      if (missing > 0) return this.showFarmToast('共需 ' + bags + ' 袋，还差 ' + missing + ' 袋。可点作物单独施肥。')
+      this.setData({deal:{ op, rev:f.rev, bags, icon:'enrich', button:'施肥', qty:1, max:1,
+        label:'给 ' + bags + ' 块地施品质肥？消耗 ' + bags + ' 袋。' }})
       return
     }
-    if (op === 'wait' || op === 'fertilize') {
-      const field = this.farmSave.fields[Number(slot)]
-      if (!field || !remaining(field, Date.now())) return this.refreshFarm()
-      const { error, bags } = ripeningCost(field, this.farmSave.bag.feed || 0)
+    if (op === 'care' || op === 'wait' || op === 'fertilize') {
+      if (this.data.farmPanel !== 'land') return
+      const {deal,error} = plotDialog(this.farmSave,op,Number(slot),Date.now())
       if (error) return this.showFarmToast(error)
-      if (op === 'wait') return this.refreshFarm()
-      const crop = byId(field.id)
-      const round = crop.repeat ? '第 ' + ((field.round || 0) + 1) + '/' + crop.repeat + ' 轮' : ''
-      this.setData({ deal:{ op, slot:Number(slot), rev:this.farmSave.rev, icon:'feed', button:'催熟',
-        label:'立即催熟' + crop.label + round + '？消耗 ' + bags + ' 袋催熟肥，只收普通品质，不掉落稀有种子。', qty:1, max:1 } })
+      if (!deal || op === 'wait') return this.refreshFarm()
+      this.setData({deal})
       return
     }
     if (op === 'sowAll') return this.commitFarm({ op, id: this.data.seed })
@@ -1415,7 +1436,7 @@ const methods = {
       }
       if (op === 'plant') note = '种下' + item.label + '啦，点地块浇水能更快长大。'
       if (op === 'water') note = '浇好水啦！生长时间缩短了三分之一。'
-      if (op === 'fertilize') note = '已催熟，点金色地块收获吧！'
+      if (op === 'fertilize') note = '已用 ' + action.ripenBags + ' 袋催熟肥，点金色地块收获吧！'
       if (op === 'expand') note = '新土地开好啦！'
       if (op === 'harvest') {
         note = byId(prev.fields[slot].id).label + ' ×' + yieldOf(prev.fields[slot]) + ' 已放入背包。'
