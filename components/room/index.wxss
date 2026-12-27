@@ -792,6 +792,11 @@ button::after { border: 0; }
 .farm-heading { font-weight: 700; font-size: 31rpx; line-height: 50rpx; }
 .fertilizer, .store-link { font-size: 25rpx; color: #516d31; line-height: 54rpx; font-weight: bold; }
 .store-link { color: #b15035; }
+.fertilizer { display:flex; justify-content:center; align-items:center; gap:6rpx; }
+.fertilizer img { width:46rpx; height:46rpx; }
+button.fertilizer { background:#f3f6dd; width:100%; border-radius:20rpx; padding:6rpx; }
+button.fertilizer[aria-pressed=true] { background:#c8efca; color:#285336; }
+.rich-hint { text-align:center; font-size:24rpx; margin-top:10rpx; color:#63502c; }
 .fields { flex-wrap: wrap; }
 .plot-box { position: relative; width: 31.6%; margin: 14rpx 0 5rpx; color: #683e2c; overflow: visible; font-size: 25rpx; font-weight: bold; line-height: 36rpx; background: #d9eba6; border-radius: 27rpx; padding: 10rpx 0; }
 .soil { position: absolute; top: 84rpx; left: 12%; width: 76%; height: 50rpx; background: #c28154; box-shadow: 0 8rpx #9d5c40, inset 0 6rpx #ebae77; border-radius: 50%; }
@@ -799,6 +804,7 @@ button::after { border: 0; }
 .soil::after { left: 72%; bottom: 14rpx; }
 .plot-icon { display: block; position: relative; margin: 0 auto 18rpx; width: 92rpx; height: 92rpx; }
 .plot-water .plot-icon, .plot-wait .plot-icon, .plot-fertilize .plot-icon { transform: scale(.72); transform-origin: center bottom; }
+.plot-clock { line-height:36rpx; margin:0 auto 5rpx; font-size:23rpx; font-variant-numeric:tabular-nums; }
 .plot-text { display: block; width: 92%; font-size: 23rpx; background: #fffef3; color: #526e35; border-radius: 20rpx; margin: 0 auto; line-height: 49rpx; }
 .plot-water .plot-text { color: #325473; background: #dff6ff; }
 .plot-harvest { background: #ffe7a7; }

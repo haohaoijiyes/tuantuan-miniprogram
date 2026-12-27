@@ -75,9 +75,12 @@ function quote(f, item, qty, only = -1, min = 0) {
   if (qty) throw Error('Not enough stock')
   return { total, highest, breakdown: parts.join(' · ') }
 }
-function roll(slow, boost = 0) {
-  const n = Math.random() * 100
-  if (slow && n < 3) return 3
+function roll(slow, boost = 0, enriched = false) {
+  // Extra legendary rolls come from the normal tier, preserving the other bonuses.
+  const extra = enriched ? (slow ? 3 : 1) : 0
+  const n = Math.random() * 100 - extra
+  if (n < (slow ? 3 : 0)) return 3
+  if (enriched) boost += 18
   if (n < (slow ? 20 : 3) + boost / 2) return 2
   return n < (slow ? 65 : 20) + boost ? 1 : 0
 }

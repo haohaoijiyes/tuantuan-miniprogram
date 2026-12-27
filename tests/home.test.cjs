@@ -1666,7 +1666,10 @@ test('prices reward home cooking without infinite profits from store-only dishes
     if (item.need) assert.ok(item.price >= item.sell + 5 + 4 + 2 + 5)
   }
   room.goFarm(event({ panel: 'cook' }))
-  const seedCost = seed => room.data.seedChoices.find(c => c.id === seed).price + price('feed')
+  const seedCost = seed => {
+    const crop = room.data.seedChoices.find(c => c.id === seed)
+    return crop.price + crop.bags * price('feed')
+  }
   for (const r of room.data.farmRows) {
     assert.equal(r.cafeBase, r.value + 5)
     if (r.id === 'melonjuice') assert.ok(seedCost('watermelon') >= 2 * (r.value + 16))
@@ -2352,4 +2355,87 @@ test('flavoured workshop orders pay for the exact mix of cheeses used', t => {
   assert.equal(wallet().farm.bag.richCheese,1)
   assert.equal(wallet().farm.bag.milkCheese,undefined)
   assert.equal(wallet().farm.bag.goatCheese,undefined)
+})
+
+test('fertilizer price and usage match the shop, confirmation and actual harvest', t => {
+  const { room, act, deal, wallet } = garden(t, 100)
+  const price = id => room.data.products.find(p => p.department === 'daily' && p.id === id).price
+  assert.equal(price('feed'),28)
+  assert.equal(price('enrich'),6)
+  assert.deepEqual(room.data.seedChoices.filter(c => c.bags === 2).map(c => c.id),
+    ['watermelon','pumpkin','blueberry','pineapple'])
+  room.chooseSeed(event({ seed:'blueberry' }))
+  act('plant')
+  act('water')
+  room.changePace(event({ pace:'slow' }))
+  assert.match(room.data.plots[0].text,/催熟.*2 袋/)
+  act('fertilize')
+  assert.match(room.data.deal.label,/消耗 2 袋/)
+  room.cancelDeal()
+  assert.equal(wallet().farm.bag.feed,2)
+  deal('fertilize')
+  assert.equal(wallet().farm.bag.feed,undefined)
+  t.mock.method(Math,'random',() => 0)
+  act('harvest')
+  const f = wallet().farm
+  assert.equal(f.bag.blueberry,2)
+  assert.equal(f.grades?.blueberry,undefined)
+  assert.ok(!f.bag.snowBerrySeed)
+  room.changePace(event({ pace:'quick' }))
+  deal('buy','feed')
+  assert.equal(wallet().balance,72)
+  act('plant')
+  act('water')
+  act('fertilize')
+  assert.equal(wallet().farm.bag.feed,1)
+  assert.match(room.data.farmToast,/还差 1 袋/)
+  assert.ok(!room.data.deal.op)
+})
+
+test('fertilizer explains restricted plots and rejects an attempted bypass without charging', t => {
+  const game = garden(t)
+  const { room, act, wallet } = game
+  for (const [id,duration,rich,why] of [
+    ['berryfruit',5400,false,'慢养'], ['cucumber',195,false,'多轮'],
+    ['rainbowCorn',600,false,'稀有'], ['tomato',105,true,'品质肥'],
+  ]) {
+    stockFarm(game,{}, { fields:[{id, planted:Date.now(), duration, watered:true, fed:false, rich},null,null] })
+    const plot = room.data.plots[0]
+    assert.equal(plot.action,'wait')
+    assert.ok(plot.text.includes(why))
+    act('wait')
+    assert.ok(room.data.farmToast.includes(why))
+    const before = wallet()
+    room.commitFarm({op:'fertilize',slot:0})
+    assert.equal(wallet(),before)
+  }
+})
+
+test('quality fertilizer boosts legendary crops only on the first harvest', t => {
+  const game = garden(t)
+  const { room, act, wallet } = game
+  stockFarm(game,{ cucumberSeed:1, enrich:1 })
+  room.chooseSeed(event({ seed:'cucumber' }))
+  room.toggleFarm(event({ option:'rich' }))
+  act('plant')
+  t.mock.method(Math,'random',() => .005)
+  t.mock.timers.tick(195000)
+  act('harvest')
+  assert.deepEqual(wallet().farm.grades.cucumber,[0,0,2])
+  t.mock.timers.tick(195000)
+  act('harvest')
+  assert.equal(wallet().farm.bag.cucumber,4)
+  assert.deepEqual(wallet().farm.grades.cucumber,[0,2,2])
+  const { roll } = require('../components/room/progress')
+  for (const slow of [false,true]) {
+    for (const enriched of [false,true]) {
+      const buckets = [0,0,0,0]
+      for (let i = 0; i < 100; i++) {
+        Math.random.mock.mockImplementation(() => (i + .5) / 100)
+        buckets[roll(slow,0,enriched)]++
+      }
+      assert.deepEqual(buckets, slow ? (enriched ? [14,54,26,6] : [35,45,17,3])
+        : (enriched ? [61,26,12,1] : [80,17,3,0]))
+    }
+  }
 })

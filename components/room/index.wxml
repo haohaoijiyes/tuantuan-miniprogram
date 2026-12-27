@@ -650,7 +650,7 @@
       <view class="garden-bed">
         <view class="farm-between">
           <view class="farm-heading">我的田地</view>
-          <view class="fertilizer">肥料 ×{{fertilizer}}</view>
+          <view class="fertilizer"><image src="/assets/room/feed.png" aria-hidden="true" />催熟肥 ×{{fertilizer}}</view>
         </view>
         <view class="farm-between current-seed">
           <view class="seed-packet"><image src="/assets/room/{{activeSeed.id}}.png" aria-hidden="true" /></view>
@@ -659,12 +659,14 @@
           </view>
           <button wx:if="{{activeSeed.canBuy}}" class="stock-act selling" data-op="restock" data-id="{{activeSeed.seedId}}" bindtap="farmAction">补种子 · {{activeSeed.price}} 币</button>
         </view>
-        <button wx:if="{{richStock}}" class="fertilizer" data-option="rich" aria-pressed="{{richNext}}" bindtap="toggleFarm">{{richNext ? '☑' : '☐'}} 播种时加品质肥 · 剩 {{richStock}} 袋，每块一袋</button>
+        <button wx:if="{{richStock}}" class="fertilizer" data-option="rich" aria-pressed="{{richNext}}" bindtap="toggleFarm"><image src="/assets/room/enrich.png" aria-hidden="true" />品质肥剩 {{richStock}} 袋 · {{richNext ? '已启用 ✓' : '点击启用'}}</button>
+        <view wx:if="{{richNext && richStock}}" class="rich-hint">首轮传说率 {{slow ? '6%' : '1%'}} · 用品质肥后不能催熟</view>
         <view class="fields">
           <button wx:for="{{plots}}" wx:key="slot" class="plot-box plot-{{item.action}}" data-op="{{item.action}}" data-slot="{{item.slot}}" bindtap="farmAction" hover-class="press">
             <view class="plot-name">{{item.slow ? '慢养 · ' : ''}}{{item.label}}</view>
             <view class="soil"></view>
             <image class="plot-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+            <view class="plot-clock">{{item.countdown || '待播种'}}</view>
             <view class="plot-text">{{item.text}}</view>
           </button>
         </view>
@@ -692,7 +694,7 @@
             <view wx:else class="seed-status">{{item.locked ? '种植 ' + item.lv + ' 级' : item.rare ? '稀有育种' : '免费'}}</view>
           </view>
         </view>
-        <view class="farm-help">浇水快 1/3。日常收 2 份，慢养收 3 份，每份品质独立。黄瓜收 2 轮，葡萄和蜜桃收 3 轮。品质肥只对首轮有效。</view>
+        <view class="farm-help">浇水快 1/3。日常收 2 份，慢养收 3 份，每份品质独立。黄瓜收 2 轮，葡萄和蜜桃收 3 轮。品质肥只对首轮有效。慢养、多轮、稀有或已用品质肥的作物不能催熟。</view>
       </view>
       <view class="seed-card">
         <view class="farm-heading">稀有育种</view>
