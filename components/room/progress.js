@@ -143,48 +143,101 @@ function duration(f, m) {
   const lv = level(f, 'craft')
   return Math.ceil(m.seconds * (lv >= 10 ? .7 : lv >= 5 ? .85 : 1))
 }
+const initialSlots = 2
+const slotPrices = [500, 1200, 2500]
+const capacity = (f, id) => f.workSlots?.[id] ?? initialSlots
+const slotPrice = (f, id) => slotPrices[capacity(f,id) - initialSlots] || 0
+
+// Keep the original job as the head so old saves and jobs keep their finish time.
+// Absolute deadlines let every machine advance while the app is closed.
+function jobsFor(head) {
+  if (!head) return []
+  const { queue = [], ...first } = head
+  return [first, ...queue]
+}
+function saveJobs(f, id, jobs) {
+  const [first, ...queue] = jobs
+  f.works[id] = queue.length ? { ...first, queue } : first || null
+}
 function machineRows(f, now, byId, clock, best) {
   return machines.map(m => {
-    const job = f.works?.[m.id]
-    const left = job ? Math.max(0, Math.ceil((job.end - now) / 1000)) : 0
+    const head = f.works?.[m.id]
+    const owned = head !== undefined
+    const jobs = jobsFor(head)
+    const limit = capacity(f,m.id)
+    const ready = jobs.filter(j => j.end <= now).length
+    const job = jobs[ready]
+    const left = job ? Math.ceil((job.end - now) / 1000) : 0
+    const slots = owned ? Array.from({length:limit}, (_,slot) => {
+      const task = jobs[slot]
+      if (!task) return { slot, state:'empty' }
+      const product = byId(task.output)
+      const state = slot < ready ? 'done' : slot === ready ? 'active' : 'queued'
+      return { slot, state, machine:m.id, output:task.output, icon:product.icon || product.id,
+        name:product.label, grade:ranks[task.grade], status:state === 'done' ? '待收取' : state === 'active' ? clock(left) : '排队·撤回' }
+    }) : []
     const choices = m.recipes.map(([input, output]) => {
       const grade = pick(f, input, best)
       const price = value(byId(output), grade ?? 0)
       const raw = value(byId(input), grade ?? 0)
-      return { enabled:job === null, machine:m.id, input, output, have: !!f.bag[input], grade: ranks[grade] || '',
+      return { enabled:owned && jobs.length < limit, enqueue:!!job, machine:m.id, input, output, have: !!f.bag[input], grade: ranks[grade] || '',
         name: byId(input).label, product: byId(output).label, icon: byId(output).icon || output,
         price, raw, gain:price - raw, count: f.bag[input] || 0 }
     })
-    return { ...m, choices, owned: job !== undefined, busy: !!job, left,
-      locked: level(f, 'craft') < m.lv, time: clock(duration(f, m)), wait: clock(left),
+    return { ...m, choices, owned, left, ready, slots, limit, used:jobs.length, upgrade:slotPrice(f,m.id),
+      locked: level(f, 'craft') < m.lv, time: clock(duration(f, m)), nextEnd:job?.end,
       output: job?.output, icon: job && (byId(job.output).icon || job.output),
       product: job ? ranks[job.grade] + byId(job.output).label : '' }
   })
 }
 function process(w, action, now, byId) {
-  const { id, op, input, best } = action
+  const { id, op, input, best, slot } = action
   const m = machines.find(m => m.id === id), f = w.farm
   if (!m) return '设备不存在。'
-  const job = f.works?.[id]
+  const head = f.works?.[id]
+  const jobs = jobsFor(head)
   if (op === 'install') {
-    if (job !== undefined || w.balance < m.price || level(f, 'craft') < m.lv) return '请检查余额和设备等级。'
+    if (head !== undefined || w.balance < m.price || level(f, 'craft') < m.lv) return '请检查余额和设备等级。'
     w.balance -= m.price
     if (!f.works) f.works = {}
     f.works[id] = null
     action.note = m.name + '已安装，选一份原料开工吧。'
+  } else if (head === undefined) {
+    return '请先安装设备。'
+  } else if (op === 'expandQueue') {
+    const price = slotPrice(f,id)
+    if (!price) return '队列已扩到上限。'
+    if (w.balance < price) return '还差 ' + (price - w.balance) + ' 枚萝萝币。'
+    w.balance -= price
+    if (!f.workSlots) f.workSlots = {}
+    f.workSlots[id] = capacity(f,id) + 1
+    action.note = m.name + '已扩到 ' + f.workSlots[id] + ' 格。'
   } else if (op === 'process') {
     const pair = m.recipes.find(r => r[0] === input)
-    if (job !== null || !pair || !f.bag[input]) return '请检查原料和设备状态。'
+    if (!pair || !f.bag[input]) return '请检查原料和设备状态。'
+    if (jobs.length >= capacity(f,id)) return '队列已满，请先收取成品或扩建。'
     const grade = take(f, input, 1, best)
-    f.works[id] = { output: pair[1], grade, end: now + duration(f, m) * 1000 }
-    action.note = m.name + '开工啦，离开也会继续加工。'
-  } else {
-    if (!job || job.end > now) return '还没有可以收取的成品。'
-    give(f, job.output, job.grade)
-    train(f, 'craft', 4)
-    f.works[id] = null
-    action.note = ranks[job.grade] + byId(job.output).label + '已收进背包。'
-  }
+    const start = Math.max(now, jobs[jobs.length - 1]?.end || 0)
+    jobs.push({ output:pair[1], grade, end:start + duration(f, m) * 1000 })
+    saveJobs(f,id,jobs)
+    action.note = ranks[grade] + byId(pair[1]).label + (start > now ? '已排队。' : '开始制作啦。')
+  } else if (op === 'cancelJob') {
+    if (!Number.isInteger(slot) || slot < 1 || !jobs[slot] || jobs[slot-1].end <= now) return '只能撤回还在排队的任务。'
+    const [removed] = jobs.splice(slot,1)
+    const raw = m.recipes.find(pair => pair[1] === removed.output)[0]
+    const saved = removed.end - jobs[slot-1].end
+    for (let i = slot; i < jobs.length; i++) jobs[i].end -= saved
+    change(f,raw,removed.grade,1)
+    saveJobs(f,id,jobs)
+    action.note = '已退回' + ranks[removed.grade] + byId(raw).label + '。'
+  } else if (op === 'finish') {
+    const ready = jobs.filter(j => j.end <= now)
+    if (!ready.length) return '还没有可以收取的成品。'
+    for (const j of ready) give(f,j.output,j.grade)
+    train(f, 'craft', 4 * ready.length)
+    saveJobs(f,id,jobs.slice(ready.length))
+    action.note = m.name + '的 ' + ready.length + ' 份成品已收进背包。'
+  } else return '请重新选择操作。'
   return ''
 }
 
@@ -245,6 +298,15 @@ function restore(source, f, byId) {
   function check(ok) { if (!ok) throw Error('Invalid farm progress') }
   const number = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max
   const record = obj => obj && typeof obj === 'object' && !Array.isArray(obj)
+  if (source.workSlots !== undefined) {
+    check(record(source.workSlots))
+    f.workSlots = {}
+    for (const [id, count] of Object.entries(source.workSlots)) {
+      check(machines.some(m => m.id === id) && source.works?.[id] !== undefined)
+      check(number(count, initialSlots + slotPrices.length) && count > initialSlots)
+      f.workSlots[id] = count
+    }
+  }
   for (const key of ['xp','grades','found','works','fans']) {
     const val = source[key]
     if (val === undefined) continue
@@ -264,8 +326,14 @@ function restore(source, f, byId) {
         const m = machines.find(m => m.id === id)
         check(m)
         if (v !== null) {
-          check(record(v) && ((m.family && v.output === m.family) || m.recipes.some(r => r[1] === v.output)) && number(v.grade,3) && number(v.end))
-          f.works[id] = { output: v.output, grade: v.grade, end: v.end }
+          check(record(v) && (v.queue === undefined || (Array.isArray(v.queue) && v.queue.length < capacity(f,id))))
+          const jobs = jobsFor(v)
+          for (const [i, job] of jobs.entries()) {
+            check(record(job) && job.queue === undefined && number(job.grade,3) && number(job.end))
+            check((i === 0 && m.family && job.output === m.family) || m.recipes.some(r => r[1] === job.output))
+            if (i) check(job.end > jobs[i-1].end)
+          }
+          saveJobs(f,id,jobs.map(({output,grade,end}) => ({output,grade,end})))
           continue
         }
       }

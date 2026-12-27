@@ -485,20 +485,33 @@
       <view wx:for="{{machines}}" wx:key="id" class="seed-card workshop">
         <view class="mini-row">
           <image class="stock-img flavor-{{item.output || ''}}" src="/assets/room/{{item.icon || item.id}}.png" />
-          <view class="stock-name">{{item.name}}
-            <view class="stock-info">{{item.busy ? item.product : '一份用时 ' + item.time + ' · 保留品质'}}</view>
+          <view class="stock-name">{{item.name}}<text wx:if="{{item.owned}}" class="queue-count">{{item.used === item.limit ? '已满' : '队列'}} {{item.used}}/{{item.limit}}</text>
+            <view class="stock-info">{{item.left ? '制作中 · ' + item.product : '一份用时 ' + item.time + ' · 保留品质'}}</view>
           </view>
           <button wx:if="{{!item.owned}}" class="stock-act selling" data-op="install" data-id="{{item.id}}" disabled="{{item.locked}}" bindtap="farmAction">{{item.locked ? '加工 ' + item.lv + ' 级' : '安装 ' + item.price + ' 币'}}</button>
-          <button wx:if="{{item.busy}}" class="stock-act" data-op="finish" data-id="{{item.id}}" disabled="{{item.left > 0}}" bindtap="farmAction">{{item.left ? item.wait : '收取'}}</button>
+          <button wx:if="{{item.ready}}" class="stock-act selling" data-op="finish" data-id="{{item.id}}" bindtap="farmAction">收取 ×{{item.ready}}</button>
         </view>
-        <view wx:if="{{!item.busy}}" class="{{item.owned ? 'installed' : 'uninstalled'}}">
+        <view wx:if="{{item.owned}}" class="work-queue">
+          <button wx:for="{{item.slots}}" wx:key="slot" class="work-slot slot-{{item.state}}" data-op="cancelJob" data-id="{{item.machine}}" data-slot="{{item.slot}}" disabled="{{item.state !== 'queued'}}" bindtap="farmAction">
+            <block wx:if="{{item.state !== 'empty'}}">
+              <view class="slot-grade"><image class="slot-icon flavor-{{item.output}}" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />{{item.grade}}</view>
+              <view>{{item.name}}</view>
+              <view class="slot-status">{{item.status}}</view>
+            </block>
+            <view wx:else>空位 {{item.slot + 1}}</view>
+          </button>
+          <button wx:if="{{item.upgrade}}" class="work-slot slot-add" data-op="expandQueue" data-id="{{item.id}}" bindtap="farmAction">
+            <view>＋ 扩建</view><view>{{item.upgrade}} 币</view>
+          </button>
+        </view>
+        <view class="{{item.owned ? 'installed' : 'uninstalled'}}">
           <button wx:for="{{item.choices}}" wx:key="input" class="make-product" data-op="process" data-id="{{item.machine}}" data-input="{{item.input}}" disabled="{{!item.have || !item.enabled}}" bindtap="farmAction">
             <image class="seed-icon" src="/assets/room/{{item.input}}.png" aria-hidden="true" />
             <view class="work-part">{{item.name}}<view class="work-sub">库存 {{item.count}}</view><view class="work-sub">{{item.raw}} 币/份</view></view>
             <text class="work-arrow">→</text>
             <image class="seed-icon flavor-{{item.output}}" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
             <view class="work-part">{{item.product}}<view class="work-sub">{{item.grade || '基价'}} {{item.price}} 币</view><view class="work-gain">多卖 {{item.gain}} 币</view></view>
-            <text wx:if="{{item.enabled && item.have}}" class="work-start">开工 ›</text>
+            <text wx:if="{{item.enabled && item.have}}" class="work-start">{{item.enqueue ? '排队' : '开工'}} ›</text>
           </button>
         </view>
       </view>

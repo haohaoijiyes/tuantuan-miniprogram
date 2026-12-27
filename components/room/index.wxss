@@ -1050,6 +1050,23 @@ button.fertilizer[aria-pressed=true] { background:#c8efca; color:#285336; }
 .farm-toggle[aria-pressed=true], .grade-options [aria-pressed=true] { background:#ffda91; color:#764321; }
 .mini-row, .make-product, .care-tools { display:flex; align-items:center; padding:10rpx 0; }
 .mini-row .seed-icon, .make-product .seed-icon { margin:0; flex-shrink:0; }
+.queue-count { margin-left:14rpx; font-size:23rpx; font-weight:normal; color:#805637; }
+.work-queue { display:flex; gap:8rpx; margin:6rpx 0 16rpx; }
+.work-slot {
+  flex:1; min-width:0; box-sizing:border-box; min-height:112rpx; padding:7rpx 0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border:2rpx solid #e0c6ac; border-radius:18rpx; font-size:21rpx; font-weight:bold; line-height:32rpx;
+  background:#fff5e6; color:#704635;
+}
+.slot-grade { display:flex; align-items:center; font-weight:normal; }
+.slot-icon { width:42rpx; height:42rpx; margin-right:6rpx; }
+.slot-status { font-variant-numeric:tabular-nums; }
+.slot-queued { background:#f6efff; border-color:#e3d0ef; color:#664588; }
+.slot-queued .slot-status { text-decoration:underline; }
+.slot-active { background:#e5f4ff; border-color:#a4d6ed; color:#265679; }
+.slot-done { background:#fff0bc; border-color:#eec369; color:#89501c; }
+.slot-empty { background:#fffcf6; color:#8a6b53; font-weight:normal; border-style:dashed; }
+.slot-add { background:#fff0dc; color:#8b4c24; border-color:#efbd83; }
 .make-product {
   display:grid; grid-template-columns:58rpx 1fr 34rpx 58rpx 1.2fr 78rpx; align-items:center;
   width:100%; background:#e6f5e8; margin:10rpx 0; padding:12rpx 14rpx; box-sizing:border-box;

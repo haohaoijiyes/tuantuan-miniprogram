@@ -89,7 +89,7 @@ const expansion = [150, 350, 750, 1200, 1800, 2600, 3600, 4800, 6500]
 const tabs = [
   { id: 'land', label: '菜园', icon: 'seedling', tip: '离开也会长，成熟后不会枯萎。' },
   { id: 'ranch', label: '牧场', icon: 'cow', tip: '前四只免费。点头像摸摸，喂喜欢的作物加倍亲近。' },
-  { id: 'work', label: '工坊', icon: 'mill', tip: '一台设备同时做一份，离开也会加工。' },
+  { id: 'work', label: '工坊', icon: 'mill', tip: '每台起步 2 格，按顺序自动制作，离线也继续。' },
   { id: 'cook', label: '厨房', icon: 'pancakes', tip: '食材显示已有 / 所需，点缺料按钮去补齐。' },
   { id: 'cafe', label: '餐厅', icon: 'cafe', tip: '每桌上一份菜，客人会耐心等你。' },
   { id: 'bag', label: '背包', icon: 'rucksack', tip: '收获和料理都在这里，卖出可赚萝萝币。' },
@@ -705,7 +705,7 @@ function apply(w, action, now) {
   const item = byId(id)
   const bag = f.bag
   const field = f.fields[slot]
-  if (['install','process','finish'].includes(op)) {
+  if (['install','process','finish','expandQueue','cancelJob'].includes(op)) {
     const error = P.process(w,action,now,byId)
     if (error) return error
   } else if (op === 'submit') {
@@ -939,8 +939,19 @@ const methods = {
         this.setData(update)
       }
     }
-    if (this.data.farmPanel === 'work' && this.data.machines.some(m => m.left)) {
-      this.setData({ machines:P.machineRows(this.farmSave,now,byId,clock,this.data.best) })
+    if (this.data.farmPanel === 'work') {
+      const { machines, best } = this.data
+      const active = machines.filter(m => m.left)
+      if (active.some(m => m.nextEnd <= now)) {
+        this.setData({ machines:P.machineRows(this.farmSave,now,byId,clock,best) })
+      } else if (active.length) {
+        // Keep the same list between completions so a tick cannot replace a button mid-tap.
+        for (const m of active) {
+          m.left = Math.ceil((m.nextEnd - now) / 1000)
+          m.slots[m.ready].status = clock(m.left)
+        }
+        this.setData({ machines })
+      }
     }
     if (this.data.farmPanel === 'order' && this.data.tickets[0]?.date !== P.today(now)) {
       this.setData({ tickets:P.tickets(this.farmSave,now,byId) })
@@ -1040,6 +1051,18 @@ const methods = {
     const op = quickSeed ? 'buy' : command
     if (quickSeed && (this.data.farmPanel !== 'land' || !this.data.seedChoices.some(c => c.seedId === id && c.canBuy))) return
     const animal = animals.find(a => a.id === id)
+    if (op === 'expandQueue' || op === 'cancelJob') {
+      const machine = this.data.machines.find(m => m.id === id)
+      if (this.data.farmPanel !== 'work' || !machine?.owned) return
+      const expand = op === 'expandQueue'
+      const task = machine.slots[Number(slot)]
+      if (expand ? !machine.upgrade : task?.state !== 'queued') return
+      const rev = this.farmSave.rev
+      const content = expand ? '花费 ' + machine.upgrade + ' 萝萝币，把' + machine.name + '扩到 ' + (machine.limit + 1) + ' 格？' :
+        '撤回' + task.grade + task.name + '？原料将按原品质退回。'
+      return wx.showModal({ title:expand ? '扩建队列' : '撤回排队',content,
+        success:res => { if (res.confirm) this.commitFarm({op,id,slot:Number(slot),rev}) } })
+    }
     const price = op === 'barn' ? this.data.barnCost : op === 'adopt' ? animal?.price :
       op === 'install' ? P.machines.find(m => m.id === id)?.price : op === 'decorate' ? this.data.cafe.next.price : 0
     const request = op === 'deliver' ? this.data.order : op === 'submit' ? this.data.tickets.find(row => row.id === id) : null
