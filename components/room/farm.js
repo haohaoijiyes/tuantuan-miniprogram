@@ -29,12 +29,12 @@ const crafted = [
   ['strawberryJam','草莓酱',14,'fruitJam'], ['blueberryJam','蓝莓酱',42,'fruitJam'],
   ['peachJam','蜜桃酱',40,'fruitJam'], ['pineappleJam','菠萝酱',44,'fruitJam'],
   ['milkCheese','鲜奶酪',16,'cheese'], ['goatCheese','羊奶酪',32,'cheese'], ['richCheese','浓醇奶酪',70,'cheese'],
-  ['flour','面粉',14], ['cloth','布料',32],
+  ['flour','面粉',14], ['cloth','羊毛布',32], ['worsted','精纺羊毛布',85], ['cashmereCloth','羊绒布',110],
   ['oil','玉米油',22], ['truffleOil','松露油',55], ['brew','葡萄果酿',40], ['vinegar','苹果醋',30],
 ].map(([id,label,sell,icon]) => ({ id, label, sell, icon, type: 'material' }))
 const produce = [
   ['honey','蜂蜜',12], ['goatMilk','羊奶',14], ['truffle','松露',24], ['goldEgg','金蛋',45],
-  ['richMilk','特浓牛奶',48], ['jadeEgg','翡翠鸭蛋',52], ['cashmere','柔软羊绒',55],
+  ['richMilk','特浓牛奶',48], ['jadeEgg','翡翠鸭蛋',52], ['fineWool','细羊毛',55], ['cashmere','山羊绒',55],
   ['wildHoney','百花蜜',60], ['alpineMilk','高山羊奶',65], ['whiteTruffle','白松露',80],
 ].map(([id,label,sell]) => ({ id, label, sell, type: 'ingredient' }))
 const products = [
@@ -118,20 +118,25 @@ function groupOf(item) {
 }
 
 const animals = [
-  { id: 'hen', special: 'goldEgg', label: '小母鸡', output: 'egg', seconds: 120, legacy: 60, staple: '谷粒', crop: 'wheat', collect: '捡蛋' },
-  { id: 'cow', special: 'richMilk', label: '小奶牛', output: 'milk', seconds: 180, legacy: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
-  { id: 'duck', special: 'jadeEgg', label: '小黄鸭', output: 'duckegg', seconds: 240, legacy: 90, staple: '稻谷', crop: 'blueberry', collect: '捡鸭蛋' },
-  { id: 'sheep', special: 'cashmere', label: '小绵羊', output: 'wool', seconds: 360, legacy: 150, staple: '青草', crop: 'pumpkin', collect: '剪羊毛' },
-  { id: 'bee', label: '小蜜蜂', output: 'honey', special: 'wildHoney', price: 300, seconds: 300, staple: '花粉', crop: 'berryfruit', collect: '采蜜' },
-  { id: 'goat', label: '小山羊', output: 'goatMilk', special: 'alpineMilk', price: 540, seconds: 360, staple: '青草', crop: 'carrot', collect: '挤羊奶' },
-  { id: 'pig', label: '小花猪', output: 'truffle', special: 'whiteTruffle', price: 900, seconds: 600, staple: '麦麸', crop: 'potato', collect: '找松露' },
+  { id: 'hen', rare: ['goldEgg'], label: '小母鸡', output: 'egg', seconds: 120, legacy: 60, staple: '谷粒', crop: 'wheat', collect: '捡蛋' },
+  { id: 'cow', rare: ['richMilk'], label: '小奶牛', output: 'milk', seconds: 180, legacy: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
+  { id: 'duck', rare: ['jadeEgg'], label: '小黄鸭', output: 'duckegg', seconds: 240, legacy: 90, staple: '稻谷', crop: 'blueberry', collect: '捡鸭蛋' },
+  { id: 'sheep', rare: ['fineWool'], label: '小绵羊', output: 'wool', seconds: 360, legacy: 150, staple: '青草', crop: 'pumpkin', collect: '剪羊毛' },
+  { id: 'bee', label: '小蜜蜂', output: 'honey', rare: ['wildHoney'], price: 300, seconds: 300, staple: '花粉', crop: 'berryfruit', collect: '采蜜' },
+  { id: 'goat', label: '小山羊', output: 'goatMilk', rare: ['alpineMilk','cashmere'], price: 540, seconds: 360, staple: '青草', crop: 'carrot', collect: '挤羊奶' },
+  { id: 'pig', label: '小花猪', output: 'truffle', rare: ['whiteTruffle'], price: 900, seconds: 600, staple: '麦麸', crop: 'potato', collect: '找松露' },
 ]
+const ranchProducts = animals.flatMap(a => [a.output, ...a.rare])
 function bagGroup(item) {
   if (['apple','orange','berryfruit','watermelon','blueberry','grape','pineapple','peach','snowBerry'].includes(item.id)) return 'fruit'
   if (item.time) return 'grocer'
-  if (animals.some(a => a.output === item.id || a.special === item.id)) return 'animal'
+  if (ranchProducts.includes(item.id)) return 'animal'
   if (item.type === 'material' || item.type === 'seed') return item.type
   return groupOf(item)
+}
+const textileLinks = {
+  fineWool: { panel:'work', label:'去织布' }, cashmere: { panel:'work', label:'去织布' },
+  worsted: { panel:'order', label:'去订单' }, cashmereCloth: { panel:'order', label:'去订单' },
 }
 const barnPrices = [350, 800, 1500]
 const animalLines = { bee: '嗡嗡，采蜜去啦！', goat: '小山羊低头蹭蹭你。', pig: '小花猪拱了拱泥土。', hen: '咯咯哒，小母鸡歪着头看团团。', cow: '哞～奶牛摇摇尾巴。', duck: '嘎嘎，小黄鸭拍了拍翅膀！', sheep: '咩～小绵羊蹭了蹭团团。' }
@@ -174,7 +179,7 @@ function slots(f) {
 }
 function livestock(f, now, slow) {
   return animals.map(a => ({
-    ...a, nickname: f.herd?.[a.id]?.name || a.label, specialName: byId(a.special).label,
+    ...a, nickname: f.herd?.[a.id]?.name || a.label, specialName: a.rare.map(id => byId(id).label).join('、'),
     hearts: P.hearts(f.herd?.[a.id]),
     love: [1,2,3,4,5].map(n => ({ n, filled: n <= P.hearts(f.herd?.[a.id]) })),
     bond: f.herd?.[a.id]?.bond || 0, wait: span(cycleTime(a.seconds, slow)), fast: span(cycleTime(a.seconds, slow) / 2), ...animalState(a, f.herd && f.herd[a.id], now),
@@ -333,7 +338,9 @@ function ingredients(item, f, best) {
 const notes = {
   enrich: '播种前勾选，首轮传说率日常 1%、慢养 6%',
   feed: '日常浇水后用 1～2 袋，仅催熟本轮，只收普通品质',
-  duckegg: '小黄鸭产出 · 可做蛋挞', wool: '攒 3 份给餐厅织桌布',
+  duckegg: '小黄鸭产出 · 可做蛋挞', wool: '织羊毛布，或攒 3 份给餐厅织桌布',
+  fineWool: '满心绵羊产出 · 织精纺羊毛布', cashmere: '满心山羊产出 · 织羊绒布',
+  cloth: '餐厅布置或工坊急单', worsted: '可出售或交布料委托', cashmereCloth: '可出售或交布料委托',
   planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园',
   egg: '可买或在牧场捡蛋', milk: '可买或在牧场挤奶',
   wheat: '可喂鸡或做面包', corn: '可喂牛或做浓汤',
@@ -432,7 +439,7 @@ function runCafe(f, w, action) {
     }
   } else if (op === 'decorate') {
     const next = decorations[f.decorLevel || 0]
-    if (!next || next.stars > rating(f) || !(f.bag.cloth >= next.cloth) || w.balance < next.price) return '请检查餐厅星级、布料和余额。'
+    if (!next || next.stars > rating(f) || !(f.bag.cloth >= next.cloth) || w.balance < next.price) return '请检查餐厅星级、羊毛布和余额。'
     w.balance -= next.price
     P.take(f, 'cloth', next.cloth)
     f.decorLevel = (f.decorLevel || 0) + 1
@@ -490,8 +497,8 @@ function rows(f, panel, filter, previous, best) {
       if (type === 'seed') row.use = '去种'
       if (type === 'tool') row.use = id === 'enrich' ? '去播种' : '去催熟'
       if (type === 'fiber' || id === 'cloth') row.use = '去餐厅'
-      if (type === 'material' && id !== 'cloth') row.use = '去做饭'
-      if (type === 'ingredient') row.use = '去做饭'
+      if (textileLinks[id]) row.use = textileLinks[id].label
+      else if ((type === 'material' && id !== 'cloth') || type === 'ingredient') row.use = '去做饭'
     } else if (panel === 'fair' && (seeds.includes(item) || supplies.includes(item))) {
       if (filter !== groupOf(item) || price === undefined) continue
       if (item.icon && byId(item.icon).lv > P.level(f,'grow')) row.gate = '种植 ' + byId(item.icon).lv + ' 级'
@@ -575,8 +582,8 @@ function view(f, panel, shop, previous, slow, best, seed) {
   const seedChoices = crops.map(c => seedInfo(f,c,slow))
   return {
     skills: panel === 'journal' ? P.skillRows(f) : [],
-    atlas: panel === 'journal' ? [...crops, ...animals.flatMap(a => [byId(a.output),byId(a.special)]), ...crafted]
-      .filter(c => !P.families[c.id] || f.bag[c.id] || f.found?.[c.id] !== undefined).map(c => ({
+    atlas: panel === 'journal' ? [...crops, ...ranchProducts.map(byId), ...crafted]
+      .filter(c => !['fruitJam','cheese'].includes(c.id) || f.bag[c.id] || f.found?.[c.id] !== undefined).map(c => ({
       id:c.id, icon:c.icon || c.id, label:c.label, grade:P.ranks[f.found?.[c.id]] || (f.bag[c.id] ? '普通' : '未收集') })) : [],
     breeds: panel === 'land' ? breeds.map((id,i) => ({ id, label:byId(id).label, rare:P.rareSeeds[i], product:byId(P.rareSeeds[i]).label,
       ready:P.pick(f,id,false,2) !== undefined })) : [],
@@ -663,9 +670,14 @@ function tend(w,a,now) {
       P.give(f,animal.output,grade)
       a.top = Math.max(a.top || 0,grade)
     }
-    if (P.hearts(pen) === 5 && Math.random() < (P.level(f,'care') >= 10 ? .24 : .12)) {
-      P.give(f,animal.special,P.roll(slow))
-      a.drop = ' +' + byId(animal.special).label
+    if (P.hearts(pen) === 5) {
+      // Roll separately so cashmere never replaces the goat's milk bonus.
+      const chance = P.level(f,'care') >= 10 ? .24 : .12
+      for (const product of animal.rare) {
+        if (Math.random() >= chance) continue
+        P.give(f,product,P.roll(slow))
+        a.drop = (a.drop || '') + ' +' + byId(product).label
+      }
     }
     P.train(f,'care',1)
     pen.rounds = Math.min(3, (pen.rounds || 0) + 1)
@@ -1038,11 +1050,14 @@ const methods = {
     }
     if (price || op === 'breed') {
       const rev = this.farmSave.rev
-      const content = price ? '花费 ' + price + ' 萝萝币' + (op === 'decorate' ? '和 ' + this.data.cafe.next.cloth + ' 份布料' : '') + '？' :
+      const content = price ? '花费 ' + price + ' 萝萝币' + (op === 'decorate' ? '和 ' + this.data.cafe.next.cloth + ' 份羊毛布' : '') + '？' :
         '消耗 1 份精品以上的' + byId(id).label + '培育稀有种子？'
       return wx.showModal({ title:'确认操作',content,success:res => { if (res.confirm) this.commitFarm({ op,id,rev }) } })
     }
     const item = byId(id)
+    if (op === 'use' && item && textileLinks[id]) {
+      return this.goFarm({ currentTarget:{ dataset:{ panel:textileLinks[id].panel } } })
+    }
     if (op === 'use' && (id === 'cloth' || item?.type === 'fiber')) {
       this.goFarm({ currentTarget:{ dataset:{ panel:'cafe' } } })
       this.setData({ decorOpen:true })

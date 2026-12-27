@@ -494,10 +494,10 @@
         <view wx:if="{{!item.busy}}" class="{{item.owned ? 'installed' : 'uninstalled'}}">
           <button wx:for="{{item.choices}}" wx:key="input" class="make-product" data-op="process" data-id="{{item.machine}}" data-input="{{item.input}}" disabled="{{!item.have || !item.enabled}}" bindtap="farmAction">
             <image class="seed-icon" src="/assets/room/{{item.input}}.png" aria-hidden="true" />
-            <view class="work-part">{{item.name}}<view class="work-sub">库存 {{item.count}}</view></view>
+            <view class="work-part">{{item.name}}<view class="work-sub">库存 {{item.count}}</view><view class="work-sub">{{item.raw}} 币/份</view></view>
             <text class="work-arrow">→</text>
             <image class="seed-icon flavor-{{item.output}}" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
-            <view class="work-part">{{item.product}}<view class="work-sub">{{item.grade || '普通'}} {{item.price}} 币</view></view>
+            <view class="work-part">{{item.product}}<view class="work-sub">{{item.grade || '基价'}} {{item.price}} 币</view><view class="work-gain">多卖 {{item.gain}} 币</view></view>
             <text wx:if="{{item.enabled && item.have}}" class="work-start">开工 ›</text>
           </button>
         </view>
@@ -571,7 +571,7 @@
         <view wx:if="{{cafe.next.price}}" class="stock-row">
           <image class="stock-img" src="/assets/room/cloth.png" />
           <view class="stock-name">{{cafe.next.name}} · {{cafe.next.stars}} 星
-            <view class="stock-info">布料 {{cafe.cloth}}/{{cafe.next.cloth}} · 每桌口碑 +1</view>
+            <view class="stock-info">羊毛布 {{cafe.cloth}}/{{cafe.next.cloth}} · 每桌口碑 +1</view>
           </view>
           <button class="stock-act selling" data-op="decorate" bindtap="farmAction">布置 {{cafe.next.price}} 币</button>
         </view>

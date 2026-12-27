@@ -2568,3 +2568,90 @@ test('drink crops can be grown, made into all three drinks and served from the o
   act('serve','boba')
   assert.equal(wallet().farm.bag.boba,undefined)
 })
+
+test('full hearts give sheep fine wool and goats independent milk and cashmere bonuses', t => {
+  const game = garden(t)
+  const { act, wallet, room } = game
+  t.mock.timers.setTime(500000)
+  t.mock.method(Math, 'random', () => .01)
+  const pen = { bond:24, daily:0, day:0, started:0, extra:false, duration:360 }
+  stockFarm(game, {}, { barn:1, herd:{ sheep:{...pen}, goat:{...pen} } })
+  act('collect','sheep')
+  assert.equal(wallet().farm.bag.wool,1)
+  assert.equal(wallet().farm.bag.fineWool,1)
+  assert.equal(wallet().farm.bag.cashmere,undefined)
+  act('collectAll')
+  for (const key of ['goatMilk','cashmere','alpineMilk']) assert.equal(wallet().farm.bag[key],1)
+  room.goFarm(event({ panel:'bag', store:'animal' }))
+  for (const key of ['cashmere','fineWool']) assert.equal(room.data.farmRows.find(x => x.id === key).use,'去织布')
+  act('use','fineWool')
+  assert.equal(room.data.farmPanel,'work')
+})
+
+test('workshop prices beat selling the same raw item at every grade', t => {
+  const game = garden(t)
+  const { room } = game
+  room.goFarm(event({ panel:'work' }))
+  const choices = () => room.data.machines.flatMap(m => m.choices)
+  const inputs = choices().map(c => c.input)
+  const bag = Object.fromEntries(inputs.map(id => [id,1]))
+  for (const [grade, label] of ['普通','优良','精品','传说'].entries()) {
+    const grades = grade ? Object.fromEntries(inputs.map(id => [id,[1,2,3].map(n => Number(n === grade))])) : {}
+    stockFarm(game,bag,{grades})
+    for (const row of choices()) {
+      assert.equal(row.grade,label)
+      assert.ok(row.price > row.raw, row.name + label)
+      assert.equal(row.gain,row.price-row.raw)
+    }
+  }
+})
+
+test('loom preserves old jobs, separates fabrics and carries quality to the finished stock', t => {
+  const game = garden(t)
+  const { room, act, wallet } = game
+  stockFarm(game,{ cloth:1, wool:1, fineWool:1, cashmere:1 }, {
+    grades:{ fineWool:[1,0,0], cashmere:[0,0,1] },
+    works:{ loom:{output:'cloth',grade:2,end:0} },
+  })
+  room.goFarm(event({panel:'work'}))
+  act('finish','loom')
+  assert.equal(wallet().farm.bag.cloth,2)
+  assert.deepEqual(wallet().farm.grades.cloth,[0,1,0])
+  const loom = () => room.data.machines.find(m => m.id === 'loom')
+  for (const [input,output,price,grade] of [
+    ['wool','cloth',32,0], ['fineWool','worsted',128,1], ['cashmere','cashmereCloth',550,3],
+  ]) {
+    const row = loom().choices.find(c => c.input === input)
+    assert.equal(row.output,output)
+    assert.equal(row.price,price)
+    for (const icon of [input,row.icon]) assert.ok(existsSync(join(root,'assets/room',icon+'.png')))
+    room.farmAction(event({ op:'process',id:'loom',input }))
+    assert.equal(loom().icon,output)
+    assert.equal(wallet().farm.works.loom.grade,grade)
+    assert.equal(wallet().farm.bag[input],undefined)
+    t.mock.timers.tick(240000)
+    act('finish','loom')
+    assert.equal(wallet().farm.bag[output],grade ? 1 : 3)
+    if (grade) assert.equal(wallet().farm.grades[output][grade-1],1)
+  }
+  room.goFarm(event({panel:'journal'}))
+  assert.equal(new Set(room.data.atlas.map(r=>r.id)).size,52)
+  assert.equal(room.data.atlas.find(r=>r.id==='cashmereCloth').grade,'传说')
+})
+
+test('cloth workshop tickets count each piece once and pay for the actual fabrics', t => {
+  const game = garden(t)
+  const { room, wallet, act } = game
+  t.mock.timers.setTime(new Date(1970,0,1,12).getTime())
+  stockFarm(game,{ cloth:1, worsted:1, cashmereCloth:1 },{ xp:{trade:60} })
+  act('use','worsted')
+  const row = room.data.tickets[2]
+  assert.equal(row.label,'任意布料')
+  assert.equal(row.have,3)
+  assert.match(row.breakdown,/普通羊毛布.*普通精纺羊毛布/)
+  room.farmAction(event({op:'submit',id:'2',date:row.date}))
+  assert.equal(wallet().balance,Math.round((32 + 85 + 90) * 1.1))
+  assert.equal(wallet().farm.bag.cloth,undefined)
+  assert.equal(wallet().farm.bag.worsted,undefined)
+  assert.equal(wallet().farm.bag.cashmereCloth,1)
+})

@@ -104,14 +104,14 @@ const machines = [
   { id: 'presser', family: 'fruitJam', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','strawberryJam'],['blueberry','blueberryJam'],['peach','peachJam'],['pineapple','pineappleJam']] },
   { id: 'mill', name: '磨坊', price: 600, lv: 1, seconds: 90, recipes: [['wheat','flour']] },
   { id: 'dairy', family: 'cheese', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','milkCheese'],['goatMilk','goatCheese'],['richMilk','richCheese']] },
-  { id: 'loom', name: '织布机', price: 1000, lv: 2, seconds: 240, recipes: [['wool','cloth'],['cashmere','cloth']] },
+  { id: 'loom', family: 'cloth', name: '织布机', price: 1000, lv: 2, seconds: 240, recipes: [['wool','cloth'],['fineWool','worsted'],['cashmere','cashmereCloth']] },
   { id: 'press', name: '榨油机', price: 1500, lv: 3, seconds: 300, recipes: [['corn','oil'],['truffle','truffleOil']] },
   { id: 'cask', name: '酿造桶', price: 2000, lv: 4, seconds: 420, recipes: [['grape','brew'],['apple','vinegar']] },
 ]
 // Older saves have unflavoured stock and jobs. Keep those IDs as the generic
 // ingredient keys. A specific flavour in a recipe only accepts that exact item.
 const families = Object.fromEntries(machines.filter(m => m.family).map(m =>
-  [m.family, [m.family, ...m.recipes.map(pair => pair[1])]]))
+  [m.family, [...new Set([m.family, ...m.recipes.map(pair => pair[1])])]]))
 function stock(bag, id) {
   return families[id] ? families[id].reduce((n, key) => n + (bag[key] || 0), 0) : bag[id] || 0
 }
@@ -149,13 +149,15 @@ function machineRows(f, now, byId, clock, best) {
     const left = job ? Math.max(0, Math.ceil((job.end - now) / 1000)) : 0
     const choices = m.recipes.map(([input, output]) => {
       const grade = pick(f, input, best)
+      const price = value(byId(output), grade ?? 0)
+      const raw = value(byId(input), grade ?? 0)
       return { enabled:job === null, machine:m.id, input, output, have: !!f.bag[input], grade: ranks[grade] || '',
-        name: byId(input).label, product: byId(output).label, icon: m.family || output,
-        price: value(byId(output), grade ?? 0), count: f.bag[input] || 0 }
+        name: byId(input).label, product: byId(output).label, icon: byId(output).icon || output,
+        price, raw, gain:price - raw, count: f.bag[input] || 0 }
     })
     return { ...m, choices, owned: job !== undefined, busy: !!job, left,
       locked: level(f, 'craft') < m.lv, time: clock(duration(f, m)), wait: clock(left),
-      output: job?.output, icon: job && (m.family || job.output),
+      output: job?.output, icon: job && (byId(job.output).icon || job.output),
       product: job ? ranks[job.grade] + byId(job.output).label : '' }
   })
 }
@@ -211,7 +213,7 @@ function tickets(f, now, byId) {
     const seed = rareSeeds[(date + i) % 3]
     const done = f.requests?.day === date && f.requests.done.includes(i)
     return { id: String(i), highest:offer.highest, breakdown:offer.breakdown, item, qty, pay, have, date, done, min, seed, parts,
-      label: families[item] ? '任意' + (item === 'fruitJam' ? '果酱' : '奶酪') : product.label,
+      label: { fruitJam:'任意果酱', cheese:'任意奶酪', cloth:'任意布料' }[item] || product.label,
       need: min ? '优良以上' : '任意品质', title: advanced ? '进阶急单' : ['邻里采购','品质委托','工坊急单'][i],
       bonus: i ? byId(seed).label + '种子' + (i === 2 ? ' · 有机会得花车' : '') : '经营经验 +3' }
   })

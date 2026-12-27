@@ -355,7 +355,7 @@ async function checkFarmProgress(page) {
   await tap('[data-op=install][data-id=mill]')
   await tap('[data-op=process][data-input=wheat]')
   await panel('journal')
-  assert.equal(await el('.atlas-item:visible').count(), 49)
+  assert.equal(await el('.atlas-item:visible').count(), 52)
   await page.clock.fastForward(91000)
   await panel('work')
   await tap('[data-op=finish][data-id=mill]')
