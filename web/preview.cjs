@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
 const { buildSite, names } = require('./site.cjs')
-const version = 'V2.22'
+const version = 'V2.28'
 const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
@@ -66,8 +66,13 @@ function build() {
       })
     const daily = { exports: {} }
     ;(function(module) { ${read('components/room/daily.js')} })(daily)
+    const progress = { exports: {} }
+    ;(function(module) { ${read('components/room/progress.js')} })(progress)
     const farm = { exports: {} }
-    ;(function(module) { ${read('components/room/farm.js')} })(farm)
+    ;(function(module, require) { ${read('components/room/farm.js')} })(farm, name => {
+      if (name === './progress') return progress.exports
+      throw Error('Unsupported module: ' + name)
+    })
     const market = { exports: {} }
     ;(function(module, require) { ${read('components/room/market.js')} })(market, name => {
       if (name === './farm') return farm.exports

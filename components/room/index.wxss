@@ -823,14 +823,14 @@ button::after { border: 0; }
 .shops { margin-bottom: 18rpx; }
 .store { flex: 1; margin: 0 4rpx; font-size: 25rpx; font-weight: bold; line-height: 69rpx; border-radius: 30rpx; border: 2rpx solid #edc9aa; background: #fffdfa; color: #82513a; }
 .store-on { background: #ffddcb; border-color: #e18d66; color: #883621; }
-.lion-order, .deal-box { text-align: center; padding: 40rpx; }
+.lion-order, .name-box, .deal-box { text-align: center; padding: 40rpx; }
 .order-icon { display: block; margin: 25rpx auto; width: 150rpx; height: 150rpx; }
 .order-name { font-weight: bold; font-size: 34rpx; }
 .reward-line { margin: 18rpx 0 36rpx; color: #855239; line-height: 48rpx; font-size: 27rpx; }
 .farm-btn { width: 48%; line-height: 84rpx; border-radius: 48rpx; font-size: 28rpx; font-weight: bold; background: #ffcb7b; color: #5c3827; border: 3rpx solid #a55f3b; box-shadow: 0 5rpx #d99657; }
 .farm-btn.alt { background: #fff6eb; box-shadow: 0 5rpx #e1c1a8; }
-.deal-overlay { z-index: 50; position: fixed; inset: 0; top: 0; bottom: 0; left: 0; right: 0; background: #49241f66; display: flex; align-items: center; justify-content: center; }
-.deal-box { width: 79%; max-width: 380px; border-radius: 42rpx; background: #fffaf1; padding: 42rpx 32rpx; box-sizing: border-box; }
+.name-overlay, .deal-overlay { z-index: 50; position: fixed; inset: 0; top: 0; bottom: 0; left: 0; right: 0; background: #49241f66; display: flex; align-items: center; justify-content: center; }
+.name-box, .deal-box { width: 79%; max-width: 380px; border-radius: 42rpx; background: #fffaf1; padding: 42rpx 32rpx; box-sizing: border-box; }
 .quantity { margin: 24rpx auto; width: 70%; font-size: 35rpx; font-weight: bold; }
 .adjust { width: 84rpx; font-weight: bold; background: #ffead5; border-radius: 50%; line-height: 84rpx; }
 
@@ -927,7 +927,7 @@ button::after { border: 0; }
 .pen-duck { background: #e4f5fb; border-color: #a4ccda; box-shadow: 0 6rpx #cbe8ed; }
 .pen-sheep { background: #f5ecff; border-color: #d7bded; box-shadow: 0 6rpx #e6d7f4; }
 .growth { font-size: 23rpx; line-height: 38rpx; font-weight: bold; color: #506635; }
-.deal-box { max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
+.name-box, .deal-box { max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
 .quantity { width: 93%; }
 .amount { width: 42%; text-align: center; color: #603525; border: 3rpx solid #daa573; border-radius: 20rpx; background: white; font-size: max(16px, 36rpx); padding: 14rpx; font-weight: bold; }
 .amount:focus { outline: 3rpx solid #865633; }
@@ -1030,3 +1030,37 @@ button::after { border: 0; }
 .pace button[aria-pressed=true] { background: #fffdfa; box-shadow: 0 3rpx #dfc79c; color: #406233; }
 .pace [data-pace=slow][aria-pressed=true] { background: #e4e4ff; color: #53457c; }
 .plot-wait .plot-text { color: #53457c; background: #efedff; }
+
+/* Farm navigation and production cards */
+.farm-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6rpx; }
+.farm-tab { display:flex; align-items:center; justify-content:center; gap:4rpx; line-height:1.3; }
+.farm-nav-icon { width:43rpx; height:43rpx; margin:0; }
+.farm-toggle { display:block; background:#e5f4e3; color:#356046; border-radius:24rpx; margin:0 auto 20rpx; min-height:72rpx; width:100%; font-size:26rpx; font-weight:bold; }
+.farm-toggle[aria-pressed=true], .grade-options [aria-pressed=true] { background:#ffda91; color:#764321; }
+.mini-row, .make-product, .care-tools { display:flex; align-items:center; padding:10rpx 0; }
+.mini-row .seed-icon, .make-product .seed-icon { margin:0; flex-shrink:0; }
+.make-product { width:100%; background:#e6f5e8; margin:8rpx 0; padding:6rpx 16rpx; box-sizing:border-box; color:#2e5a44; gap:14rpx; border-radius:22rpx; font-size:25rpx; }
+.make-product .seed-icon { width:58rpx; height:58rpx; }
+.make-product span:last-child:not(:first-of-type) { margin-left:auto; font-weight:bold; }
+.make-product:disabled,.stock-act:disabled { color:#896754; background:#f4ece2; }
+.atlas-item { text-align:center; font-size:23rpx; box-sizing:border-box; }
+.perk { padding:5rpx 14rpx; font-size:25rpx; line-height:38rpx; color:#855c46; }
+.earned-perk { background:#e6f5e8; border-radius:14rpx; color:#345c2b; }
+.ranch-tools { margin:0 0 20rpx; }
+.pen-body { min-width:0; }
+.pen-body .farm-between { flex-wrap:wrap; }
+.pen-body .farm-heading { overflow-wrap:anywhere; }
+.pen-pig { background:#ffe9e5; border-color:#e8ad9a; }
+.pen-goat { background:#eaf5de; border-color:#c4da9d; }
+.pen-love { font-size:26rpx; letter-spacing:2rpx; color:#b54256; }
+.care-tools { gap:8rpx; flex-wrap:wrap; }
+.care-tools button,.stack-link { font-size:24rpx; background:#fffdf1; color:#784730; line-height:58rpx; border-radius:20rpx; padding:0 18rpx; font-weight:600; }
+.stack-link { padding:0; background:transparent; color:#407349; }
+.grade-options { justify-content:center; }
+.grade-options button { background:#f4e7d8; }
+.pet-name { font-size:16px; width:90%; border-radius:20rpx; border:2rpx solid #d89e60; margin:28rpx auto; padding:20rpx; }
+.cuddled .pen-art { animation: snuggle 1.1s ease-in-out; }
+@keyframes snuggle { 35%,70% { transform:scale(1.15) rotate(-10deg); } 50% { transform:scale(1.08) rotate(8deg); } }
+.repute { color:#945120; font-weight:bold; font-size:27rpx; }
+.theme-1 { background:linear-gradient(#d9f4df,#fff8e3); border-color:#91c699; }
+.theme-2 { background:linear-gradient(#e3ddff,#ffefe1); border-color:#b5a0df; }

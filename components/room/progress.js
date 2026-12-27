@@ -1,0 +1,242 @@
+// Totals stay in bag. Only the three higher grades need separate counts.
+const ranks = ['普通', '优良', '精品', '传说']
+const factors = [1, 1.5, 2.5, 5]
+const skills = [
+  ['grow', '种植', 'seedling', '解锁葡萄', '解锁蜜桃 · 品质提升', '稀有种子概率翻倍'],
+  ['care', '养殖', 'cow', '每天摸摸、刷毛、喂食', '每天可多得 1 点好感', '专属产物概率翻倍'],
+  ['cook', '料理', 'pancakes', '制作不同料理', '解锁蜂蜜松饼 · 品质提升', '解锁白雪蛋糕 · 品质提升'],
+  ['craft', '加工', 'mill', '解锁进阶设备', '加工时间缩短 15%', '加工时间缩短 30%'],
+  ['trade', '经营', 'cafe', '交订单或上菜', '解锁进阶订单 · 赏金 +10%', '订单赏金 +20%'],
+]
+const thresholds = [0, 8, 20, 36, 60, 92, 132, 180, 240, 320]
+const level = (f, id) => thresholds.filter(n => (f.xp?.[id] || 0) >= n).length
+function train(f, id, amount) {
+  if (!f.xp) f.xp = {}
+  f.xp[id] = Math.min(320, (f.xp[id] || 0) + amount)
+}
+function skillRows(f) {
+  return skills.map(([id, name, icon, hint, mid, high]) => {
+    const lv = level(f, id), xp = f.xp?.[id] || 0
+    const start = thresholds[lv - 1], next = thresholds[lv]
+    return { id, name, icon, lv, hint, mid, high, text: next ? xp + ' / ' + next : '已满级',
+      percent: next ? Math.floor((xp - start) * 100 / (next - start)) : 100 }
+  })
+}
+function counts(f, id) {
+  const extra = f.grades?.[id] || [0, 0, 0]
+  return [(f.bag[id] || 0) - extra[0] - extra[1] - extra[2], ...extra]
+}
+function change(f, id, grade, delta) {
+  const total = (f.bag[id] || 0) + delta
+  if (!Number.isSafeInteger(total) || total < 0 || counts(f, id)[grade] + delta < 0) throw Error('Invalid stock')
+  if (total) f.bag[id] = total
+  else delete f.bag[id]
+  if (grade) {
+    if (!f.grades) f.grades = {}
+    const extra = f.grades[id] || [0, 0, 0]
+    extra[grade - 1] += delta
+    if (extra.some(Boolean)) f.grades[id] = extra
+    else delete f.grades[id]
+  }
+}
+function give(f, id, grade) {
+  change(f, id, grade, 1)
+  if (!f.found) f.found = {}
+  f.found[id] = Math.max(grade, f.found[id] || 0)
+}
+function pick(f, id, best = false, min = 0) {
+  const stacks = counts(f, id)
+  return (best ? [3, 2, 1, 0] : [0, 1, 2, 3]).find(g => g >= min && stacks[g])
+}
+function take(f, id, amount = 1, best = false, min = 0) {
+  let sum = 0
+  for (let i = 0; i < amount; i++) {
+    const grade = pick(f, id, best, min)
+    if (grade === undefined) throw Error('Missing grade')
+    change(f, id, grade, -1)
+    sum += grade
+  }
+  return sum
+}
+function value(item, grade) {
+  return Math.round(item.sell * factors[grade])
+}
+function quote(f, item, qty, only = -1, min = 0) {
+  let total = 0, highest = 0
+  const parts = []
+  counts(f, item.id).forEach((stock, g) => {
+    if (g < min || !stock || !qty || (only !== -1 && only !== g)) return
+    const amount = Math.min(stock, qty)
+    parts.push(ranks[g] + ' ×' + amount)
+    highest = g
+    total += amount * value(item, g)
+    qty -= amount
+  })
+  if (qty) throw Error('Not enough stock')
+  return { total, highest, breakdown: parts.join(' · ') }
+}
+function roll(slow, boost = 0) {
+  const n = Math.random() * 100
+  if (slow && n < 3) return 3
+  if (n < (slow ? 20 : 3) + boost / 2) return 2
+  return n < (slow ? 65 : 20) + boost ? 1 : 0
+}
+const today = now => {
+  const date = new Date(now)
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+}
+const hearts = pen => Math.min(5, 1 + Math.floor((pen?.bond || 0) / 6))
+function bond(f, pen, now, points) {
+  const day = today(now)
+  if (pen.day > day) return 0
+  if (pen.day !== day) { pen.day = day; pen.daily = 0 }
+  const cap = level(f, 'care') >= 5 ? 4 : 3
+  const gained = Math.min(points, Math.max(0, cap - pen.daily), 24 - (pen.bond || 0))
+  pen.daily += gained
+  pen.bond = (pen.bond || 0) + gained
+  if (gained) train(f, 'care', gained)
+  return gained
+}
+const machines = [
+  { id: 'presser', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','fruitJam'],['blueberry','fruitJam'],['peach','fruitJam'],['pineapple','fruitJam']] },
+  { id: 'mill', name: '磨坊', price: 600, lv: 1, seconds: 90, recipes: [['wheat','flour']] },
+  { id: 'dairy', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','cheese'],['goatMilk','cheese'],['richMilk','cheese']] },
+  { id: 'loom', name: '织布机', price: 1000, lv: 2, seconds: 240, recipes: [['wool','cloth'],['cashmere','cloth']] },
+  { id: 'press', name: '榨油机', price: 1500, lv: 3, seconds: 300, recipes: [['corn','oil'],['truffle','truffleOil']] },
+  { id: 'cask', name: '酿造桶', price: 2000, lv: 4, seconds: 420, recipes: [['grape','brew'],['apple','vinegar']] },
+]
+function duration(f, m) {
+  const lv = level(f, 'craft')
+  return Math.ceil(m.seconds * (lv >= 10 ? .7 : lv >= 5 ? .85 : 1))
+}
+function machineRows(f, now, byId, clock, best) {
+  return machines.map(m => {
+    const job = f.works?.[m.id]
+    const left = job ? Math.max(0, Math.ceil((job.end - now) / 1000)) : 0
+    const choices = m.recipes.map(([input, output]) => {
+      const grade = pick(f, input, best)
+      return { enabled:job === null, machine:m.id, input, output, have: !!f.bag[input], grade: ranks[grade] || '',
+        name: byId(input).label, product: byId(output).label, count: f.bag[input] || 0 }
+    })
+    return { ...m, choices, owned: job !== undefined, busy: !!job, left,
+      locked: level(f, 'craft') < m.lv, time: clock(duration(f, m)), wait: clock(left),
+      product: job ? ranks[job.grade] + byId(job.output).label : '' }
+  })
+}
+function process(w, action, now, byId) {
+  const { id, op, input, best } = action
+  const m = machines.find(m => m.id === id), f = w.farm
+  if (!m) return '设备不存在。'
+  const job = f.works?.[id]
+  if (op === 'install') {
+    if (job !== undefined || w.balance < m.price || level(f, 'craft') < m.lv) return '请检查余额和设备等级。'
+    w.balance -= m.price
+    if (!f.works) f.works = {}
+    f.works[id] = null
+    action.note = m.name + '已安装，选一份原料开工吧。'
+  } else if (op === 'process') {
+    const pair = m.recipes.find(r => r[0] === input)
+    if (job !== null || !pair || !f.bag[input]) return '请检查原料和设备状态。'
+    const grade = take(f, input, 1, best)
+    f.works[id] = { output: pair[1], grade, end: now + duration(f, m) * 1000 }
+    action.note = m.name + '开工啦，离开也会继续加工。'
+  } else {
+    if (!job || job.end > now) return '还没有可以收取的成品。'
+    give(f, job.output, job.grade)
+    train(f, 'craft', 4)
+    f.works[id] = null
+    action.note = ranks[job.grade] + byId(job.output).label + '已收进背包。'
+  }
+  return ''
+}
+
+const requests = [
+  [['tomato',2], ['berryfruit',3], ['wheat',2], ['egg',2], ['corn',2]],
+  [['milk',1], ['berryfruit',1], ['tomato',1], ['egg',1], ['wheat',1]],
+  [['flour',1], ['fruitJam',1], ['cheese',1], ['cloth',1]],
+]
+const rareSeeds = ['snowBerry','goldPumpkin','rainbowCorn']
+function tickets(f, now, byId) {
+  const date = today(now)
+  return requests.map((list, i) => {
+    const advanced = i === 2 && (f.requests?.day === date ? f.requests.advanced : level(f,'trade') >= 5)
+    if (advanced) list = [['brew',1],['truffleOil',1],['cloth',2],['cheese',2]]
+    const [item, qty] = list[(date + i) % list.length]
+    const min = i === 1 ? 1 : 0
+    const product = byId(item)
+    const have = counts(f, item).slice(min).reduce((a,b) => a + b, 0)
+    const offer = have >= qty ? quote(f,product,qty,-1,min) : { total:value(product,min)*qty }
+    const pay = Math.round((offer.total + (advanced ? 90 : [12, 22, 40][i])) * (1 + Math.floor(level(f, 'trade') / 5) * .1))
+    const seed = rareSeeds[(date + i) % 3]
+    const done = f.requests?.day === date && f.requests.done.includes(i)
+    return { id: String(i), highest:offer.highest, breakdown:offer.breakdown, item, qty, pay, have, date, done, min, seed, label: product.label,
+      need: min ? '优良以上' : '任意品质', title: advanced ? '进阶急单' : ['邻里采购','品质委托','工坊急单'][i],
+      bonus: i ? byId(seed).label + '种子' + (i === 2 ? ' · 有机会得花车' : '') : '经营经验 +3' }
+  })
+}
+function submit(w, a, now, byId) {
+  const f = w.farm
+  const row = tickets(f, now, byId).find(r => r.id === a.id)
+  if (!row || row.date !== a.date || f.requests?.day > row.date || row.done || row.have < row.qty) return '委托已变化或材料不足。'
+  take(f, row.item, row.qty, false, row.min)
+  if (f.requests?.day !== row.date) f.requests = { day: row.date, done: [], advanced:level(f,'trade') >= 5 }
+  f.requests.done.push(Number(row.id))
+  train(f, 'trade', 3)
+  w.balance += row.pay
+  a.note = row.title + '完成，获得 ' + row.pay + ' 币'
+  if (row.min || row.id === '2') {
+    give(f, row.seed + 'Seed', 0)
+    a.note += '和' + byId(row.seed).label + '种子'
+  }
+  if (row.id === '2' && !w.owned.includes('flowerCart') && Math.random() < .2) {
+    w.owned.push('flowerCart')
+    a.note += '，另得限定花车！'
+  }
+  return ''
+}
+
+// Reject invalid nested objects before writing a single transaction or importing a save.
+function restore(source, f, byId) {
+  function check(ok) { if (!ok) throw Error('Invalid farm progress') }
+  const number = (n, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max
+  const record = obj => obj && typeof obj === 'object' && !Array.isArray(obj)
+  for (const key of ['xp','grades','found','works','fans']) {
+    const val = source[key]
+    if (val === undefined) continue
+    check(record(val))
+    f[key] = {}
+    for (const [id, v] of Object.entries(val)) {
+      if (key === 'xp') check(skills.some(s => s[0] === id) && number(v, 320))
+      if (key === 'fans') check(['hen','cow','sheep','duck','critic'].includes(id) && number(v))
+      if (key === 'found') check(byId(id) && number(v, 3))
+      if (key === 'grades') {
+        check(byId(id)?.sell && Array.isArray(v) && v.length === 3 && v.every(n => number(n)) &&
+          v[0] + v[1] + v[2] <= f.bag[id])
+        f[key][id] = v.slice()
+        continue
+      }
+      if (key === 'works') {
+        const m = machines.find(m => m.id === id)
+        check(m)
+        if (v !== null) {
+          check(record(v) && m.recipes.some(r => r[1] === v.output) && number(v.grade,3) && number(v.end))
+          f.works[id] = { output: v.output, grade: v.grade, end: v.end }
+          continue
+        }
+      }
+      f[key][id] = v
+    }
+  }
+  for (const [id, limit] of [['barn',3],['decorLevel',2],['rep',1000]]) {
+    if (source[id] !== undefined) { check(number(source[id], limit)); f[id] = source[id] }
+  }
+  check(['bee','goat','pig'].filter(id => f.herd?.[id]).length <= (f.barn || 0))
+  if (source.requests !== undefined) {
+    const { day, done, advanced } = source.requests
+    check(number(day) && Array.isArray(done) && done.every(n => number(n,2)) && new Set(done).size === done.length)
+    check(typeof advanced === 'boolean')
+    f.requests = { day, done: done.slice(), advanced }
+  }
+}
+module.exports = { level, train, skillRows, ranks, counts, give, pick, take, change, value, quote, roll,
+  hearts, bond, machines, machineRows, process, tickets, submit, rareSeeds, today, restore }

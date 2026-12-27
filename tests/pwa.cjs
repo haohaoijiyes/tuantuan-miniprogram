@@ -271,7 +271,9 @@ async function main() {
     // Buy and decorate in an offline, disposable profile, then round-trip a real export.
     await page.evaluate(() => {
       const w = JSON.parse(localStorage.getItem('tuantuan.market'))
-      localStorage.setItem('tuantuan.market', JSON.stringify({ ...w, balance: 2500 }))
+      w.farm.bag.wheat = 1
+      w.farm.grades = { wheat: [0, 1, 0] }
+      localStorage.setItem('tuantuan.market', JSON.stringify({ ...w, balance: 3500 }))
     })
     await tap('.open-decor')
     await tap('.choice[data-piece=nest]')
@@ -295,10 +297,16 @@ async function main() {
     await tap('[data-op=waterAll]')
     await tap('[data-pace=quick]')
     assert.match(await el('.plot-box[data-slot="1"]').innerText(), /慢养/)
+    await tap('.farm-tab[data-panel=work]')
+    page.once('dialog', d => d.accept())
+    await tap('[data-op=install][data-id=mill]')
+    await tap('[data-op=process][data-input=wheat]')
     await tap('.destination[data-tab=home]')
     const [file] = await Promise.all([page.waitForEvent('download'), tap('#export-save')])
     const built = JSON.parse(await readFile(await file.path(), 'utf8'))
     assert.equal(built.data.market.farm.fields[1].duration, 27000)
+    assert.equal(built.data.market.farm.works.mill.grade, 2)
+    assert.equal(built.data.market.farm.works.mill.output, 'flour')
     assert.equal(built.data.market.wish, 'orchard')
     assert.equal(built.data.otherRooms.home.layout.nest.x, 13)
     assert.equal(built.data.space, 'balcony')

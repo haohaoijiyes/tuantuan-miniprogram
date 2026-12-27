@@ -21,6 +21,7 @@ const goods = [
   { id: 'teaStand', label: '点心架', price: 280, type: 'piece', use: '去摆放', size: 20, x: 88, y: 79 },
   { id: 'chime', label: '小风铃', price: 220, type: 'piece', use: '去摆放', size: 17, x: 88, y: 34 },
   { id: 'swing', label: '花秋千', price: 880, tier: '稀有', type: 'piece', use: '去摆放', size: 25, x: 13, y: 71 },
+  { id: 'flowerCart', label: '繁花小车', prize: true, tier: '委托奖励', type: 'piece', use: '去摆放', size: 24, x: 14, y: 75 },
 ]
 const departments = [
   { id: 'all', label: '推荐' }, { id: 'wear', label: '服装店' }, { id: 'room', label: '家具店' },
@@ -28,7 +29,7 @@ const departments = [
 ]
 const tabs = { outfit: 'wear', accessory: 'wear', piece: 'room', collar: 'pet', bed: 'pet' }
 const starter = goods.slice(0, 6)
-const permanent = goods.filter(item => item.tier !== '限定')
+const permanent = goods.filter(item => !item.prize && item.tier !== '限定')
 const limited = goods.filter(item => item.tier === '限定')
 function selection(date) {
   // A local calendar day is the seed. Reloading and switching devices cannot reroll prices.
@@ -41,7 +42,7 @@ function shelves(w, date) {
   const products = goods.map(item => {
     const bought = w.owned.includes(item.id)
     const special = item.id === picks.special
-    const available = item.tier !== '限定' || item.id === picks.limited
+    const available = !item.prize && (item.tier !== '限定' || item.id === picks.limited)
     const price = special ? Math.round(item.price * .8) : item.price
     return { ...item, department: tabs[item.type], tier: item.tier || '普通', original: item.price,
       icon: item.type === 'piece' ? item.id : 'mini-' + item.id, price, bought, special, available,
@@ -122,7 +123,7 @@ function display(w, department = 'all') {
   const picks = ['tea', 'tulip', 'sunset', 'mat', 'sprout'].map(id => products.find(g => g.id === id))
   const visible = department === 'all'
     ? featured.concat(picks.filter(g => !g.special)).slice(0, 6)
-    : products.filter(g => g.department === department)
+    : products.filter(g => g.department === department && (!g.prize || g.bought))
   visible.sort((a, b) => Number(!!b.special) - Number(!!a.special) || Number(b.tier === '限定') - Number(a.tier === '限定'))
   return {
     rooms, wish: rooms.find(s => s.id === w.wish) || {},
@@ -227,7 +228,7 @@ const methods = {
     if (this.data.mode !== 'shop' || this.data.deal.op) return
     this.updateWallet()
     const item = this.data.products.find(g => g.id === event.currentTarget.dataset.product)
-    if (!item || this.data.walletError) return
+    if (!item || (item.prize && !item.bought) || this.data.walletError) return
     if (item.bought) {
       if (item.department === 'daily') {
         this.visitFarm()
