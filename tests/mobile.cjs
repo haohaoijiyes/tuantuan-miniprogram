@@ -193,7 +193,7 @@ async function checkFarm(page) {
   await tap('[data-op=skip]')
   assert.notEqual((await wallet()).farm.order, order)
   await page.reload()
-  await page.clock.fastForward(61000)
+  await page.clock.fastForward(106000)
   await tap('.destination[data-tab=shop]')
   await tap('.farm-shortcut')
   assert.equal(await el(plot).getAttribute('data-op'), 'harvest')
@@ -216,7 +216,7 @@ async function checkRanch(page) {
     await tap('[data-op=nurse][data-id=' + id + ']')
   }
   await panel('land')
-  await page.clock.fastForward(61000)
+  await page.clock.fastForward(121000)
   assert.ok(await el('.ranch-dot:visible').isVisible())
   await panel('ranch')
   await tap('[data-op=collect][data-id=hen]')

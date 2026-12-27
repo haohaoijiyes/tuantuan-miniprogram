@@ -1,16 +1,16 @@
 // Farm inventory and coins live together in tuantuan.market. All times are local device timestamps.
 const crops = [
-  { id: 'berryfruit', label: '草莓', time: 90, price: 0, sell: 2 },
-  { id: 'tomato', label: '番茄', time: 60, price: 2, sell: 4 },
-  { id: 'wheat', label: '小麦', time: 90, price: 4, sell: 6 },
-  { id: 'corn', label: '玉米', time: 120, price: 6, sell: 9 },
-  { id: 'watermelon', label: '西瓜', time: 180, price: 20, sell: 18 },
-  { id: 'pumpkin', label: '南瓜', time: 150, price: 18, sell: 16 },
-  { id: 'blueberry', label: '蓝莓', time: 100, price: 21, sell: 15 },
+  { id: 'berryfruit', label: '草莓', time: 90, legacy: 90, price: 0, sell: 2 },
+  { id: 'tomato', label: '番茄', time: 105, legacy: 60, price: 2, sell: 4 },
+  { id: 'wheat', label: '小麦', time: 135, legacy: 90, price: 4, sell: 6 },
+  { id: 'corn', label: '玉米', time: 180, legacy: 120, price: 6, sell: 9 },
+  { id: 'watermelon', label: '西瓜', time: 270, legacy: 180, price: 20, sell: 20 },
+  { id: 'pumpkin', label: '南瓜', time: 360, legacy: 150, price: 18, sell: 20 },
+  { id: 'blueberry', label: '蓝莓', time: 450, legacy: 100, price: 21, sell: 23 },
 ]
 const products = [
-  { id: 'duckegg', label: '鸭蛋', type: 'ingredient', sell: 7 },
-  { id: 'wool', label: '羊毛', type: 'fiber', sell: 8 },
+  { id: 'duckegg', label: '鸭蛋', type: 'ingredient', sell: 11 },
+  { id: 'wool', label: '羊毛', type: 'fiber', sell: 12 },
 ]
 const supplies = [
   { id: 'cake', sell: 30, need: { berryfruit: 1, wheat: 1, egg: 1 }, category: 'sweet', label: '草莓蛋糕', price: 46, type: 'food' },
@@ -70,23 +70,49 @@ function groupOf(item) {
 }
 
 const animals = [
-  { id: 'hen', label: '小母鸡', output: 'egg', seconds: 60, staple: '谷粒', crop: 'wheat', collect: '捡蛋' },
-  { id: 'cow', label: '小奶牛', output: 'milk', seconds: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
-  { id: 'duck', label: '小黄鸭', output: 'duckegg', seconds: 90, staple: '稻谷', crop: 'blueberry', collect: '捡鸭蛋' },
-  { id: 'sheep', label: '小绵羊', output: 'wool', seconds: 150, staple: '青草', crop: 'pumpkin', collect: '剪羊毛' },
+  { id: 'hen', label: '小母鸡', output: 'egg', seconds: 120, legacy: 60, staple: '谷粒', crop: 'wheat', collect: '捡蛋' },
+  { id: 'cow', label: '小奶牛', output: 'milk', seconds: 180, legacy: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
+  { id: 'duck', label: '小黄鸭', output: 'duckegg', seconds: 240, legacy: 90, staple: '稻谷', crop: 'blueberry', collect: '捡鸭蛋' },
+  { id: 'sheep', label: '小绵羊', output: 'wool', seconds: 360, legacy: 150, staple: '青草', crop: 'pumpkin', collect: '剪羊毛' },
 ]
 const animalLines = { hen: '咯咯哒，小母鸡歪着头看团团。', cow: '哞～奶牛摇摇尾巴。', duck: '嘎嘎，小黄鸭拍了拍翅膀！', sheep: '咩～小绵羊蹭了蹭团团。' }
+// Keep a running cycle on the schedule in effect when it began. Old saves have no duration.
+const cycleTime = (seconds, slow) => seconds * (slow ? 60 : 1)
+const slowPlot = plot => plot.duration === cycleTime(byId(plot.id).time, true)
+const yieldOf = plot => slowPlot(plot) ? 3 : 2
+function sow(id, planted, slow) {
+  return { id, planted, watered: false, fed: false, duration: cycleTime(byId(id).time, slow) }
+}
+function timing(cycle, current) {
+  if (cycle.duration === undefined) return {}
+  if (cycle.duration !== current && (cycle.duration !== cycleTime(current, true) || cycle.fed)) throw Error('Invalid production time')
+  return { duration: cycle.duration }
+}
+function span(seconds) {
+  if (seconds >= 3600) return Math.floor(seconds / 3600) + '小时' + span(seconds % 3600)
+  const mins = Math.floor(seconds / 60)
+  return (mins ? mins + '分' : '') + (seconds % 60 ? seconds % 60 + '秒' : '')
+}
+function clock(seconds) {
+  if (seconds >= 3600) {
+    const minutes = Math.ceil(seconds / 60)
+    return minutes % 60 ? span(minutes * 60).replace('小时', '时') : span(minutes * 60)
+  }
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
 function animalState(animal, pen, now) {
   if (!pen) return { stage: 'empty' }
   if (pen.started === null) return { stage: 'idle' }
-  const duration = animal.seconds / (pen.extra ? 2 : 1)
+  const extraYield = pen.duration === cycleTime(animal.seconds, true)
+  const duration = (pen.duration ?? animal.legacy) / (pen.extra ? 2 : 1)
   const left = Math.max(0, duration - Math.floor(Math.max(0, now - pen.started) / 1000))
-  return { stage: left ? 'waiting' : 'ready', left, amount: (pen.extra ? 3 : 1) + (pen.rounds >= 3 ? 1 : 0),
+  return { stage: left ? 'waiting' : 'ready', left, countdown: clock(left), slow: extraYield,
+    amount: (pen.extra ? 3 : 1) + Number(pen.rounds >= 3) + Number(extraYield),
     progress: Math.floor(100 * (duration - left) / duration) }
 }
-function livestock(f, now) {
+function livestock(f, now, slow) {
   return animals.map(a => ({
-    ...a, ...animalState(a, f.herd && f.herd[a.id], now),
+    ...a, wait: span(cycleTime(a.seconds, slow)), fast: span(cycleTime(a.seconds, slow) / 2), ...animalState(a, f.herd && f.herd[a.id], now),
     rounds: f.herd?.[a.id]?.rounds || 0,
     product: byId(a.output).label, stock: f.bag[a.output] || 0,
     cropLabel: byId(a.crop).label, available: f.bag[a.crop] || 0,
@@ -96,12 +122,13 @@ function readHerd(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid herd')
   const herd = {}
   for (const id of Object.keys(value)) {
-    if (!animals.some(a => a.id === id)) throw Error('Invalid animal')
+    const animal = animals.find(a => a.id === id)
+    if (!animal) throw Error('Invalid animal')
     const { started, extra } = value[id]
     if (typeof extra !== 'boolean' || (started === null ? extra : !Number.isSafeInteger(started) || started < 0)) {
       throw Error('Invalid feed time')
     }
-    herd[id] = { started, extra }
+    herd[id] = { started, extra, ...timing(value[id], animal.seconds) }
     const rounds = value[id].rounds
     if (rounds !== undefined) {
       if (!Number.isInteger(rounds) || rounds < 0 || rounds > 3) throw Error('Invalid growth')
@@ -138,7 +165,7 @@ function readFarm(f) {
     const { id, planted, watered, fed } = field
     if (!crops.some(c => c.id === id) || !Number.isSafeInteger(planted) || planted < 0 ||
         typeof watered !== 'boolean' || typeof fed !== 'boolean' || (fed && !watered)) throw Error('Invalid field')
-    return { id, planted, watered, fed }
+    return { id, planted, watered, fed, ...timing(field, byId(id).time) }
   })
   const farm = { rev: f.rev, bag, fields, order: f.order, mat: f.mat, planter: f.planter, traded: f.traded }
   // Keep older backups byte-for-field compatible until the first adoption.
@@ -162,16 +189,16 @@ function readFarm(f) {
 
 function remaining(field, now) {
   if (field.fed) return 0
-  const duration = byId(field.id).time * (field.watered ? 2 / 3 : 1)
+  const duration = (field.duration ?? byId(field.id).legacy) * (field.watered ? 2 / 3 : 1)
   return Math.max(0, Math.ceil(duration - Math.max(0, now - field.planted) / 1000))
 }
 function plots(f, now) {
   return f.fields.map((field, slot) => {
     if (!field) return { slot, action: 'plant', icon: 'seedling', label: '空地', text: '＋ 播种' }
     const seconds = remaining(field, now)
-    const action = seconds === 0 ? 'harvest' : field.watered ? 'fertilize' : 'water'
+    const action = seconds === 0 ? 'harvest' : field.watered ? (slowPlot(field) ? 'wait' : 'fertilize') : 'water'
     return { slot, action, icon: field.id, label: byId(field.id).label,
-      text: seconds ? seconds + '秒 · ' + (field.watered ? '施肥' : '浇水') : '收获 ×2' }
+      slow: slowPlot(field), text: seconds ? clock(seconds) + (field.watered ? (slowPlot(field) ? '' : ' · 施肥') : ' · 浇水') : '收获 ×' + yieldOf(field) }
   })
 }
 function materials(item, qty) {
@@ -180,7 +207,7 @@ function materials(item, qty) {
 function ingredients(item, bag) {
   return Object.keys(item.need).map(id => byId(id).label + ' ' + (bag[id] || 0) + '/' + item.need[id]).join('  ·  ')
 }
-const notes = { duckegg: '小黄鸭产出 · 可做蛋挞', wool: '攒 3 份给餐厅织桌布', feed: '浇水后使用，立刻成熟', planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园', egg: '牧场产出 · 可做甜点', milk: '牧场产出 · 可做饮品', wheat: '可喂鸡或做面包', corn: '可喂牛或做浓汤', apple: '可做苹果奶昔' }
+const notes = { duckegg: '小黄鸭产出 · 可做蛋挞', wool: '攒 3 份给餐厅织桌布', feed: '日常作物浇水后可催熟', planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园', egg: '牧场产出 · 可做甜点', milk: '牧场产出 · 可做饮品', wheat: '可喂鸡或做面包', corn: '可喂牛或做浓汤', apple: '可做苹果奶昔' }
 function source(id) {
   if (byId(id).time) return { target: 'land', seed: id, link: '去种' + byId(id).label }
   if (id === 'duckegg') return { target: 'ranch', link: '去捡鸭蛋' }
@@ -265,7 +292,7 @@ function rows(f, panel, filter, previous) {
       if (type === 'ingredient') row.use = '去做饭'
     } else if (panel === 'fair' && (seeds.includes(item) || supplies.includes(item))) {
       if (filter !== groupOf(item)) continue
-      row.info = notes[id] || (type === 'seed' ? byId(item.icon).time + ' 秒 · 收成 2 × ' + byId(item.icon).sell + ' 币' : '买好后去背包享用')
+      row.info = notes[id] || (type === 'seed' ? '日常 ' + span(byId(item.icon).time) + ' · 收成 2 × ' + byId(item.icon).sell + ' 币' : '买好后去背包享用')
       row.price = price
       row.owned = type === 'decor' && count > 0
     } else if (panel === 'cook' && item.need) {
@@ -298,17 +325,17 @@ function rows(f, panel, filter, previous) {
 }
 
 const data = {
-  farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], ranchReady: false, farmTip: '', seed: 'berryfruit', seedChoices: [],
+  slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], ranchReady: false, farmTip: '', seed: 'berryfruit', seedChoices: [],
   cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
   plots: [], farmRows: [], farmToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
   matPrice: byId('mat').price, hasMat: false, provisions: [], plates: ['', '', ''], selectedPlate: -1, diner: '', biteIcon: 'treat',
   picnicLine: '', picnicTrick: '', plateSlots: [0, 1, 2],
   order: { icon: 'berryfruit' }, deal: { icon: 'feed' }, tasting: '', serving: 'milk',
 }
-function view(f, panel, shop, previous) {
+function view(f, panel, shop, previous, slow) {
   const request = orders.find(o => o.id === f.order)
   const now = Date.now()
-  const herd = livestock(f, now)
+  const herd = livestock(f, now, slow)
   const requested = byId(request.id)
   const ready = herd.some(a => a.stage === 'ready')
   const tip = tabs.find(t => t.id === panel).tip || ''
@@ -318,7 +345,7 @@ function view(f, panel, shop, previous) {
     stores: filters[panel] || [],
     animals: herd, ranchReady: ready,
     plots: plots(f, now), expansion: expansion[f.fields.length - 3] || 0, fertilizer: f.bag.feed || 0,
-    seedChoices: crops.map(c => ({ ...c, count: f.bag[c.id + 'Seed'] || 0 })),
+    seedChoices: crops.map(c => ({ ...c, wait: span(cycleTime(c.time, slow)), count: f.bag[c.id + 'Seed'] || 0 })),
     order: { ...request, recipe: !!requested.need, category: requested.category || '', icon: request.id, label: requested.label, count: f.bag[f.order] || 0 },
     hasMat: !!f.bag.mat,
     provisions: panel === 'outing' ? catalog.filter(item => ['drink', 'food'].includes(item.type) && f.bag[item.id])
@@ -350,11 +377,12 @@ function apply(w, action, now) {
     f.fields.forEach((plot, i) => {
       if (op === 'sowAll' && !plot && (!item.price || bag[id + 'Seed'])) {
         if (bag[id + 'Seed']) add(bag, id + 'Seed', -1)
-        f.fields[i] = { id, planted: now, watered: false, fed: false }
+        f.fields[i] = sow(id, now, action.slow)
       } else if (op === 'waterAll' && plot && !plot.watered && remaining(plot, now)) {
         plot.watered = true
       } else if (op === 'harvestAll' && plot && !remaining(plot, now)) {
-        add(bag, plot.id, 2)
+        add(bag, plot.id, yieldOf(plot))
+        action.amount = (action.amount || 0) + yieldOf(plot)
         f.fields[i] = null
       } else return
       changed++
@@ -375,6 +403,7 @@ function apply(w, action, now) {
       add(bag, animal.output, amount)
       pen.rounds = Math.min(3, (pen.rounds || 0) + 1)
       pen.started = null
+      delete pen.duration
       pen.extra = false
     } else {
       if (stage !== 'idle') return '请先领养，或等这一轮收获。'
@@ -383,23 +412,25 @@ function apply(w, action, now) {
         add(bag, animal.crop, -1)
       }
       pen.started = now
+      pen.duration = cycleTime(animal.seconds, action.slow)
       pen.extra = op === 'boost'
     }
   } else if (op === 'plant') {
     if (field !== null || !item || !item.time) return '请选择空地和种子。'
     if (bag[id + 'Seed']) add(bag, id + 'Seed', -1)
     else if (item.price) return '种子用完啦，到集市的「农资」补货吧。'
-    f.fields[slot] = { id, planted: now, watered: false, fed: false }
+    f.fields[slot] = sow(id, now, action.slow)
   } else if (['harvest', 'water', 'fertilize'].includes(op)) {
     if (!field) return '这块地还没播种。'
     const ready = remaining(field, now) === 0
     if (op === 'harvest') {
       if (!ready) return '还在长，再等等。'
-      add(bag, field.id, 2)
+      add(bag, field.id, yieldOf(field))
       f.fields[slot] = null
     } else if (ready) return '成熟啦，直接收获吧！'
     else if (op === 'water' && !field.watered) field.watered = true
     else if (op === 'fertilize' && field.watered) {
+      if (slowPlot(field)) return '慢养不能施肥。'
       if (!bag.feed) return '没有肥料了。可以等它长大，或去集市买。'
       add(bag, 'feed', -1)
       field.fed = true
@@ -516,7 +547,7 @@ const methods = {
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
   openFarm() {
-    this.setData({ mode: 'farm', farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
+    this.setData({ mode: 'farm', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
     this.resumeFarm()
   },
   resumeFarm() {
@@ -538,7 +569,7 @@ const methods = {
     if (this.data.deal.op || this.data.walletError || !this.farmSave) return
     const now = Date.now()
     if (this.farmSave.herd) {
-      const herd = livestock(this.farmSave, now)
+      const herd = livestock(this.farmSave, now, this.data.slow)
       const ranchReady = herd.some(a => a.stage === 'ready')
       const showing = this.data.farmPanel === 'ranch'
       if (ranchReady !== this.data.ranchReady || (showing && herd.some((a, i) => a.left !== this.data.animals[i].left))) {
@@ -563,7 +594,7 @@ const methods = {
   },
   farmView(f) {
     this.farmSave = f
-    return view(f, this.data.farmPanel, this.data.store, this.data.farmRows)
+    return view(f, this.data.farmPanel, this.data.store, this.data.farmRows, this.data.slow)
   },
   goFarm(event) {
     const { panel, store, sow: seed } = event.currentTarget.dataset
@@ -590,11 +621,17 @@ const methods = {
       animalLines[id]
     this.setData({ farmNote: line })
   },
+  changePace(event) {
+    if (this.data.mode !== 'farm' || !this.farmSave) return
+    this.setData({ slow: event.currentTarget.dataset.pace === 'slow', farmNote: '仅影响接下来的播种和喂食，不改变已有倒计时。' })
+    this.setData(this.farmView(this.farmSave))
+  },
   chooseSeed(event) {
     const id = event.currentTarget.dataset.seed
     if (!crops.some(c => c.id === id)) return
     const crop = byId(id)
-    this.setData({ seed: id, farmNote: crop.label + ' · ' + crop.time + ' 秒成熟，每块地收 2 个。' })
+    const seconds = cycleTime(crop.time, this.data.slow)
+    this.setData({ seed: id, farmNote: crop.label + ' · ' + span(seconds) + '成熟，浇水后' + span(seconds * 2 / 3) + '，收 ' + (this.data.slow ? 3 : 2) + ' 份。' })
   },
   farmAction(event) {
     if (!this.farmSave || this.data.mode !== 'farm' || this.data.walletError || this.data.deal.op) return
@@ -603,10 +640,11 @@ const methods = {
     if (op === 'use' && item && ['seed', 'ingredient', 'tool'].includes(item.type)) {
       this.goFarm({ currentTarget: { dataset: { panel: item.type === 'ingredient' ? 'cook' : 'land' } } })
       if (item.type === 'seed') this.setData({ seed: item.icon })
-      if (item.type === 'tool') this.setData({ farmNote: '点已浇水的地块施肥，可以立刻成熟。' })
+      if (item.type === 'tool') this.setData({ farmNote: '日常作物浇水后可施肥，慢养不催熟。' })
       return
     }
     if (op === 'use' && item?.type === 'fiber') return this.goFarm({ currentTarget: { dataset: { panel: 'cafe' } } })
+    if (op === 'wait') return this.setData({ farmNote: '慢养已浇水，成熟收 3 份，离开也会长。' })
     if (op === 'sowAll') return this.commitFarm({ op, id: this.data.seed })
     if (op === 'batch') {
       if (!item?.need || item.unlock > learned(this.farmSave)) return
@@ -672,6 +710,7 @@ const methods = {
         error = '农场刚刚有变化，已刷新，请再试一次。'
         return false
       }
+      action.slow = this.data.slow
       error = apply(w, action, Date.now())
       return !error
     })
@@ -694,7 +733,7 @@ const methods = {
       }
       if (op === 'sowAll') note = '已播种' + item.label + '，共 ' + action.changed + ' 块地。'
       if (op === 'waterAll') note = '给 ' + action.changed + ' 块地浇好水啦！'
-      if (op === 'harvestAll') note = '收获 ' + action.changed + ' 块地，共 ' + action.changed * 2 + ' 份作物。'
+      if (op === 'harvestAll') note = '收获 ' + action.changed + ' 块地，共 ' + action.amount + ' 份作物。'
       if (op === 'adopt') note = animals.find(a => a.id === id).label + '住下啦，来喂第一餐吧！'
       if (op === 'nurse' || op === 'boost') note = animalLines[id]
       if (op === 'collect') {
@@ -705,7 +744,7 @@ const methods = {
       if (op === 'water') note = '浇好水啦！生长时间缩短了三分之一。'
       if (op === 'fertilize') note = '肥料见效啦，点地块收获吧！'
       if (op === 'expand') note = '新土地开好啦！'
-      if (op === 'harvest') note = byId(prev.fields[slot].id).label + ' ×2 已放入背包。'
+      if (op === 'harvest') note = byId(prev.fields[slot].id).label + ' ×' + yieldOf(prev.fields[slot]) + ' 已放入背包。'
       if (op === 'buy' || op === 'cook') note = item.label + ' ×' + (qty || 1) + ' 已放入背包。'
       if (op === 'buy' && id === 'mat') {
         note = this.data.farmPanel === 'outing' ? '野餐垫铺好啦，挑一样好吃的吧！' : '野餐垫到手啦，点「野餐」去林间摆一桌！'

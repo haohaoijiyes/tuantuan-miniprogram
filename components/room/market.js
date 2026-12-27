@@ -1,6 +1,12 @@
 // The wallet, daily rewards and purchases are committed in a single local write.
 const { readFarm, groceries, buyGrocery } = require('./farm')
 const key = 'tuantuan.market'
+const spaces = [
+  { id: 'home', label: '小屋', price: 0, art: 'room', hint: '原有的三款背景都在这里。' },
+  { id: 'balcony', label: '暖阳台', price: 2000, art: 'balcony', hint: '靠着花架，和小乖一起晒太阳。' },
+  { id: 'bakery', label: '烘焙间', price: 3000, art: 'bakery', hint: '单独布置甜点屋，农场做菜仍免费。' },
+  { id: 'orchard', label: '樱花庭院', price: 8000, art: 'orchard', hint: '在花树下给一家人留一片草地。' },
+]
 const goods = [
   { id: 'sprout', label: '萝卜发夹', price: 120, type: 'accessory', use: '去试戴' },
   { id: 'tulip', label: '郁金香灯', price: 180, type: 'piece', use: '去摆放', size: 19, x: 89, y: 48 },
@@ -12,6 +18,9 @@ const goods = [
   { id: 'sakura', label: '樱花结', price: 880, tier: '限定', type: 'accessory', use: '去试戴' },
   { id: 'luna', label: '月牙灯', price: 960, tier: '限定', type: 'piece', use: '去摆放', size: 21, x: 85, y: 62 },
   { id: 'puff', label: '云朵猫垫', price: 280, type: 'bed', use: '去换上' },
+  { id: 'teaStand', label: '点心架', price: 280, type: 'piece', use: '去摆放', size: 20, x: 88, y: 79 },
+  { id: 'chime', label: '小风铃', price: 220, type: 'piece', use: '去摆放', size: 17, x: 88, y: 34 },
+  { id: 'swing', label: '花秋千', price: 880, tier: '稀有', type: 'piece', use: '去摆放', size: 25, x: 13, y: 71 },
 ]
 const departments = [
   { id: 'all', label: '推荐' }, { id: 'wear', label: '服装店' }, { id: 'room', label: '家具店' },
@@ -67,6 +76,14 @@ function read(value = wx.getStorageSync(key)) {
   }
   const { balance, day, done, owned, hugs, cares, streak20 } = value
   const wallet = { balance, day, done: done.slice(), owned: owned.slice(), hugs, cares, streak20 }
+  if (value.expanded !== undefined) {
+    if (!allowed(value.expanded, spaces.slice(1))) throw Error('Invalid expansion')
+    wallet.expanded = value.expanded.slice()
+  }
+  if (value.wish !== undefined) {
+    if (!spaces.some(s => s.price && s.id === value.wish) || wallet.expanded?.includes(value.wish)) throw Error('Invalid wish')
+    wallet.wish = value.wish
+  }
   if (value.ledger !== undefined) {
     const { date, income, expense } = value.ledger
     if (![date, income, expense].every(n => Number.isSafeInteger(n) && n >= 0)) throw Error('Invalid ledger')
@@ -98,6 +115,8 @@ function display(w, department = 'all') {
   const done = w.day === date ? w.done : []
   const awards = badges(w)
   const { income, expense } = totals(w, date)
+  const rooms = spaces.map(s => ({ ...s, open: !s.price || !!w.expanded?.includes(s.id),
+    gap: Math.max(0, s.price - w.balance), progress: s.price ? Math.min(100, 100 * w.balance / s.price) : 100 }))
   const products = shelves(w, now)
   const featured = products.filter(g => g.special || (g.tier === '限定' && g.available))
   const picks = ['tea', 'tulip', 'sunset', 'mat', 'sprout'].map(id => products.find(g => g.id === id))
@@ -106,6 +125,7 @@ function display(w, department = 'all') {
     : products.filter(g => g.department === department)
   visible.sort((a, b) => Number(!!b.special) - Number(!!a.special) || Number(b.tier === '限定') - Number(a.tier === '限定'))
   return {
+    rooms, wish: rooms.find(s => s.id === w.wish) || {},
     rewardDay: w.day, balance: w.balance, owned: w.owned, awards, earnedCount: awards.filter(b => b.earned).length,
     daily: tasks.map(t => ({ ...t, complete: done.includes(t.id) })), todayEarned: done.length * reward,
     income, expense, net: income - expense, shopDate: date, products, visible, collectionSize: goods.length,
@@ -269,4 +289,4 @@ const methods = {
     } else this.setData({ [field]: id })
   },
 }
-module.exports = { data, methods, goods, read }
+module.exports = { data, methods, goods, read, spaces }

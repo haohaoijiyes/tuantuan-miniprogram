@@ -1,5 +1,5 @@
 <view wx:if="{{mode !== 'shop' && mode !== 'farm'}}" class="scene {{mode}} cat-{{catAction}} {{catAgain ? 'repeat-cat' : ''}} {{moving ? 'arranging' : ''}} {{action}} trick-{{trick}} {{alternate ? 'again' : ''}}">
-  <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : background}}.png" mode="scaleToFill" aria-hidden="true" />
+  <image class="layer backdrop" src="/assets/room/{{mode === 'closet' ? 'fitting' : (tour.art || background)}}.png" mode="scaleToFill" aria-hidden="true" />
   <block wx:if="{{!mode}}">
     <view class="skylight phase-{{phase}} sky-{{skyType}}" aria-hidden="true">
       <view wx:if="{{skyType !== 'clear'}}" class="drifting">
@@ -7,7 +7,7 @@
       </view>
     </view>
   </block>
-  <block wx:if="{{mode !== 'closet' && mode !== 'kitten'}}">
+  <block wx:if="{{mode !== 'closet' && mode !== 'kitten' && !tour.id}}">
     <block wx:for="{{pieces}}" wx:key="id">
       <view wx:if="{{layout[item.id]}}" class="furniture {{!mode && hasCat && item.id === 'nest' ? 'occupied' : ''}} {{action === 'using-' + item.id ? 'piece-active' : ''}} {{layout[item.id] && layout[item.id].y > 75 ? 'near' : ''}} {{moving === item.id ? 'moving' : ''}}"
         style="left:{{layout[item.id] ? layout[item.id].x : 0}}%;top:{{layout[item.id] ? layout[item.id].y : 0}}%;width:{{item.size}}%;height:{{item.size / 0.72}}%">
@@ -22,7 +22,7 @@
     <image class="corner-icon" src="/assets/room/kitty-back.png" aria-hidden="true" />
   </button>
   <view wx:if="{{mode === 'kitten'}}" class="cat-speech" aria-live="polite">{{catLine || (hasCat ? (appetite === '想吃饭' ? '把猫粮拖给小乖吧！' : '点点小乖，摸摸头～') : '喵～我叫小乖！')}}</view>
-  <button wx:if="{{mode === 'closet' || mode === 'decor'}}" class="corner reset-design" bindtap="resetDesign" aria-label="预览初始搭配" hover-class="press">
+  <button wx:if="{{mode === 'closet' || (mode === 'decor' && !tour.id)}}" class="corner reset-design" bindtap="resetDesign" aria-label="预览初始搭配" hover-class="press">
     <image class="corner-icon" src="/assets/icons/swap.png" aria-hidden="true" />
   </button>
   <button wx:if="{{mode === 'closet'}}" class="corner shuffle" bindtap="shuffle" aria-label="随机试一套" hover-class="press">
@@ -35,8 +35,13 @@
     <image class="corner-icon" src="/assets/room/{{sound ? 'sound' : 'mute'}}.png" aria-hidden="true" />
   </button>
   <view wx:if="{{mode !== 'kitten'}}" class="speech" aria-live="polite">
-    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{mode === 'closet' ? '团团的衣柜' : (mode === 'decor' ? '拖动家具，再点图标收起' : (line || '拖动甩飞，双指捏脸！'))}}
+    <text wx:if="{{hits > 1}}" class="count">{{hits}} 连击 · </text>{{mode === 'closet' ? '团团的衣柜' : (mode === 'decor' ? (tour.id ? '预览 · ' + tour.label : (decorTab === 'sets' ? '试摆套装，保存后互动' : '拖动家具，再点图标收起')) : (line || '拖动甩飞，双指捏脸！'))}}
   </view>
+  <block wx:for="{{fitted}}" wx:key="id">
+    <view wx:if="{{action === 'party-' + item.id}}" class="suite-fx" aria-hidden="true">
+      <image src="/assets/room/{{item.effect}}.png" /><image src="/assets/room/{{item.effect}}.png" /><image src="/assets/room/{{item.effect}}.png" />
+    </view>
+  </block>
   <image wx:if="{{action === 'using-sofa' || action === 'using-cot'}}" class="comfy" src="/assets/room/{{action === 'using-cot' ? 'cot' : 'sofa'}}.png" aria-hidden="true" />
   <view class="actor rabbit">
     <view class="shade"></view>
@@ -114,7 +119,8 @@
     </view>
   </view>
   <view wx:if="{{dailyPanel === 'furniture'}}" class="day-sheet">
-    <view class="day-caption">先在「布置」里摆好家具，再点它玩一玩。</view>
+    <view class="day-caption">{{fitted.length ? '套装已就位，来和大家一起玩吧！' : '先在「布置」里摆好家具，再点它玩一玩。'}}</view>
+    <button wx:for="{{fitted}}" wx:key="id" class="suite-play" bindtap="playSet" data-scene="{{item.id}}">一起玩 · {{item.name}} ›</button>
     <view class="placed-list">
       <block wx:for="{{pieces}}" wx:key="id">
         <button wx:if="{{layout[item.id]}}" class="piece-chip" data-play="{{item.id}}" bindtap="playPiece">
@@ -202,23 +208,61 @@
     </view>
   </view>
   <view wx:if="{{mode === 'decor'}}">
-    <view class="choices">
-      <button wx:for="{{backgrounds}}" wx:key="id" class="choice theme {{item.id === background ? 'chosen' : ''}}"
-        aria-pressed="{{item.id === background}}" data-field="background" data-id="{{item.id}}" bindtap="choose" hover-class="press">
-        <image class="swatch" src="/assets/room/{{item.id}}.png" mode="aspectFill" aria-hidden="true" />{{item.label}}
-      </button>
+    <view class="design-tabs">
+      <button data-panel="place" bindtap="decorPage" aria-pressed="{{decorTab === 'place'}}">摆家具</button>
+      <button data-panel="sets" bindtap="decorPage" aria-pressed="{{decorTab === 'sets'}}">家具套装</button>
+      <button data-panel="rooms" bindtap="decorPage" aria-pressed="{{decorTab === 'rooms'}}">换房 / 扩建</button>
     </view>
-    <view class="choices {{pieces.length > 5 ? 'extra-options' : ''}}">
-      <button wx:for="{{pieces}}" wx:key="id" class="choice {{layout[item.id] ? 'chosen' : ''}}"
-        aria-pressed="{{layout[item.id] ? true : false}}" data-piece="{{item.id}}" bindtap="togglePiece" hover-class="press">
-        <image class="sample" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
-      </button>
-    </view>
+    <view wx:if="{{walletError}}" class="notice" aria-live="polite">{{walletError}}</view>
+    <block wx:if="{{decorTab === 'rooms'}}">
+      <view class="design-hint">每个房间单独布置，家具可重复使用。</view>
+      <view class="room-grid">
+        <button wx:for="{{rooms}}" wx:key="id" class="space-card" data-room="{{item.id}}" bindtap="viewRoom"
+          aria-pressed="{{(tour.id || space) === item.id}}">
+          <image src="/assets/room/{{item.art}}.png" aria-hidden="true" />
+          <view>{{item.label}}</view>
+          <text>{{item.open ? (space === item.id ? '当前房间' : '切换房间') : (wish.id === item.id ? '心愿 · ' : '') + item.price + ' 币'}}</text>
+        </button>
+      </view>
+      <view wx:if="{{tour.id}}" class="build-card">
+        <view class="build-heading">{{tour.label}}<text>余额 {{balance}} / {{tour.price}}</text></view>
+        <view class="build-meter"><view style="width:{{tour.progress}}%"></view></view>
+        <view class="design-hint">{{tour.hint}}</view>
+        <view class="build-actions">
+          <button data-project="wish" bindtap="roomAction">{{wish.id === tour.id ? '取消心愿' : (wish.id ? '更换心愿' : '设为心愿')}}</button>
+          <button data-project="build" bindtap="roomAction" disabled="{{balance < tour.price || !!walletError}}">{{balance < tour.price ? '还差 ' + (tour.price - balance) + ' 币' : '扩建 · ' + tour.price + ' 币'}}</button>
+        </view>
+      </view>
+      <view wx:else class="design-hint">余额 {{balance}} 枚萝萝币 · 点未解锁房间先预览</view>
+    </block>
+    <block wx:if="{{decorTab === 'sets'}}">
+      <view class="design-hint">试摆会替换当前房间的摆设，取消可还原。<br/>缺少的家具可在「小铺 → 家具店」收集。</view>
+      <view wx:for="{{suites}}" wx:key="id" class="suite">
+        <image src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+        <view>{{item.name}}<text>{{item.details}}</text></view>
+        <button bindtap="arrangeSet" data-suite="{{item.id}}" disabled="{{!item.ready}}">{{item.ready ? '试摆' : item.count + ' / ' + item.total}}</button>
+      </view>
+    </block>
+    <block wx:if="{{decorTab === 'place'}}">
+      <view wx:if="{{space === 'home'}}" class="choices">
+        <button wx:for="{{backgrounds}}" wx:key="id" class="choice theme {{item.id === background ? 'chosen' : ''}}"
+          aria-pressed="{{item.id === background}}" data-field="background" data-id="{{item.id}}" bindtap="choose" hover-class="press">
+          <image class="swatch" src="/assets/room/{{item.id}}.png" mode="aspectFill" aria-hidden="true" />{{item.label}}
+        </button>
+      </view>
+      <view class="choices {{pieces.length > 5 ? 'extra-options' : ''}}">
+        <button wx:for="{{pieces}}" wx:key="id" class="choice {{layout[item.id] ? 'chosen' : ''}}"
+          aria-pressed="{{layout[item.id] ? true : false}}" data-piece="{{item.id}}" bindtap="togglePiece" hover-class="press">
+          <image class="sample" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
+        </button>
+      </view>
+    </block>
   </view>
   <view wx:if="{{notice}}" class="notice" aria-live="polite">{{notice}}</view>
   <view class="choices">
     <button class="cancel-design" bindtap="cancelDesign" hover-class="press">取消</button>
-    <button class="save-design" bindtap="saveDesign" hover-class="press">{{mode === 'closet' ? '保存造型' : '保存布置'}}</button>
+    <button wx:if="{{tour.id}}" class="end-tour" bindtap="decorPage" data-panel="place">结束预览</button>
+    <button wx:else class="save-design" bindtap="saveDesign" hover-class="press">{{mode === 'closet' ? '保存造型' : '保存布置'}}</button>
   </view>
 </view>
 <view wx:if="{{coinToast && (!mode || mode === 'kitten')}}" class="coin-toast" aria-live="polite">
@@ -243,6 +287,10 @@
     <view>今日收入<text>{{income ? '+' : ''}}{{income}}</text></view>
     <view>今日支出<text>{{expense ? '−' : ''}}{{expense}}</text></view>
     <view>今日结余<text>{{net > 0 ? '+' : ''}}{{net}}</text></view>
+  </view>
+  <view wx:if="{{wish.id && !walletError}}" class="wish-line">
+    <text>扩建心愿 · {{wish.label}}</text>{{wish.gap ? '还差 ' + wish.gap + ' 币' : '可以去布置啦'}}
+    <view class="build-meter"><view style="width:{{wish.progress}}%"></view></view>
   </view>
   <view class="shop-tabs">
     <button wx:for="{{sections}}" wx:key="id" class="shelf {{item.id === section ? 'shelf-on' : ''}}" data-section="{{item.id}}" bindtap="selectShelf" hover-class="press">{{item.label}}</button>
@@ -393,13 +441,18 @@
           </view>
           <view class="lunch-list">
             <button wx:for="{{provisions}}" wx:key="id" class="take-dish" data-dish="{{item.id}}" bindtap="packDish">
-              <image class="seed-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}<view class="seed-count">×{{item.count}}</view>
+              <image class="seed-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}<view class="seed-time">{{item.wait}}</view>
+            <view class="seed-count">×{{item.count}}</view>
             </button>
           </view>
           <view wx:if="{{!provisions.length}}" class="farm-help">篮子空啦，去种点草莓或逛逛集市吧。</view>
           <view class="farm-help">点餐盘选中，再点收回。吃掉才会从背包扣除。</view>
         </view>
       </block>
+    </view>
+    <view wx:if="{{farmPanel === 'land' || farmPanel === 'ranch'}}" class="pace">
+      <button bindtap="changePace" data-pace="quick" aria-pressed="{{!slow}}">日常 · 几分钟</button>
+      <button bindtap="changePace" data-pace="slow" aria-pressed="{{slow}}">慢养 · 小时档 +1 份</button>
     </view>
     <view wx:if="{{farmPanel !== 'outing'}}" class="farm-note" aria-live="polite">{{farmNote || farmTip}}</view>
     <view wx:if="{{farmToast}}" class="coin-toast farm-toast {{farmPanel === 'cook' ? 'cook-toast' : ''}}" role="status">{{farmToast}}</view>
@@ -461,20 +514,20 @@
           </view>
           <view wx:if="{{item.stage !== 'empty'}}" class="growth">{{item.rounds === 3 ? '已长大 · 每次多收 1 份' : '成长 ' + item.rounds + '/3 · 收获 3 次长大'}}</view>
           <block wx:if="{{item.stage === 'empty'}}">
-            <view class="pen-info">喂食后 {{item.seconds}} 秒收{{item.product}}</view>
+            <view class="pen-info">喂食后 {{item.wait}}收{{item.product}}</view>
             <button class="pen-btn" data-op="adopt" data-id="{{item.id}}" bindtap="farmAction">免费领养</button>
           </block>
           <block wx:if="{{item.stage === 'idle'}}">
-            <view class="pen-info">免费喂{{item.staple}}，{{item.seconds}} 秒产 {{item.rounds === 3 ? 2 : 1}} 份</view>
+            <view class="pen-info">免费喂{{item.staple}}，{{item.wait}}产 {{(item.rounds === 3 ? 2 : 1) + (slow ? 1 : 0)}} 份</view>
             <view class="farm-between">
               <button class="pen-btn basic-feed" data-op="nurse" data-id="{{item.id}}" bindtap="farmAction">免费喂</button>
               <button wx:if="{{item.available}}" class="pen-btn rich-feed" data-op="boost" data-id="{{item.id}}" bindtap="farmAction">喂{{item.cropLabel}} ×1</button>
               <button wx:else class="pen-btn grow-feed" data-panel="land" data-sow="{{item.crop}}" bindtap="goFarm">去种{{item.cropLabel}} ›</button>
             </view>
-            <view class="pen-detail">{{item.cropLabel}}剩 {{item.available}} 份 · 喂 1 份用时减半，产 {{item.rounds === 3 ? 4 : 3}} 份</view>
+            <view class="pen-detail">{{item.cropLabel}} ×{{item.available}} · {{item.fast}}产 {{(item.rounds === 3 ? 4 : 3) + (slow ? 1 : 0)}} 份</view>
           </block>
           <block wx:if="{{item.stage === 'waiting'}}">
-            <view class="pen-info">{{item.left}} 秒后可收{{item.product}} ×{{item.amount}}</view>
+            <view class="pen-info">{{item.slow ? '慢养 · ' : ''}}{{item.countdown}} 后可收{{item.product}} ×{{item.amount}}</view>
             <view class="pen-track"><view class="pen-progress" style="width:{{item.progress}}%"></view></view>
           </block>
           <button wx:if="{{item.stage === 'ready'}}" class="pen-btn collect" data-op="collect" data-id="{{item.id}}" bindtap="farmAction">{{item.collect}} ×{{item.amount}}</button>
@@ -493,7 +546,7 @@
         </view>
         <view class="fields">
           <button wx:for="{{plots}}" wx:key="slot" class="plot-box plot-{{item.action}}" data-op="{{item.action}}" data-slot="{{item.slot}}" bindtap="farmAction" hover-class="press">
-            <view class="plot-name">{{item.label}}</view>
+            <view class="plot-name">{{item.slow ? '慢养 · ' : ''}}{{item.label}}</view>
             <view class="soil"></view>
             <image class="plot-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
             <view class="plot-text">{{item.text}}</view>
@@ -514,10 +567,11 @@
         <view class="seed-rack">
           <button wx:for="{{seedChoices}}" wx:key="id" class="seed {{item.id === seed ? 'seed-on' : ''}}" data-seed="{{item.id}}" bindtap="chooseSeed">
             <image class="seed-icon" src="/assets/room/{{item.id}}.png" aria-hidden="true" />{{item.label}}
+            <view class="seed-time">{{item.wait}}</view>
             <view class="seed-count">{{item.count ? '×' + item.count : (item.price ? '已用完' : '免费')}}</view>
           </button>
         </view>
-        <view class="farm-help">浇水快 1/3，施肥立刻成熟。草莓种子用完可免费播种。</view>
+        <view class="farm-help">浇水快 1/3。日常可施肥催熟，慢养收 3 份。草莓免费。</view>
       </view>
     </block>
     <view wx:if="{{farmPanel === 'order'}}" class="lion-order">

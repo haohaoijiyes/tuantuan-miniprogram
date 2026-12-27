@@ -54,6 +54,8 @@ Component({
 
   data: {
     ...studio.design(),
+    space: 'home', otherRooms: null, tour: {}, decorTab: 'place',
+    suites: studio.sets(studio.pieces), fitted: [],
     ...kitten.data,
     ...market.data,
     ...farm.data,
@@ -90,8 +92,9 @@ Component({
       } catch (error) {
         // Storage may be disabled. Keep the default look available for play.
       }
-      this.setData(this.saved)
+      this.setData({ space: 'home', otherRooms: null, ...this.saved })
       this.updateWallet()
+      this.setData({ fitted: studio.fitted(this.saved.layout, this.data.pieces) })
       this.loadCat()
       this.startDay('home')
     },
@@ -139,11 +142,13 @@ Component({
 
     inventory(owned, planter) {
       const unlocked = type => market.goods.filter(g => g.type === type && owned.includes(g.id))
+      const pieces = studio.pieces.concat(unlocked('piece'), planter ? [studio.planter] : [])
       return {
+        suites: studio.sets(pieces),
         outfits: studio.catalog.outfit.concat(unlocked('outfit')),
         hats: studio.catalog.accessory.concat(unlocked('accessory')),
         hasPlanter: planter,
-        pieces: studio.pieces.concat(unlocked('piece'), planter ? [studio.planter] : []),
+        pieces,
       }
     },
 
@@ -311,15 +316,86 @@ Component({
     openEditor(mode) {
       if (this.data.mode || !['closet', 'decor'].includes(mode)) return
       this.rest()
-      this.setData({ mode, notice: '' })
+      this.updateWallet()
+      this.setData({ mode, notice: '', decorTab: 'place', tour: {} })
       wx.pageScrollTo({ scrollTop: 0, duration: 0 })
       this.measure()
+    },
+
+    decorPage(event) {
+      const { panel } = event.currentTarget.dataset
+      if (this.data.mode !== 'decor' || !['place', 'rooms', 'sets'].includes(panel)) return
+      this.endMove()
+      this.setData({ decorTab: panel, tour: {}, notice: '' })
+    },
+
+    viewRoom(event) {
+      if (this.data.mode !== 'decor' || this.data.decorTab !== 'rooms') return
+      const target = this.data.rooms.find(s => s.id === event.currentTarget.dataset.room)
+      if (!target) return
+      this.endMove()
+      const next = target.open ? studio.switchRoom(this.data, target) : {}
+      this.setData({ ...next, tour: target.open ? {} : target, notice: '' })
+      wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+    },
+
+    roomAction(event) {
+      const op = event.currentTarget.dataset.project
+      const target = market.spaces.find(s => s.id === this.data.tour.id && s.price)
+      if (this.data.mode !== 'decor' || this.data.decorTab !== 'rooms' || !target || !['wish', 'build'].includes(op)) return
+      const commit = () => {
+        const changed = this.updateWallet(w => {
+          if (w.expanded?.includes(target.id)) return false
+          if (op === 'wish') {
+            if (w.wish === target.id) delete w.wish
+            else w.wish = target.id
+          } else {
+            if (w.balance < target.price) return false
+            w.balance -= target.price
+            w.expanded = [...(w.expanded || []), target.id]
+            if (w.wish === target.id) delete w.wish
+          }
+          return true
+        })
+        if (this.data.walletError) return
+        const room = this.data.rooms.find(s => s.id === target.id)
+        if (room.open) {
+          this.setData({ ...studio.switchRoom(this.data, room), tour: {}, decorTab: 'place',
+            notice: changed ? '已扩建，摆好家具后记得保存。' : '这间已拥有，直接布置吧。' })
+        } else this.setData({ tour: room, notice: changed ? '' : '余额不足，未扣币。' })
+      }
+      if (op === 'wish') return commit()
+      if (this.data.balance < target.price) return
+      wx.showModal({ title: '扩建' + target.label + '？',
+        content: '花费 ' + target.price + ' 枚萝萝币立即解锁。之后取消布置也会保留房间，不退币。',
+        success: res => { if (res.confirm) commit() } })
+    },
+
+    arrangeSet(event) {
+      if (this.data.mode !== 'decor' || this.data.decorTab !== 'sets') return
+      const suite = this.data.suites.find(s => s.id === event.currentTarget.dataset.suite)
+      if (!suite?.ready) return
+      const layout = {}
+      for (const [id, [x, y]] of Object.entries(suite.placement)) {
+        layout[id] = studio.position(this.data.pieces.find(p => p.id === id), x, y)
+      }
+      this.endMove()
+      this.setData({ layout, decorTab: 'place', notice: '已试摆「' + suite.name + '」，保存后可在家具互动里玩。' })
+      wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+    },
+
+    playSet(event) {
+      if (this.data.mode) return
+      const suite = this.data.fitted.find(s => s.id === event.currentTarget.dataset.scene)
+      if (!suite) return
+      this.setData({ dailyPanel: '' })
+      this.react('party-' + suite.id, suite.line)
     },
 
     choose(event) {
       const { field, id } = event.currentTarget.dataset
       const allowed = this.data.mode === 'closet' ? ['accessory', 'outfit'] : ['background']
-      if (!this.data.mode || !allowed.includes(field)) return
+      if (!this.data.mode || !allowed.includes(field) || (field === 'background' && this.data.space !== 'home')) return
       const options = { outfit: this.data.outfits, accessory: this.data.hats, background: this.data.backgrounds }
       if (options[field].some(item => item.id === id)) {
         this.setData({ [field]: id, notice: '' })
@@ -376,16 +452,18 @@ Component({
     resetDesign() {
       this.endMove()
       if (this.data.mode === 'closet') this.setData({ outfit: 'plain', accessory: 'bow', notice: '' })
-      if (this.data.mode === 'decor') this.setData({ layout: {}, background: 'room', notice: '' })
+      if (this.data.mode === 'decor' && !this.data.tour.id) {
+        this.setData({ layout: {}, background: this.data.space === 'home' ? 'room' : this.data.space, notice: '' })
+      }
     },
 
     cancelDesign() {
       this.endMove()
-      this.setData({ ...this.saved, mode: '', notice: '' })
+      this.setData({ space: 'home', otherRooms: null, ...this.saved, tour: {}, mode: '', notice: '' })
     },
 
     saveDesign() {
-      if (!['closet', 'decor'].includes(this.data.mode)) return
+      if (!['closet', 'decor'].includes(this.data.mode) || this.data.tour.id) return
       this.endMove()
       const next = studio.design(this.data)
       try {
@@ -396,7 +474,7 @@ Component({
       }
       this.saved = next
       const closet = this.data.mode === 'closet'
-      this.setData({ mode: '', notice: '' })
+      this.setData({ mode: '', notice: '', fitted: studio.fitted(next.layout, this.data.pieces) })
       this.earn('design')
       this.react('hop', closet ? '新造型穿好啦！' : '小屋布置好啦！')
     },

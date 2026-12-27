@@ -964,7 +964,7 @@ test('the five original recipes consume the correct ingredients without writing 
   for (const [seed, recipe, leftover, gesture] of menu) {
     room.chooseSeed(event({ seed }))
     act('plant')
-    t.mock.timers.tick(180000)
+    t.mock.timers.tick(450000)
     act('harvest')
     act('cook', recipe)
     assert.equal(wallet().farm.bag[seed] || 0, leftover)
@@ -1041,7 +1041,7 @@ test('lion pays once per fulfilled order, swapping is optional and free', t => {
   assert.equal(wallet().balance, 0)
   room.chooseSeed(event({ seed: id }))
   act('plant')
-  t.mock.timers.tick(180000)
+  t.mock.timers.tick(450000)
   act('harvest')
   assert.equal(wallet().farm.bag[id], qty)
   act('deliver', id)
@@ -1261,7 +1261,7 @@ test('a legacy farm keeps its original shape until adoption, and pens progress o
   act('nurse', 'hen')
   assert.equal(wallet(), fed)
   page.switchTab('home')
-  t.mock.timers.tick(60000)
+  t.mock.timers.tick(120000)
   page.visitFarm()
   assert.ok(room.data.ranchReady)
   act('collect', 'hen')
@@ -1279,13 +1279,14 @@ test('a legacy farm keeps its original shape until adoption, and pens progress o
 
 test('crops halve the production time and repeated feeding or collecting never duplicates stock', t => {
   const { room, wallet, act } = garden(t)
-  for (const [animal, crop, product, duration] of [['hen', 'wheat', 'egg', 30], ['cow', 'corn', 'milk', 60]]) {
+  for (const [animal, crop, product, duration] of [['hen', 'wheat', 'egg', 60], ['cow', 'corn', 'milk', 90]]) {
     act('adopt', animal)
     const before = wallet()
     act('boost', animal)
     assert.equal(wallet(), before)
     room.chooseSeed(event({ seed: crop }))
     act('plant')
+    act('water')
     t.mock.timers.tick(120000)
     act('harvest')
     act('boost', animal)
@@ -1306,7 +1307,7 @@ test('failed, stale and invalid ranch writes preserve the stored wallet', t => {
   const { room, storage, wallet, act } = garden(t)
   act('adopt', 'hen')
   act('nurse', 'hen')
-  t.mock.timers.tick(60000)
+  t.mock.timers.tick(120000)
   const before = structuredClone(wallet())
   const write = wx.setStorageSync
   wx.setStorageSync = () => { throw Error('full') }
@@ -1402,13 +1403,13 @@ test('bulk actions use only available seeds, unwatered fields and ripe crops in 
   act('waterAll')
   act('harvestAll')
   assert.equal(wallet(), watered)
-  t.mock.timers.tick(67000)
-  act('harvestAll')
-  assert.equal(wallet().farm.bag.blueberry, 4)
-  assert.equal(wallet().farm.fields[0].id, 'pumpkin')
-  t.mock.timers.tick(33000)
+  t.mock.timers.tick(240000)
   act('harvestAll')
   assert.equal(wallet().farm.bag.pumpkin, 2)
+  assert.equal(wallet().farm.fields[1].id, 'blueberry')
+  t.mock.timers.tick(60000)
+  act('harvestAll')
+  assert.equal(wallet().farm.bag.blueberry, 4)
   assert.equal(wallet().farm.rev, 5)
 })
 
@@ -1449,10 +1450,10 @@ test('trade keypad validates pasted quantities, caps shortcuts and settles exact
 
 test('new animals mature after three collections, wool upgrade charges once', t => {
   const { room, wallet, act } = garden(t)
-  for (const [id, crop, product, seconds] of [['sheep', 'pumpkin', 'wool', 150], ['duck', 'blueberry', 'duckegg', 90]]) {
+  for (const [id, crop, product, seconds] of [['sheep', 'pumpkin', 'wool', 360], ['duck', 'blueberry', 'duckegg', 240]]) {
     room.chooseSeed(event({ seed: crop }))
     act('plant')
-    t.mock.timers.tick(151000)
+    t.mock.timers.tick(450000)
     act('harvest')
     act('adopt', id)
     for (let i = 0; i < 4; i++) {
@@ -1688,6 +1689,7 @@ for (const minutes of [10, 20]) test('casual economy simulation, ' + minutes + '
       room.chooseSeed(event({ seed }))
       act('plant', null, slot)
     })
+    act('waterAll')
     t.mock.timers.tick(120000)
     act('harvestAll')
     act('collect', 'hen')
@@ -1706,4 +1708,190 @@ for (const minutes of [10, 20]) test('casual economy simulation, ' + minutes + '
   assert.equal(wallet().balance, room.data.net)
   assert.ok(room.data.net >= 200 && room.data.net <= 500)
   t.diagnostic('income ' + room.data.income + ', costs ' + room.data.expense + ', net ' + room.data.net)
+})
+
+test('an old field and pen finish on the original schedule, even after another wallet write', t => {
+  const { room, storage, act, wallet } = garden(t)
+  const old = structuredClone(wallet())
+  old.farm.fields[0] = { id: 'blueberry', planted: Date.now(), watered: true, fed: false }
+  old.farm.herd = { cow: { started: Date.now(), extra: true, rounds: 2 } }
+  storage.set(marketKey, old)
+  room.earn('hop')
+  assert.deepEqual(wallet().farm, old.farm)
+  t.mock.timers.tick(60000)
+  act('collect', 'cow')
+  assert.equal(wallet().farm.bag.milk, 4)
+  act('harvest')
+  assert.equal(wallet().farm.bag.blueberry, undefined)
+  t.mock.timers.tick(6667)
+  act('harvest')
+  assert.equal(wallet().farm.bag.blueberry, 2)
+  act('nurse', 'cow')
+  assert.equal(wallet().farm.herd.cow.duration, 180)
+})
+
+test('mixing slow and everyday cycles preserves timing, blocks instant growth, pays exactly once', t => {
+  const { room, page, wallet, act, deal } = garden(t)
+  room.changePace(event({ pace: 'slow' }))
+  room.chooseSeed(event({ seed: 'blueberry' }))
+  act('sowAll')
+  act('waterAll')
+  const before = wallet()
+  assert.equal(before.farm.fields[0].duration, 27000)
+  deal('fertilize')
+  assert.equal(wallet(), before)
+  act('adopt', 'hen')
+  act('nurse', 'hen')
+  room.changePace(event({ pace: 'quick' }))
+  room.chooseSeed(event({ seed: 'wheat' }))
+  act('plant', null, 2)
+  page.switchTab('home')
+  t.mock.timers.tick(2 * hour - 1)
+  page.visitFarm()
+  assert.equal(room.data.slow, false)
+  act('collect', 'hen')
+  assert.equal(wallet().farm.bag.egg, 1)
+  t.mock.timers.tick(1)
+  act('collect', 'hen')
+  assert.equal(wallet().farm.bag.egg, 3)
+  act('harvestAll')
+  assert.equal(wallet().farm.bag.wheat, 2)
+  room.changePace(event({ pace: 'slow' }))
+  act('boost', 'hen')
+  page.switchTab('home')
+  t.mock.timers.tick(3 * hour - 1)
+  page.visitFarm()
+  act('collect', 'hen')
+  assert.equal(wallet().farm.bag.egg, 7)
+  act('harvestAll')
+  assert.equal(wallet().farm.bag.blueberry, undefined)
+  t.mock.timers.tick(1)
+  act('harvest')
+  act('harvestAll')
+  act('harvestAll')
+  assert.equal(wallet().farm.bag.blueberry, 6)
+  assert.equal(wallet().farm.bag.feed, 2)
+})
+
+test('preview and wish cost nothing, construction is confirmed once and layouts survive switching', t => {
+  const { room, page, storage, wallet } = garden(t, 3000)
+  page.switchTab('home')
+  const browse = id => {
+    room.decorPage(event({ panel: 'rooms' }))
+    room.viewRoom(event({ room: id }))
+  }
+  room.openEditor('decor')
+  room.choose(event({ field: 'background', id: 'night' }))
+  room.toggleFurniture('lamp')
+  browse('orchard')
+  room.roomAction(event({ project: 'build' }))
+  assert.equal(wallet().balance, 3000)
+  room.roomAction(event({ project: 'wish' }))
+  assert.equal(room.data.wish.gap, 5000)
+  browse('balcony')
+  const approve = wx.showModal
+  wx.showModal = ({ success }) => success({ confirm: false })
+  room.roomAction(event({ project: 'build' }))
+  assert.equal(wallet().balance, 3000)
+  wx.showModal = approve
+  room.roomAction(event({ project: 'build' }))
+  room.roomAction(event({ project: 'build' }))
+  assert.deepEqual(wallet().expanded, ['balcony'])
+  assert.equal(wallet().balance, 1000)
+  assert.equal(wallet().ledger.expense, 2000)
+  assert.deepEqual(room.data.layout, {})
+  room.decorPage(event({ panel: 'sets' }))
+  room.arrangeSet(event({ suite: 'breeze' }))
+  assert.deepEqual(room.data.layout, {})
+  room.arrangeSet(event({ suite: 'story' }))
+  room.saveDesign()
+  const stored = structuredClone(storage.get('tuantuan.studio'))
+  assert.ok(stored.layout.cot && stored.otherRooms.home.layout.lamp)
+  assert.equal(stored.otherRooms.home.background, 'night')
+  component.lifetimes.attached.call(room)
+  room.playSet(event({ scene: 'story' }))
+  assert.equal(room.data.action, 'party-story')
+  room.openEditor('decor')
+  browse('home')
+  assert.deepEqual(room.data.layout, stored.otherRooms.home.layout)
+  room.cancelDesign()
+  assert.equal(room.data.space, 'balcony')
+  assert.equal(room.data.background, 'balcony')
+  room.dress()
+  assert.deepEqual(storage.get('tuantuan.studio').otherRooms, stored.otherRooms)
+  assert.equal(wallet().wish, 'orchard')
+})
+
+test('failed or stale room purchases never spend twice or erase the wish', t => {
+  const { room, page, storage, wallet } = garden(t, 8400)
+  page.switchTab('home')
+  room.openEditor('decor')
+  room.decorPage(event({ panel: 'rooms' }))
+  room.viewRoom(event({ room: 'bakery' }))
+  room.roomAction(event({ project: 'wish' }))
+  const original = wallet()
+  const write = wx.setStorageSync
+  wx.setStorageSync = () => { throw Error('full') }
+  room.roomAction(event({ project: 'build' }))
+  assert.ok(room.data.walletError)
+  assert.equal(wallet(), original)
+  wx.setStorageSync = write
+  room.retryWallet()
+  storage.set(marketKey, { ...original, balance: 1500 })
+  room.roomAction(event({ project: 'build' }))
+  assert.equal(wallet().balance, 1500)
+  assert.equal(wallet().wish, 'bakery')
+  storage.set(marketKey, original)
+  room.updateWallet()
+  room.roomAction(event({ project: 'build' }))
+  room.cancelDesign()
+  assert.equal(wallet().balance, 5400)
+  assert.equal(wallet().wish, undefined)
+  assert.equal(room.data.space, 'home')
+  assert.deepEqual(wallet().expanded, ['bakery'])
+})
+
+test('all seven watered crops mature exactly on time with both schedules', t => {
+  const { room, act, wallet, page, storage } = garden(t)
+  const times = { berryfruit: 60, tomato: 70, wheat: 90, corn: 120, watermelon: 180, pumpkin: 240, blueberry: 300 }
+  const w = structuredClone(wallet())
+  for (const id of Object.keys(times)) w.farm.bag[id + 'Seed'] = 2
+  storage.set(marketKey, w)
+  room.refreshFarm()
+  for (const pace of ['quick', 'slow']) {
+    for (const [seed, seconds] of Object.entries(times)) {
+      room.changePace(event({ pace }))
+      room.chooseSeed(event({ seed }))
+      act('plant')
+      act('water')
+      page.switchTab('home')
+      t.mock.timers.tick(seconds * (pace === 'slow' ? 60000 : 1000) - 1)
+      page.visitFarm()
+      assert.notEqual(room.data.plots[0].action, 'harvest', seed)
+      t.mock.timers.tick(1)
+      act('harvest')
+      assert.equal(wallet().farm.bag[seed], pace === 'slow' ? 5 : 2, seed)
+    }
+  }
+})
+
+test('invalid timings and invalid room ownership fail closed', t => {
+  const { read } = require('../components/room/market')
+  const { act, wallet } = garden(t)
+  act('plant')
+  act('adopt', 'duck')
+  act('nurse', 'duck')
+  const w = wallet()
+  for (const patch of [{ expanded: ['home'] }, { expanded: ['bakery', 'bakery'] },
+    { expanded: ['orchard'], wish: 'orchard' }, { wish: 'unknown' }]) {
+    assert.throws(() => read({ ...w, ...patch }))
+  }
+  for (const value of [0, -1, 1, '90', null]) {
+    const field = structuredClone(w)
+    field.farm.fields[0].duration = value
+    assert.throws(() => read(field))
+    const animal = structuredClone(w)
+    animal.farm.herd.duck.duration = value
+    assert.throws(() => read(animal))
+  }
 })

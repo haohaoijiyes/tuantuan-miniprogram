@@ -13,6 +13,7 @@ const activities = {
   sofa: '沙发好软，挤一挤吧！', cot: '嘘，团团在做甜甜的梦。', lamp: '暖灯亮啦，靠近一点～',
   pot: '小绿植喝饱水啦。', planter: '团团给小花浇了水。', nest: '猫窝准备好啦，去领养小乖吧！',
   books: '从前有一只爱吃布丁的兔子…', cloud: '碰一碰云朵，变个天气！',
+  teaStand: '团团给大家分点心啦！', chime: '叮铃～风从窗前跑过去了。', swing: '荡高一点，摸摸云！',
   luna: '月牙灯亮了，小狮子打了个哈欠。', tulip: '郁金香灯亮起来啦！', globe: '星愿球闪闪，许个愿吧。',
 }
 function sky(date, choice) {

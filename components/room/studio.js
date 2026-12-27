@@ -1,4 +1,4 @@
-const { goods } = require('./market')
+const { goods, spaces } = require('./market')
 // Positions are the centre of each item, in percentages of the 750 × 540 room.
 const outfits = [
   { id: 'plain', label: '原装' },
@@ -53,7 +53,52 @@ function design(source = {}) {
       result.layout[piece.id] = position(piece, point.x, point.y)
     }
   }
+  // Keep the active layout at the original path. Only visited rooms need extra data.
+  if (source.otherRooms && typeof source.otherRooms === 'object') {
+    const active = spaces.find(s => s.id === source.space)
+    if (!active) throw Error('Unknown room')
+    result.space = active.id
+    if (active.price) result.background = active.art
+    result.otherRooms = {}
+    for (const s of spaces) {
+      const entry = source.otherRooms[s.id]
+      if (s.id === active.id || !entry) continue
+      const clean = design({ layout: entry.layout, background: entry.background })
+      result.otherRooms[s.id] = { layout: clean.layout, background: s.price ? s.art : clean.background }
+    }
+    if (active.price && !result.otherRooms.home) throw Error('Missing home')
+  }
   return result
+}
+
+function switchRoom(current, target) {
+  if (current.space === target.id) return {}
+  const others = { ...current.otherRooms, [current.space]: { layout: current.layout, background: current.background } }
+  const next = others[target.id] || { layout: {}, background: target.art }
+  delete others[target.id]
+  return { ...next, space: target.id, otherRooms: others }
+}
+const collections = [
+  { id: 'story', name: '睡前故事', icon: 'books', line: '小狮子读着读着就睡着啦。', effect: 'wish',
+    placement: { cot: [87, 76], lamp: [11, 54], books: [12, 82] } },
+  { id: 'teaTime', name: '午后茶会', icon: 'teaStand', line: '第一块蛋糕留给团团！', effect: 'cake',
+    placement: { sofa: [13, 76], teaStand: [88, 79], tulip: [90, 46] } },
+  { id: 'breeze', name: '花间秋千', icon: 'swing', line: '风铃响了，花瓣落在鼻尖上。', effect: 'mini-flower',
+    placement: { swing: [13, 72], pot: [91, 76], chime: [88, 38] } },
+  { id: 'starlit', name: '星光许愿', icon: 'globe', line: '闭上眼睛，悄悄许个愿吧！', effect: 'wish',
+    placement: { globe: [12, 75], cloud: [12, 40], luna: [87, 67] } },
+]
+function sets(available) {
+  return collections.map(set => {
+    const ids = Object.keys(set.placement)
+    const labels = ids.map(id => pieces.concat(goods).find(p => p.id === id).label)
+    const missing = labels.filter((_, i) => !available.some(p => p.id === ids[i]))
+    return { ...set, count: ids.length - missing.length, total: ids.length,
+      details: missing.length ? '还缺 ' + missing.join('、') : labels.join(' · '), ready: !missing.length }
+  })
+}
+function fitted(layout, available) {
+  return sets(available).filter(s => s.ready && Object.keys(s.placement).every(id => layout[id]))
 }
 
 function different(list, current) {
@@ -61,4 +106,4 @@ function different(list, current) {
   return rest[Math.floor(Math.random() * rest.length)].id
 }
 
-module.exports = { planter, catalog, pieces, design, position, different }
+module.exports = { planter, catalog, pieces, design, position, different, switchRoom, sets, fitted }

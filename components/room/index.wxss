@@ -377,7 +377,7 @@ button::after { border: 0; }
   font-size: 23rpx;
   font-weight: bold;
 }
-.cancel-design, .save-design, .adopt {
+.cancel-design, .save-design, .end-tour, .adopt {
   height: 88rpx;
   line-height: 82rpx;
   font-size: 30rpx;
@@ -387,7 +387,7 @@ button::after { border: 0; }
   border-radius: 44rpx;
 }
 .cancel-design { width: 32%; background: #fff6e6; box-shadow: 0 6rpx #e3c09c; }
-.save-design, .adopt { width: 64%; background: #ffb2bb; box-shadow: 0 6rpx #c77576, inset 0 6rpx #ffd5d8; }
+.save-design, .end-tour, .adopt { width: 64%; background: #ffb2bb; box-shadow: 0 6rpx #c77576, inset 0 6rpx #ffd5d8; }
 .notice { color: #a73526; font-size: 26rpx; padding-top: 20rpx; text-align: center; }
 
 /* 小乖在小屋里坐在两位伙伴中间。进入猫窝时给它留出喂食和玩耍的空间。 */
@@ -798,7 +798,7 @@ button::after { border: 0; }
 .soil::before, .soil::after { content: ''; position: absolute; bottom: 23rpx; left: 14%; width: 12rpx; height: 8rpx; border-radius: 50%; background: #8d542d; }
 .soil::after { left: 72%; bottom: 14rpx; }
 .plot-icon { display: block; position: relative; margin: 0 auto 18rpx; width: 92rpx; height: 92rpx; }
-.plot-water .plot-icon, .plot-fertilize .plot-icon { transform: scale(.72); transform-origin: center bottom; }
+.plot-water .plot-icon, .plot-wait .plot-icon, .plot-fertilize .plot-icon { transform: scale(.72); transform-origin: center bottom; }
 .plot-text { display: block; width: 92%; font-size: 23rpx; background: #fffef3; color: #526e35; border-radius: 20rpx; margin: 0 auto; line-height: 49rpx; }
 .plot-water .plot-text { color: #325473; background: #dff6ff; }
 .plot-harvest { background: #ffe7a7; }
@@ -968,3 +968,65 @@ button::after { border: 0; }
 .ticket-info { margin: 20rpx 0 26rpx; color: #79502f; line-height: 38rpx; font-size: 27rpx; font-weight: bold; justify-content: center; }
 .cafe-links { padding-top: 20rpx; font-size: 24rpx; color: #754531; }
 .full-btn { width: 100%; }
+
+/* Rooms and coordinated furniture */
+.design-tabs, .build-actions, .suite, .build-heading, .wish-line {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.design-tabs {
+  border: 2rpx solid #e8c5a1; padding: 7rpx; border-radius: 38rpx;
+  background: #ffedda; margin-top: 22rpx;
+}
+.design-tabs button {
+  width: 33.33%; font-size: 26rpx; font-weight: 600; color: #89533e;
+  border-radius: 32rpx; line-height: 62rpx;
+}
+.design-tabs button[aria-pressed=true] { color: #623825; background: #ffce83; box-shadow: 0 3rpx #da985c; }
+.design-hint { margin-top: 16rpx; text-align: center; color: #865738; font-size: 24rpx; line-height: 36rpx; }
+.room-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16rpx; margin-top: 14rpx; }
+.space-card {
+  display: grid; grid-template-columns: 43% 1fr; align-items: center;
+  padding: 9rpx; border-radius: 24rpx; color: #653d2d; font-size: 27rpx;
+  background: #fffcf6; border: 3rpx solid #e5be9e; box-shadow: 0 4rpx #f4dec4; font-weight: bold;
+}
+.space-card img { width: 100%; height: 104rpx; object-fit: cover; border-radius: 16rpx; grid-row: 1/3; }
+.space-card span { font-weight: 500; font-size: 22rpx; line-height: 29rpx; }
+.space-card[aria-pressed=true] { background: #ffe7d8; border-color: #dc7560; box-shadow: 0 4rpx #f3b6a2; }
+.build-card, .suite, .wish-line {
+  background: #fff1d2; border: 2rpx solid #ebc99b; border-radius: 26rpx;
+  font-weight: bold; font-size: 28rpx; color: #683d2d; padding: 20rpx 24rpx; margin-top: 20rpx;
+}
+.build-heading span, .suite span { font-size: 23rpx; font-weight: 500; }
+.build-meter { width: 100%; background: #fffdfa; height: 14rpx; border-radius: 10rpx; margin-top: 12rpx; overflow: hidden; }
+.build-meter > div { background: #69b59f; height: 100%; border-radius: inherit; }
+.build-actions { gap: 16rpx; margin-top: 15rpx; }
+.build-actions button, .suite button, .suite-play {
+  font-weight: bold; font-size: 26rpx; line-height: 64rpx; color: #63322b;
+  background: #ffb5ad; border: 2rpx solid #c47665; box-shadow: 0 4rpx #de9b80; border-radius: 36rpx;
+}
+.build-actions button { flex: 1; }
+.build-actions button:first-child, .suite-play { background: #fff9ed; border-color: #d7ab86; }
+.suite { gap: 18rpx; background: #fffaf3; padding: 16rpx 20rpx; }
+.suite img { width: 84rpx; height: 84rpx; }
+.suite div { flex: 1; }
+.suite span { display: block; color: #87573d; margin-top: 5rpx; }
+.suite button { width: 132rpx; }
+.suite button:disabled, .build-actions button:disabled { color: #855737; background: #f8e4ce; border-color: #e2bd94; box-shadow: none; }
+.wish-line { margin: 18rpx 36rpx 0; flex-wrap: wrap; font-size: 25rpx; background: #e4f7ed; border-color: #a0caad; color: #316553; }
+.suite-play { width: 100%; margin: 10rpx 0; }
+.suite-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.suite-fx img { position: absolute; width: 10%; left: 45%; top: 47%; animation: suite-rise 2.1s ease-in-out both; }
+.suite-fx img:first-child { left: 15%; top: 31%; animation-delay: .08s; }
+.suite-fx img:last-child { left: 76%; top: 28%; animation-delay: .15s; }
+@keyframes suite-rise {
+  0% { opacity: 0; transform: translateY(60%) scale(.4) rotate(-20deg); }
+  30%,70% { opacity: 1; transform: translateY(-20%) rotate(12deg); }
+  100% { opacity: 0; transform: translateY(-90%) rotate(-8deg); }
+}
+@media (prefers-reduced-motion: reduce) { .suite-fx img { animation: none; } }
+.seed-time { color: #46704f; font-size: 22rpx; }
+.pace { margin: 18rpx 32rpx 0; display: flex; background: #f4ebd7; padding: 6rpx; border-radius: 36rpx; }
+.pace button { flex: 1; border-radius: 30rpx; font-size: 25rpx; line-height: 60rpx; font-weight: 600; color: #80563d; }
+.pace button[aria-pressed=true] { background: #fffdfa; box-shadow: 0 3rpx #dfc79c; color: #406233; }
+.pace [data-pace=slow][aria-pressed=true] { background: #e4e4ff; color: #53457c; }
+.plot-wait .plot-text { color: #53457c; background: #efedff; }

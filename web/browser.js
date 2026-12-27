@@ -149,6 +149,7 @@ function mount(name, parent, instance, expressions) {
           if (next === previous) return
           previous = next
           if (name === 'data-asset') node.src = assets[next]
+          else if (name === 'disabled') node.disabled = next === 'true'
           else if (name === 'type' && node.tagName === 'INPUT') {
             node.type = 'text'
             node.inputMode = next === 'digit' ? 'decimal' : next === 'number' ? 'numeric' : 'text'

@@ -25,6 +25,8 @@ function parseSave(backup) {
     kitten: d.kitten === null ? null : kitten.exports.readCat(d.kitten),
     games: gamesModule.exports.records(d.games), market: market.exports.read(d.market), life, moodRecords,
   }
+  if (design.space && ![design.space, ...Object.keys(design.otherRooms)].every(id =>
+    id === 'home' || fields.market.expanded?.includes(id))) throw Error('Locked room')
   if (!sameData(d, { ...design, ...fields })) throw Error('Incomplete data')
   return { studio: design, ...fields }
 }
