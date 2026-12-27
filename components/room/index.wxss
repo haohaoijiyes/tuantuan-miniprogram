@@ -1064,3 +1064,31 @@ button::after { border: 0; }
 .repute { color:#945120; font-weight:bold; font-size:27rpx; }
 .theme-1 { background:linear-gradient(#d9f4df,#fff8e3); border-color:#91c699; }
 .theme-2 { background:linear-gradient(#e3ddff,#ffefe1); border-color:#b5a0df; }
+
+/* Only seeds use the sealed packet. Harvests keep the bare crop artwork. */
+.stock-picture img { width: 100%; height: 100%; }
+.deal-box > .stock-img { margin: 0 auto 10rpx; }
+.seed-packet {
+  position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  flex: none; width: 76rpx; height: 86rpx; border: 3rpx solid #844928; border-radius: 9rpx;
+  background: linear-gradient(#94ce82 14%, #775433 14% 17%, #ffe5ac 17% 84%, #eab568 84% 88%, #97cc7c 88%);
+  box-shadow: inset 5rpx 0 #fff8, inset -5rpx 0 #a671271f, 0 4rpx #dba46054;
+}
+.seed-packet::before { content: ''; position: absolute; top: 6%; left: 9%; right: 9%; border-top: 2rpx dashed #527044; }
+.seed-packet img { width: 76%; height: 66%; object-fit: contain; background: #fffbee; border-radius: 50%; }
+.seed-packet::after {
+  content: '种'; position: absolute; right: -9rpx; bottom: -4rpx; width: 32rpx; line-height: 32rpx;
+  background: #397451; color: white; border: 2rpx solid #fff8de; border-radius: 50%; text-align: center; font-size: 22rpx; font-weight: bold;
+}
+.current-seed { margin: 10rpx 0 4rpx; border-radius: 22rpx; padding: 12rpx 16rpx; background: #fffff0cc; }
+.current-seed .stock-act { font-size: 25rpx; padding: 0 20rpx; }
+.seed-tile { position: relative; text-align: center; overflow: hidden; border: 3rpx solid #ebd7bc; background: #fffbf1; border-radius: 24rpx; }
+.seed-tile.seed-selected { border-color: #699045; background: #ecf5cf; box-shadow: 0 4rpx #cbdfa2; }
+.seed-shop .seed { border: 0; border-radius: 0; background: transparent; display: block; padding-top: 14rpx; }
+.seed-shop .seed-packet { margin: 0 auto 10rpx; }
+.seed-shop .seed:disabled .seed-packet { opacity: .6; }
+.seed-shop .seed-on { color: #375a2b; }
+.seed-buy, .seed-status { width: 100%; font-size: 24rpx; font-weight: bold; line-height: max(34px, 72rpx); }
+.seed-buy { display: block; background: #ffdf99; color: #6f3b23; }
+.seed-buy:active { background: #ffc56e; }
+.seed-status { color: #536b3d; background: #e2f0d5; font-size: 22rpx; }
