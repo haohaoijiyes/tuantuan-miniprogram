@@ -820,7 +820,8 @@ button::after { border: 0; }
 .shortage { color: #814c37; background: #fff1dd; font-size: 23rpx; }
 .recipe-row .stock-info { margin-top: 5rpx; }
 .recipe-row .stock-name { margin-left: 12rpx; }
-.shops { margin-bottom: 18rpx; }
+.shops { margin: 18rpx 0; }
+.bag-filters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); row-gap:10rpx; }
 .store { flex: 1; margin: 0 4rpx; font-size: 25rpx; font-weight: bold; line-height: 69rpx; border-radius: 30rpx; border: 2rpx solid #edc9aa; background: #fffdfa; color: #82513a; }
 .store-on { background: #ffddcb; border-color: #e18d66; color: #883621; }
 .lion-order, .name-box, .deal-box { text-align: center; padding: 40rpx; }
@@ -966,6 +967,10 @@ button::after { border: 0; }
 .ticket-line { font-size: 30rpx; font-weight: bold; line-height: 46rpx; }
 .ticket-dish { border-block: 3rpx dashed #dfb981; padding: 16rpx 0; }
 .ticket-info { margin: 20rpx 0 26rpx; color: #79502f; line-height: 38rpx; font-size: 27rpx; font-weight: bold; justify-content: center; }
+.ticket-dish .ticket-info { display:block; margin:0; text-align:right; }
+.cafe-actions { margin-top:24rpx; }
+.cafe-settings .farm-toggle { margin:0 0 18rpx; width:48%; }
+.cafe-settings [aria-expanded=true] { background:#bde6ce; }
 .cafe-links { padding-top: 20rpx; font-size: 24rpx; color: #754531; }
 .full-btn { width: 100%; }
 
@@ -1035,7 +1040,7 @@ button::after { border: 0; }
 .farm-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6rpx; }
 .farm-tab { display:flex; align-items:center; justify-content:center; gap:4rpx; line-height:1.3; }
 .farm-nav-icon { width:43rpx; height:43rpx; margin:0; }
-.farm-toggle { display:block; background:#e5f4e3; color:#356046; border-radius:24rpx; margin:0 auto 20rpx; min-height:72rpx; width:100%; font-size:26rpx; font-weight:bold; }
+.farm-toggle { display:block; background:#e5f4e3; color:#356046; border-radius:24rpx; margin:18rpx auto; min-height:72rpx; width:100%; font-size:26rpx; font-weight:bold; }
 .farm-toggle[aria-pressed=true], .grade-options [aria-pressed=true] { background:#ffda91; color:#764321; }
 .mini-row, .make-product, .care-tools { display:flex; align-items:center; padding:10rpx 0; }
 .mini-row .seed-icon, .make-product .seed-icon { margin:0; flex-shrink:0; }
@@ -1052,7 +1057,10 @@ button::after { border: 0; }
 .pen-body .farm-heading { overflow-wrap:anywhere; }
 .pen-pig { background:#ffe9e5; border-color:#e8ad9a; }
 .pen-goat { background:#eaf5de; border-color:#c4da9d; }
-.pen-love { font-size:26rpx; letter-spacing:2rpx; color:#b54256; }
+.pen-love { display:flex; align-items:center; gap:4rpx; font-size:25rpx; color:#a53850; }
+.pen-love :last-child { margin-left:10rpx; }
+.bond-heart { width:32rpx; height:32rpx; }
+.bond-heart:not(.bond-on) { filter:grayscale(1); opacity:.32; }
 .care-tools { gap:8rpx; flex-wrap:wrap; }
 .care-tools button,.stack-link { font-size:24rpx; background:#fffdf1; color:#784730; line-height:58rpx; border-radius:20rpx; padding:0 18rpx; font-weight:600; }
 .stack-link { padding:0; background:transparent; color:#407349; }

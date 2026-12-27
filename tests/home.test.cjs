@@ -2024,6 +2024,9 @@ test('paid pens, batch feeding, affection caps, names and rare products persist 
     }
     for (let j = 0; j < 4; j++) act('brush', 'bee')
     assert.equal(wallet().farm.herd.bee.bond, 3 * (i + 1))
+    const icons = room.data.animals.find(a => a.id === 'bee').love
+    assert.equal(icons.length, 5)
+    assert.equal(icons.filter(icon => icon.filled).length, 1 + Math.floor((i + 1) / 2))
   }
   act('cuddle', 'bee')
   assert.equal(room.data.cuddle, 'bee')
@@ -2211,4 +2214,56 @@ test('seed packets are distinct from produce in stock, trade sheets and the mark
   assert.equal(wallet(), newer)
   assert.equal(room.data.activeSeed.id, 'tomato')
   assert.match(room.data.farmNote, /已刷新/)
+})
+
+test('bag separates harvests, seeds, animal products and workshop goods without changing stock', t => {
+  const game = garden(t)
+  const { room, wallet, act } = game
+  stockFarm(game, { corn:2, cornSeed:3, blueberry:1, apple:1, cloth:1, flour:1, wool:1, goldEgg:1, feed:1 })
+  const before = structuredClone(wallet())
+  room.goFarm(event({ panel:'bag' }))
+  const scroll = t.mock.method(wx, 'pageScrollTo')
+  const ids = store => {
+    room.goFarm(event({ store }))
+    return room.data.farmRows.map(r => r.id)
+  }
+  assert.deepEqual(ids('grocer'), ['corn'])
+  assert.deepEqual(ids('fruit'), ['blueberry','apple'])
+  assert.deepEqual(ids('material'), ['flour','cloth'])
+  assert.deepEqual(ids('animal').sort(), ['egg','goldEgg','milk','wool'])
+  assert.deepEqual(ids('tools'), ['feed'])
+  assert.ok(ids('seed').includes('cornSeed'))
+  assert.equal(scroll.mock.callCount(), 0)
+  act('use','cloth')
+  assert.equal(room.data.farmPanel,'cafe')
+  assert.ok(room.data.decorOpen)
+  assert.deepEqual(wallet(),before)
+})
+
+test('cafe actions keep the player in place and show the actual receipt', t => {
+  const game = garden(t)
+  const { room, act, wallet } = game
+  stockFarm(game, { pudding:6, wool:3 })
+  room.goFarm(event({ panel:'cafe' }))
+  const scroll = t.mock.method(wx, 'pageScrollTo')
+  room.toggleFarm(event({ option:'upgrades' }))
+  act('weave')
+  room.toggleFarm(event({ option:'menu' }))
+  assert.ok(room.data.menuOpen && !room.data.decorOpen)
+  act('feature','pudding')
+  assert.equal(room.data.cafe.featured, 1)
+  act('openCafe')
+  act('swapDish','pudding')
+  act('recommend','pudding')
+  for (let i = 0; i < 5; i++) {
+    const { pay, gain } = room.data.cafe
+    const before = wallet().balance
+    act('serve','pudding')
+    assert.equal(wallet().balance - before, pay)
+    assert.ok(room.data.farmToast.includes('+' + pay + ' 币 · 口碑 +' + gain))
+  }
+  act('closeCafe','pudding')
+  t.mock.timers.tick(2100)
+  assert.equal(room.data.farmToast,'')
+  assert.equal(scroll.mock.callCount(),0)
 })

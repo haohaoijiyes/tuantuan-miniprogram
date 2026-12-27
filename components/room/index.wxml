@@ -454,9 +454,10 @@
       <button bindtap="changePace" data-pace="quick" aria-pressed="{{!slow}}">日常 · 几分钟</button>
       <button bindtap="changePace" data-pace="slow" aria-pressed="{{slow}}">慢养 · 小时档 +1 份</button>
     </view>
-    <view wx:if="{{farmPanel !== 'outing'}}" class="farm-note" aria-live="polite">{{farmNote || farmTip}}</view>
+    <view wx:if="{{farmPanel === 'land' || farmPanel === 'ranch'}}" class="farm-note" aria-live="polite">{{farmNote || farmTip}}</view>
+    <view wx:if="{{farmPanel === 'order' || farmPanel === 'work'}}" class="farm-note">{{farmTip}}</view>
     <view wx:if="{{farmToast}}" class="coin-toast farm-toast {{farmPanel === 'cook' ? 'cook-toast' : ''}}" role="status">{{farmToast}}</view>
-    <button wx:if="{{farmPanel === 'cook' || farmPanel === 'work' || farmPanel === 'cafe'}}" class="farm-toggle" data-option="best" aria-pressed="{{best}}" bindtap="toggleFarm">做菜、加工、上菜 · {{best ? '优先用高品质' : '先用低品质'}} ⇄</button>
+    <button wx:if="{{farmPanel === 'cook' || farmPanel === 'work' || farmPanel === 'cafe'}}" class="farm-toggle" data-option="best" aria-pressed="{{best}}" bindtap="toggleFarm">{{farmPanel === 'cafe' ? '上菜' : farmPanel === 'work' ? '加工' : '做菜'}} · {{best ? '高品质优先' : '低品质优先'}} ⇄</button>
     <view wx:if="{{farmPanel === 'journal'}}">
       <view wx:for="{{skills}}" wx:key="id" class="seed-card">
         <view class="mini-row">
@@ -512,8 +513,9 @@
         <view class="guest-request">
           <image class="guest-face" src="/assets/room/{{cafe.icon}}.png" aria-hidden="true" />
           <view class="ticket-bubble">
-            <view class="guest-name">{{cafe.name}} · {{cafe.visits >= 3 ? '熟客' : '来访 ' + (cafe.visits + 1)}} · {{cafe.taste}}</view>
+            <view class="guest-name">{{cafe.name}} · {{cafe.visits >= 3 ? '熟客' : '来访 ' + (cafe.visits + 1)}}</view>
             <view class="ticket-line">{{cafe.dish ? '想吃一份' + cafe.label + '！' : '今天开门吗？好想尝尝团团的手艺！'}}</view>
+            <view class="guest-name">{{cafe.taste}}</view>
           </view>
         </view>
         <block wx:if="{{!cafe.dish}}">
@@ -524,22 +526,27 @@
           <view class="ticket-dish">
             <image class="stock-img" src="/assets/room/{{cafe.dish || 'cafe'}}.png" aria-hidden="true" />
             <view class="stock-name">{{cafe.label}} <text class="stock-num">库存 {{cafe.count}}</text>
-              <view class="stock-info">{{cafe.ingredients}}</view>
+              <view class="stock-info">{{cafe.count ? cafe.grade : '需制作'}} · 厨艺 {{cafe.level}} 星</view>
+            </view>
+            <view class="ticket-info">{{cafe.count ? '收入' : '预计'}} {{cafe.pay}} 币
+              <view class="stock-info">口碑 +{{cafe.gain}}</view>
             </view>
           </view>
-          <view class="ticket-info">{{cafe.grade}} · 口碑 +{{cafe.gain}} · 收入 <image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{cafe.pay}}　{{cafe.level}} 星{{cafe.bonus ? ' · 含小费 5' : ''}}{{cafe.rug ? ' · 含桌布 2' : ''}}</view>
-          <view class="farm-between">
+          <view class="farm-between cafe-actions">
             <button class="farm-btn alt" data-op="swapDish" data-id="{{cafe.dish}}" bindtap="farmAction">换道菜</button>
             <button wx:if="{{cafe.count}}" class="farm-btn" data-op="serve" data-id="{{cafe.dish}}" bindtap="farmAction">上菜 ×1</button>
             <button wx:else class="farm-btn" data-panel="cook" data-store="{{cafe.category}}" bindtap="goFarm">去做这道菜 ›</button>
           </view>
           <view class="farm-between cafe-links">
-            <view>每 3 桌多赚 5 枚 · 进度 {{cafe.served % 3}}/3</view>
+            <view>{{cafe.bonus ? '本桌含小费 5 币' : '每 3 桌小费 5 币 · ' + (cafe.served % 3) + '/3'}}{{cafe.rug ? ' · 桌布 +2' : ''}}</view>
             <button class="store-link" data-op="closeCafe" data-id="{{cafe.dish}}" bindtap="farmAction">打烊</button>
           </view>
         </block>
       </view>
-      <button class="farm-toggle" data-option="menu" bindtap="toggleFarm">招牌菜单 · 最多选三道 {{menuOpen ? '⌃' : '⌄'}}</button>
+      <view class="farm-between cafe-settings">
+        <button class="farm-toggle" data-option="menu" aria-expanded="{{menuOpen}}" bindtap="toggleFarm">招牌菜单 {{cafe.featured}}/3 {{menuOpen ? '⌃' : '⌄'}}</button>
+        <button class="farm-toggle" data-option="upgrades" aria-expanded="{{decorOpen}}" bindtap="toggleFarm">餐厅布置 {{decorOpen ? '⌃' : '⌄'}}</button>
+      </view>
       <view wx:if="{{menuOpen}}" class="seed-card">
         <view class="stock-info">招牌从下桌开始优先点选。选空则自动配菜。推荐可以换掉本桌的菜。</view>
         <view wx:for="{{menuRows}}" wx:key="id" class="mini-row">
@@ -549,22 +556,24 @@
           <button wx:if="{{cafe.dish}}" class="stock-act" data-op="recommend" data-id="{{item.id}}" bindtap="farmAction">推荐</button>
         </view>
       </view>
-      <view class="stock-row cafe-upgrade">
-        <image class="stock-img" src="/assets/room/wool.png" aria-hidden="true" />
-        <view class="stock-name">羊毛桌布 <text class="stock-num">{{cafe.rug ? '已铺好' : cafe.wool + '/3'}}</text>
-          <view class="stock-info">每桌多赚 2 枚 · 总收入 {{cafe.income}}</view>
+      <view wx:if="{{decorOpen}}">
+        <view class="stock-row cafe-upgrade">
+          <image class="stock-img" src="/assets/room/wool.png" aria-hidden="true" />
+          <view class="stock-name">羊毛桌布 <text class="stock-num">{{cafe.rug ? '已铺好' : cafe.wool + '/3'}}</text>
+            <view class="stock-info">每桌多赚 2 枚 · 总收入 {{cafe.income}}</view>
+          </view>
+          <button wx:if="{{!cafe.rug && cafe.wool >= 3}}" class="stock-act" data-op="weave" bindtap="farmAction">用 3 份织</button>
+          <button wx:if="{{!cafe.rug && cafe.wool < 3}}" class="stock-act" data-panel="ranch" bindtap="goFarm">去牧场 ›</button>
         </view>
-        <button wx:if="{{!cafe.rug && cafe.wool >= 3}}" class="stock-act" data-op="weave" bindtap="farmAction">用 3 份织</button>
-        <button wx:if="{{!cafe.rug && cafe.wool < 3}}" class="stock-act" data-panel="ranch" bindtap="goFarm">去牧场 ›</button>
-      </view>
-      <view wx:if="{{cafe.next.price}}" class="stock-row">
-        <image class="stock-img" src="/assets/room/cloth.png" />
-        <view class="stock-name">{{cafe.next.name}} · {{cafe.next.stars}} 星
-          <view class="stock-info">布料 {{cafe.cloth}}/{{cafe.next.cloth}} · 每桌口碑 +1</view>
+        <view wx:if="{{cafe.next.price}}" class="stock-row">
+          <image class="stock-img" src="/assets/room/cloth.png" />
+          <view class="stock-name">{{cafe.next.name}} · {{cafe.next.stars}} 星
+            <view class="stock-info">布料 {{cafe.cloth}}/{{cafe.next.cloth}} · 每桌口碑 +1</view>
+          </view>
+          <button class="stock-act selling" data-op="decorate" bindtap="farmAction">布置 {{cafe.next.price}} 币</button>
         </view>
-        <button class="stock-act selling" data-op="decorate" bindtap="farmAction">布置 {{cafe.next.price}} 币</button>
+        <view class="farm-help">每 5 桌有美食家来访。投其所好、上精品菜、升级装修都能提升口碑。三星与四星解锁隐藏食谱。</view>
       </view>
-      <view class="farm-help">每 5 桌有美食家来访。投其所好、上精品菜、升级装修都能提升口碑。三星与四星解锁隐藏食谱。</view>
     </block>
     <view wx:if="{{farmPanel === 'ranch'}}" class="pasture">
       <view class="farm-between ranch-tools">
@@ -596,8 +605,11 @@
             <view class="pen-stock">库存 · {{item.product}} ×{{item.stock}}</view>
           </view>
           <block wx:if="{{item.stage !== 'empty'}}">
-            <view class="pen-love">{{item.love}}　{{item.bond}}/24</view>
-            <view class="pen-detail">满心有机会获得{{item.specialName}}</view>
+            <view class="pen-love" role="img" aria-label="好感 {{item.bond}} 点，已点亮 {{item.hearts}} 颗心，共 5 颗">
+              <image wx:for="{{item.love}}" wx:key="n" class="bond-heart {{item.filled ? 'bond-on' : ''}}" src="/assets/icons/heart.png" aria-hidden="true" />
+              <text>好感 {{item.bond}}/24</text>
+            </view>
+            <view class="pen-detail">{{item.hearts === 5 ? '满心啦，有机会获得' + item.specialName : '距下一颗心还差 ' + (6 - item.bond % 6) + ' 点'}}</view>
             <view class="care-tools">
               <button data-option="name" data-id="{{item.id}}" bindtap="toggleFarm">取名</button>
               <button data-op="brush" data-id="{{item.id}}" bindtap="farmAction">{{item.id === 'bee' ? '梳翅' : '刷毛'}}</button>
@@ -625,9 +637,9 @@
           <button wx:if="{{item.stage === 'ready'}}" class="pen-btn collect" data-op="collect" data-id="{{item.id}}" bindtap="farmAction">{{item.collect}} ×{{item.amount}}</button>
         </view>
       </view>
-      <view class="farm-help">每只每天最多加 3 点好感，养殖 5 级后加 4 点。三心可以抱抱，离开不会掉好感。</view>
+      <view class="farm-help">领养时有一颗心，每 6 点好感多一颗。三心能抱抱，满心有机会收获专属产物。每天最多加 3 点，养殖 5 级后加 4 点。</view>
       <view class="farm-between ranch-links">
-        <button class="farm-btn alt" data-panel="bag" data-store="grocer" bindtap="goFarm">查看食材 ›</button>
+        <button class="farm-btn alt" data-panel="bag" data-store="animal" bindtap="goFarm">查看牧产 ›</button>
         <button class="farm-btn" data-panel="cook" bindtap="goFarm">去厨房做饭 ›</button>
       </view>
     </view>
@@ -719,7 +731,7 @@
       <view class="stock-info">成品品质看原料。每道菜做满 3 / 8 份升至 2 / 3 星，餐厅每升一星多赚 2 枚。</view>
       <view class="waiting-dish" wx:if="{{cafe.dish}}">{{cafe.name}}在等{{cafe.label}} · 背包 {{cafe.count}} 份</view>
     </view>
-    <view wx:if="{{stores.length}}" class="farm-between shops">
+    <view wx:if="{{stores.length}}" class="farm-between shops {{farmPanel === 'bag' ? 'bag-filters' : ''}}">
       <button wx:for="{{stores}}" wx:key="id" class="store {{store === item.id ? 'store-on' : ''}}" data-store="{{item.id}}" bindtap="goFarm">{{item.label}}</button>
     </view>
     <view wx:if="{{farmPanel === 'bag' && !farmRows.length}}" class="farm-help">这里还没有物品，去农场收获或到集市补货吧。</view>
