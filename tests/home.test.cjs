@@ -2506,7 +2506,89 @@ test('fertilizer explains restricted plots and rejects an attempted bypass witho
   }
 })
 
-test('quality fertilizer boosts legendary crops only on the first harvest', t => {
+test('quality fertilizer can be applied up to the last second, and never after maturity', t => {
+  const game = garden(t)
+  const {room, act, wallet} = game
+  stockFarm(game,{enrich:3})
+  act('sowAll')
+  act('care')
+  room.chooseCare(event({choice:'enrich'}))
+  assert.equal(wallet().farm.fields[0].watered,false)
+  act('waterAll')
+  t.mock.timers.tick(59000)
+  act('care',null,1)
+  room.chooseCare(event({choice:'enrich'}))
+  assert.equal(room.data.plots[1].countdown,'0:01')
+  assert.equal(wallet().farm.bag.enrich,1)
+  const before = wallet()
+  room.commitFarm({op:'enrich',slot:0})
+  room.commitFarm({op:'fertilize',slot:1})
+  act('care',null,2)
+  t.mock.timers.tick(1000)
+  room.chooseCare(event({choice:'enrich'}))
+  assert.equal(wallet(),before)
+  assert.equal(room.data.plots[2].action,'harvest')
+})
+
+test('batch enrichment skips mature, forced, empty and enriched plots and charges only for those still growing', t => {
+  const game = garden(t)
+  const {room, act, wallet} = game
+  const field = {id:'berryfruit',duration:90,planted:Date.now(),watered:true,fed:false}
+  stockFarm(game,{enrich:2},{fields:[
+    field,{...field,watered:false},null,{...field,rich:true},{...field,fed:true},{...field,id:'snowBerry',duration:32400}
+  ]})
+  act('enrichAll')
+  assert.match(room.data.farmToast,/还差 1 袋/)
+  assert.ok(!room.data.deal.op)
+  assert.equal(wallet().farm.bag.enrich,2)
+  stockFarm(game,{enrich:3})
+  act('enrichAll')
+  assert.equal(room.data.deal.bags,3)
+  room.cancelDeal()
+  assert.equal(wallet().farm.bag.enrich,3)
+  act('enrichAll')
+  t.mock.timers.tick(60000)
+  room.confirmDeal()
+  room.confirmDeal()
+  assert.equal(wallet().farm.bag.enrich,1)
+  assert.deepEqual(wallet().farm.fields.map(p=>!!p?.rich),[false,true,false,true,false,true])
+  act('enrichAll')
+  assert.ok(!room.data.deal.op)
+  assert.equal(wallet().farm.bag.enrich,1)
+  act('care',null,5)
+  assert.equal(room.data.deal.rate,'6%')
+})
+
+test('later rounds accept quality fertilizer after ripening, preserve it across reload, then reset', t => {
+  const game = garden(t)
+  const {room, act, wallet, page} = game
+  stockFarm(game,{grapeSeed:1,enrich:2},{xp:{grow:60}})
+  room.chooseSeed(event({seed:'grape'}))
+  act('plant')
+  act('water')
+  act('care')
+  room.chooseCare(event({choice:'fertilize'}))
+  room.confirmDeal()
+  act('harvest')
+  act('care')
+  assert.match(room.data.deal.label,/第 2\/3 轮/)
+  room.chooseCare(event({choice:'enrich'}))
+  page.switchTab('home')
+  page.visitFarm()
+  assert.equal(room.farmSave.fields[0].rich,true)
+  assert.match(room.data.plots[0].label,/✦/)
+  t.mock.method(Math,'random',()=>.005)
+  t.mock.timers.tick(wallet().farm.fields[0].duration*1000)
+  act('harvest')
+  assert.deepEqual(wallet().farm.grades.grape,[0,0,2])
+  assert.ok(!wallet().farm.fields[0].rich)
+  act('enrichAll')
+  room.confirmDeal()
+  assert.equal(wallet().farm.fields[0].rich,true)
+  assert.equal(wallet().farm.bag.enrich,undefined)
+})
+
+test('quality fertilizer boosts legendary crops only for the treated round', t => {
   const game = garden(t)
   const { room, act, wallet } = game
   stockFarm(game,{ cucumberSeed:1, enrich:1 })

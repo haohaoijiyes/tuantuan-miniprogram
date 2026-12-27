@@ -317,12 +317,26 @@ function ripening(crop, slow, rich) {
   return { reason, bags }
 }
 function ripeningCost(field, stock) {
-  if (!field.watered) return { error:'先给作物浇水，再点地块催熟。' }
   const { reason, bags } = ripening(byId(field.id), slowPlot(field), field.rich)
   if (reason === '品质肥') return { error:'这块地已用品质肥，需自然成熟才能保留品质加成。' }
   if (reason) return { error:reason + '作物不能催熟，离开后也会继续生长。' }
+  if (!field.watered) return { error:'先给作物浇水，再点地块催熟。' }
   if (stock < bags) return { error:'催熟需要 ' + bags + ' 袋，还差 ' + (bags - stock) + ' 袋。可到集市「农资」补货。' }
   return { bags }
+}
+// Eligibility uses the current round, including unwatered, rare and slow crops.
+function enrichable(field, now) {
+  return field && !field.rich && remaining(field, now) > 0
+}
+function qualityPlots(f, now) {
+  return f.fields.filter(field => enrichable(field, now))
+}
+function enrich(f, fields) {
+  if (!fields.length) return '没有可施肥的地块。请选择还没成熟、未施肥的作物。'
+  const missing = fields.length - (f.bag.enrich || 0)
+  if (missing > 0) return '还差 ' + missing + ' 袋品质肥，可点作物单独施肥或去集市补货。'
+  add(f.bag,'enrich',-fields.length)
+  for (const field of fields) field.rich = true
 }
 function plots(f, now) {
   return f.fields.map((field, slot) => {
@@ -334,7 +348,7 @@ function plots(f, now) {
     const hint = reason === '品质肥' ? '已用品质肥' : reason + '不可催熟'
     const text = action === 'harvest' ? '收获 ×' + yieldOf(field) :
       action === 'water' ? '浇水' : action === 'wait' ? hint : '催熟 · ' + bags + ' 袋'
-    return { slot, action, icon: field.id, label: crop.label + (crop.repeat ? ' ' + ((field.round || 0) + 1) + '/' + crop.repeat : '') + (field.rich ? ' ✦' : ''),
+    return { slot, action, growing:seconds > 0, icon: field.id, label: crop.label + (crop.repeat ? ' ' + ((field.round || 0) + 1) + '/' + crop.repeat : '') + (field.rich ? ' ✦' : ''),
       slow, text, countdown: seconds ? clock(seconds) : '已成熟' }
   })
 }
@@ -386,7 +400,7 @@ function ingredients(item, f, best) {
   }).join('  ·  ')
 }
 const notes = {
-  enrich: '播种前勾选，首轮传说率日常 1%、慢养 6%',
+  enrich: '每轮成熟前可施 1 袋，本轮品质提升，不能催熟',
   feed: '日常浇水后用 1～2 袋，仅催熟本轮，只收普通品质',
   duckegg: '小黄鸭产出 · 可做蛋挞', wool: '织羊毛布，或攒 3 份给餐厅织桌布',
   fineWool: '满心绵羊产出 · 织精纺羊毛布', cashmere: '满心山羊产出 · 织羊绒布',
@@ -630,7 +644,7 @@ function rows(f, panel, filter, previous, best) {
       if (type === 'drink' || type === 'food') row.use = type === 'drink' ? '喝掉' : '吃掉'
       if (type === 'decor') row.use = f[id] ? '收起' : '摆上'
       if (type === 'seed') row.use = '去种'
-      if (type === 'tool') row.use = id === 'enrich' ? '去播种' : '去催熟'
+      if (type === 'tool') row.use = id === 'enrich' ? '去施肥' : '去催熟'
       if (type === 'fiber' || id === 'cloth') row.use = '去餐厅'
       if (textileLinks[id]) row.use = textileLinks[id].label
       else if (['alpineMilk','whiteTruffle','richMilk','truffle'].includes(id)) row.use = '去加工'
@@ -757,7 +771,7 @@ function missingSeed(crop) {
 function plant(f, i, a, now) {
   if (f.bag[a.id + 'Seed']) add(f.bag,a.id + 'Seed',-1)
   const plot = sow(a.id, now, a.slow)
-  if (a.rich && f.bag.enrich) { add(f.bag,'enrich',-1); plot.rich = true }
+  if (a.rich && f.bag.enrich) enrich(f,[plot])
   f.fields[i] = plot
 }
 function harvest(f,i,a,now) {
@@ -903,6 +917,16 @@ function apply(w, action, now) {
     if (field !== null || !item?.time || item.lv > P.level(f,'grow')) return '请选择空地和已解锁的种子。'
     if (!bag[id + 'Seed'] && id !== 'berryfruit') return missingSeed(item)
     plant(f,slot,action,now)
+  } else if (op === 'enrich' || op === 'enrichAll') {
+    const batch = op === 'enrichAll'
+    if (!batch && !enrichable(field,now)) return field?.rich ? '本轮已经施过品质肥。' : '只能给尚未成熟的作物施肥。'
+    // The farm revision is checked before apply. While the dialog is open,
+    // crops can still mature, so only charge for those that still qualify.
+    const fields = batch ? qualityPlots(f,now) : [field]
+    if (batch && (!positive(action.bags) || fields.length > action.bags)) return '可施肥的地块已变化，请重新确认。'
+    const error = enrich(f,fields)
+    if (error) return error
+    action.note = '已给 ' + fields.length + ' 块地施品质肥，使用 ' + fields.length + ' 袋。'
   } else if (['harvest', 'water', 'fertilize'].includes(op)) {
     if (!field) return '这块地还没播种。'
     const ready = remaining(field, now) === 0
@@ -1184,6 +1208,14 @@ const methods = {
       (crop.repeat ? '每轮' : '') + '催熟需 ' + activeSeed.bags + ' 袋。'
     this.setData({ seed: id, activeSeed, farmNote: crop.label + ' · ' + span(seconds) + '成熟，浇水后' + span(seconds * 2 / 3) + '，收 ' + (this.data.slow ? 3 : 2) + ' 份。' + (crop.repeat ? '共收 ' + crop.repeat + ' 轮。' : '') + cost })
   },
+  chooseCare(event) {
+    const { op, slot, rev } = this.data.deal
+    const choice = event.currentTarget.dataset.choice
+    if (op !== 'care' || !['water','enrich','fertilize'].includes(choice)) return
+    this.cancelDeal()
+    if (choice === 'fertilize') return this.farmAction({currentTarget:{dataset:{op:choice,slot}}})
+    this.commitFarm({op:choice,slot,rev})
+  },
   farmAction(event) {
     if (!this.farmSave || this.data.mode !== 'farm' || this.data.walletError || this.data.deal.op) return
     const { op: command, id, slot, input, date } = event.currentTarget.dataset
@@ -1236,6 +1268,28 @@ const methods = {
         sow: item.type === 'seed' ? item.icon : undefined,
       } } })
       if (item.type === 'tool') this.setData({ farmNote: notes[id] })
+      return
+    }
+    if (op === 'care' || op === 'enrichAll') {
+      if (this.data.farmPanel !== 'land') return
+      const f = this.farmSave, now = Date.now()
+      if (op === 'enrichAll') {
+        const bags = qualityPlots(f,now).length
+        if (!bags) return this.showFarmToast('没有需要施肥的作物。已成熟或本轮已施肥的地块会跳过。')
+        const missing = bags - (f.bag.enrich || 0)
+        if (missing > 0) return this.showFarmToast('共需 ' + bags + ' 袋，还差 ' + missing + ' 袋。可点作物单独施肥。')
+        this.setData({deal:{ op, rev:f.rev, bags, icon:'enrich', button:'施肥', qty:1, max:1,
+          label:'给 ' + bags + ' 块地施品质肥？消耗 ' + bags + ' 袋。' }})
+        return
+      }
+      const field = f.fields[Number(slot)]
+      if (!field || !remaining(field,now)) return this.refreshFarm()
+      const crop = byId(field.id), slow = slowPlot(field)
+      const round = crop.repeat ? ' · 第 ' + ((field.round || 0) + 1) + '/' + crop.repeat + ' 轮' : ''
+      const {error,bags} = ripeningCost(field,f.bag.feed || 0)
+      this.setData({deal:{op,slot:Number(slot),rev:f.rev,icon:field.id,label:crop.label + round,
+        watered:field.watered,rich:!!field.rich,rate:slow ? '6%' : '1%',pace:slow ? '慢养' : '日常',
+        ripenHint:error, ripenBags:bags}})
       return
     }
     if (op === 'wait' || op === 'fertilize') {
@@ -1406,7 +1460,7 @@ const methods = {
     if (this.data.walletError) {
       this.setData({ farmNote:note, farmToast:'' })
       wx.pageScrollTo({ scrollTop: 0, duration: 0 })
-    } else if (panel === 'outing' || (panel === 'land' && !['breed','buy'].includes(op))) {
+    } else if (panel === 'outing' || (panel === 'land' && !['breed','buy','enrich','enrichAll'].includes(op))) {
       this.setData({ farmNote:note })
     } else this.showFarmToast(note)
   },

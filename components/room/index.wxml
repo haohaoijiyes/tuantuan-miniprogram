@@ -677,16 +677,23 @@
           </view>
           <button wx:if="{{activeSeed.canBuy}}" class="stock-act selling" data-op="restock" data-id="{{activeSeed.seedId}}" bindtap="farmAction">补种子 · {{activeSeed.price}} 币</button>
         </view>
-        <button wx:if="{{richStock}}" class="fertilizer" data-option="rich" aria-pressed="{{richNext}}" bindtap="toggleFarm"><image src="/assets/room/enrich.png" aria-hidden="true" />品质肥剩 {{richStock}} 袋 · {{richNext ? '已启用 ✓' : '点击启用'}}</button>
-        <view wx:if="{{richNext && richStock}}" class="rich-hint">首轮传说率 {{slow ? '6%' : '1%'}} · 用品质肥后不能催熟</view>
+        <view class="quality-bar">
+          <view class="fertilizer"><image src="/assets/room/enrich.png" aria-hidden="true" />品质肥 ×{{richStock}}</view>
+          <button wx:if="{{richStock}}" class="auto-enrich" data-option="rich" aria-pressed="{{richNext}}" bindtap="toggleFarm">播种自动施肥 {{richNext ? '开' : '关'}}</button>
+          <button wx:if="{{richStock}}" class="apply-all" data-op="enrichAll" bindtap="farmAction">一键施肥</button>
+          <button wx:else class="store-link" data-panel="fair" data-store="tools" bindtap="goFarm">去买品质肥 ›</button>
+        </view>
+        <view class="rich-hint">点作物可单独施肥 · 仅本轮有效</view>
         <view class="fields">
-          <button wx:for="{{plots}}" wx:key="slot" class="plot-box plot-{{item.action}}" data-op="{{item.action}}" data-slot="{{item.slot}}" bindtap="farmAction" hover-class="press">
-            <view class="plot-name">{{item.label}}</view>
-            <view class="soil"></view>
-            <image class="plot-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
-            <view class="plot-clock">{{item.countdown || '待播种'}}</view>
-            <view class="plot-text">{{item.text}}</view>
-          </button>
+          <view wx:for="{{plots}}" wx:key="slot" class="plot-box plot-{{item.action}}" data-slot="{{item.slot}}">
+            <button class="plot-main" data-op="{{item.growing ? 'care' : item.action}}" data-slot="{{item.slot}}" bindtap="farmAction" aria-label="{{item.label + (item.growing ? ' · 照料作物' : item.text)}}">
+              <view class="plot-name">{{item.label}}</view>
+              <view class="soil"></view>
+              <image class="plot-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
+              <view class="plot-clock">{{item.countdown || '待播种'}}</view>
+            </button>
+            <button class="plot-text" data-op="{{item.action === 'wait' ? 'care' : item.action}}" data-slot="{{item.slot}}" bindtap="farmAction">{{item.text}}</button>
+          </view>
         </view>
         <view class="farm-between plot-actions">
           <button data-op="sowAll" bindtap="farmAction">批量播种</button>
@@ -716,7 +723,7 @@
             </view>
           </view>
         </view>
-        <view class="farm-help">浇水快 1/3。日常收 2 份，慢养收 3 份，每份品质独立。黄瓜收 2 轮，葡萄和蜜桃收 3 轮。每轮单独浇水、催熟。慢养、稀有或已用品质肥的当轮不能催熟，品质肥仅首轮生效。</view>
+        <view class="farm-help">浇水快 1/3。日常收 2 份，慢养收 3 份，每份品质独立。黄瓜收 2 轮，葡萄和蜜桃收 3 轮。每轮成熟前可施 1 袋品质肥，✦ 表示本轮已施肥。慢养、稀有作物或本轮施过品质肥的作物不能催熟。</view>
       </view>
       <view class="seed-card breed-card">
         <view class="farm-heading">稀有育种</view>
@@ -834,6 +841,21 @@
       </block>
       <view wx:if="{{deal.op !== 'shop'}}" class="stock-img {{deal.isSeed ? 'seed-packet' : 'stock-picture'}}"><image class="flavor-{{deal.id}}" src="/assets/room/{{deal.icon}}.png" aria-hidden="true" /></view>
       <view class="farm-heading">{{deal.label}}</view>
+      <view wx:if="{{deal.op === 'care'}}" class="crop-care">
+        <view class="stock-info">{{deal.pace}} · {{deal.watered ? '已浇水' : '未浇水'}} · 品质肥剩 {{richStock}} 袋</view>
+        <button wx:if="{{!deal.watered}}" class="care-water" data-choice="water" bindtap="chooseCare">浇水</button>
+        <view class="care-option">
+          <view>{{deal.rich ? '✦ 本轮已施品质肥' : '施品质肥可提升本轮品质'}}</view>
+          <view class="stock-info">施肥后每份收成有 {{deal.rate}} 概率为传说</view>
+          <view class="stock-info">本轮施肥后不能催熟</view>
+          <button wx:if="{{!deal.rich && richStock}}" data-choice="enrich" bindtap="chooseCare"><image src="/assets/room/enrich.png" aria-hidden="true" />施品质肥 · 1 袋</button>
+          <button wx:if="{{!deal.rich && !richStock}}" data-panel="fair" data-store="tools" bindtap="goFarm">去买品质肥 ›</button>
+        </view>
+        <view wx:if="{{!deal.rich && deal.ripenHint}}" class="stock-info">{{deal.ripenHint}}</view>
+        <button wx:if="{{deal.ripenBags}}" class="care-ripen" data-choice="fertilize" bindtap="chooseCare"><image src="/assets/room/feed.png" aria-hidden="true" />催熟 · {{deal.ripenBags}} 袋 ›</button>
+        <button class="care-close" bindtap="cancelDeal">返回菜园</button>
+      </view>
+      <view wx:if="{{deal.op === 'enrichAll'}}" class="batch-info">只给尚未成熟且本轮未施肥的作物施肥。本轮施肥后不能催熟，只扣实际用掉的袋数。</view>
       <view wx:if="{{deal.isSeed}}" class="stock-info">每袋 {{deal.unit}} 币 · 已有 {{deal.stock}} 袋{{deal.quickSeed ? ' · 买后自动选中' : ''}}</view>
       <view wx:if="{{deal.op === 'shop'}}" class="try-hint">{{deal.hint}}</view>
       <view wx:if="{{deal.op === 'sell'}}">
@@ -858,8 +880,8 @@
       </block>
       <view wx:if="{{deal.op === 'cook'}}" class="batch-info">{{deal.invalid ? '请检查制作份数' : '消耗 ' + deal.info}}</view>
       <view wx:if="{{deal.op === 'cook' && !deal.invalid}}" class="quality-quote">{{deal.estimate}}</view>
-      <view class="reward-line" wx:if="{{deal.op !== 'fertilize' && deal.op !== 'cook'}}">余额 {{balance}}　{{deal.op === 'sell' ? '收入' : '花费'}}<image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{deal.total}}</view>
-      <view class="farm-between">
+      <view class="reward-line" wx:if="{{deal.op !== 'care' && deal.op !== 'enrichAll' && deal.op !== 'fertilize' && deal.op !== 'cook'}}">余额 {{balance}}　{{deal.op === 'sell' ? '收入' : '花费'}}<image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{deal.total}}</view>
+      <view wx:if="{{deal.op !== 'care'}}" class="farm-between">
         <button class="farm-btn alt" bindtap="cancelDeal">取消</button>
         <button wx:if="{{(deal.op === 'shop' && (!deal.available || balance < deal.unit)) || (deal.isSeed && balance < deal.unit)}}" class="farm-btn alt" disabled="disabled">{{deal.isSeed || deal.available ? '还差 ' + (deal.unit - balance) + ' 币' : '明日返场'}}</button>
         <button wx:else class="farm-btn accept {{deal.invalid ? 'inactive' : ''}}" aria-disabled="{{!!deal.invalid}}" bindtap="confirmDeal">确认{{deal.button}}</button>

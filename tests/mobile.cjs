@@ -157,7 +157,7 @@ async function checkFarm(page) {
   const el = selector => page.locator(selector)
   const tap = selector => el(selector).tap()
   const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem('tuantuan.market')))
-  const plot = '[data-slot="0"]'
+  const plot = '.plot-box[data-slot="0"] .plot-text'
   await tap('.farm-link')
   const kitty = await el('.garden-cat').boundingBox()
   assert.ok(kitty.height < (await el('.gardener').boundingBox()).height / 2)
@@ -165,7 +165,9 @@ async function checkFarm(page) {
   assert.ok(await el('.garden-cat .cat-tail').isVisible())
   assert.equal(await el('.plot-box').count(), 3)
   await tap(plot)
-  await tap(plot)
+  await tap('.plot-box[data-slot="0"] .plot-main')
+  assert.match(await el('.crop-care').innerText(), /1%/)
+  await tap('[data-choice=water]')
   await tap(plot)
   await tap('.accept')
   await tap(plot)
