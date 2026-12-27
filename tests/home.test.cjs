@@ -2262,6 +2262,27 @@ test('quick restock uses market prices, selects the purchased seed and keeps pla
   assert.equal(room.data.seed, 'potato')
 })
 
+test('seed picker and current seed count harvested crops across grades separately from seed bags', t => {
+  const game = garden(t)
+  const { room, act } = game
+  const tile = id => room.data.seedGroups.flatMap(g => g.items).find(c => c.id === id)
+  assert.equal(tile('tomato').cropStock, 0)
+  stockFarm(game, { tomato: 6 }, { grades: { tomato: [1, 1, 2] } })
+  room.chooseSeed(event({ seed: 'tomato' }))
+  const check = (bags, stock) => {
+    for (const row of [tile('tomato'), room.data.activeSeed]) {
+      assert.equal(row.count, bags)
+      assert.equal(row.cropStock, stock)
+    }
+  }
+  check(2, 6)
+  act('plant')
+  check(1, 6)
+  t.mock.timers.tick(105000)
+  act('harvest')
+  check(1, 8)
+})
+
 test('seed packets are distinct from produce in stock, trade sheets and the market', t => {
   const game = garden(t, 30)
   const { room, act, wallet, storage } = game

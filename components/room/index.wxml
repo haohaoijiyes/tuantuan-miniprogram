@@ -669,7 +669,10 @@
         </view>
         <view class="farm-between current-seed">
           <view class="seed-packet"><image src="/assets/room/{{activeSeed.id}}.png" aria-hidden="true" /></view>
-          <view class="stock-name">{{activeSeed.label}}种子
+          <view class="stock-name">
+            <view class="seed-summary">{{activeSeed.label}}种子
+              <view class="crop-stock"><image src="/assets/room/{{activeSeed.id}}.png" aria-hidden="true" />库存 {{activeSeed.cropStock}}</view>
+            </view>
             <view class="stock-info">{{activeSeed.locked ? '种植 ' + activeSeed.lv + ' 级解锁' : activeSeed.price === 0 ? '免费播种 · 不限量' : '剩 ' + activeSeed.count + ' 袋' + (activeSeed.rare ? ' · 稀有' : '')}}</view>
           </view>
           <button wx:if="{{activeSeed.canBuy}}" class="stock-act selling" data-op="restock" data-id="{{activeSeed.seedId}}" bindtap="farmAction">补种子 · {{activeSeed.price}} 币</button>
@@ -705,7 +708,8 @@
                 <view class="seed-packet"><image src="/assets/room/{{item.id}}.png" aria-hidden="true" /></view>
                 <view>{{item.label}}</view>
                 <view class="seed-time">{{item.wait}}</view>
-                <view class="seed-count">{{item.locked ? '未解锁' : item.price === 0 ? '不限量' : '剩 ' + item.count + ' 袋'}}</view>
+                <view class="seed-count">{{item.locked ? '未解锁' : item.price === 0 ? '种子不限量' : '种子 ' + item.count + ' 袋'}}</view>
+                <view class="crop-stock {{item.cropStock >= 10000 ? 'large-stock' : ''}}"><image wx:if="{{item.cropStock < 1000}}" src="/assets/room/{{item.id}}.png" aria-hidden="true" />库存 {{item.cropStock}}</view>
               </button>
               <button wx:if="{{item.canBuy}}" class="seed-buy" data-op="restock" data-id="{{item.seedId}}" aria-label="购买{{item.label}}种子，每袋{{item.price}}币" bindtap="farmAction">买 {{item.price}} 币</button>
               <view wx:else class="seed-status">{{item.locked ? '种植 ' + item.lv + ' 级' : item.rare ? '稀有育种' : '免费'}}</view>

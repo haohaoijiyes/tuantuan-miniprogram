@@ -1134,6 +1134,15 @@ button.fertilizer[aria-pressed=true] { background:#c8efca; color:#285336; }
 .seed-shop .seed-packet { margin: 0 auto 10rpx; }
 .seed-shop .seed:disabled .seed-packet { opacity: .6; }
 .seed-shop .seed-on { color: #375a2b; }
+.seed-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4rpx 12rpx; }
+.crop-stock {
+  display: flex; align-items: center; justify-content: center; gap: 5rpx;
+  background: #e5f2df; color: #315e39; border-radius: 15rpx; padding: 2rpx 8rpx;
+  font-size: 23rpx; font-weight: bold; line-height: 34rpx; overflow-wrap: anywhere;
+}
+.crop-stock img { flex: none; width: 30rpx; height: 30rpx; object-fit: contain; }
+.seed-shop .crop-stock { margin: 5rpx 5rpx 0; padding: 2rpx 0; }
+.seed-shop .large-stock { font-size: 21rpx; }
 .seed-buy, .seed-status { width: 100%; font-size: 24rpx; font-weight: bold; line-height: max(34px, 72rpx); }
 .seed-buy { display: block; background: #ffdf99; color: #6f3b23; }
 .seed-buy:active { background: #ffc56e; }

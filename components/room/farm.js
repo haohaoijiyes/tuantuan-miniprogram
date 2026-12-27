@@ -684,7 +684,7 @@ function seedInfo(f, crop, slow) {
   const locked = crop.lv > P.level(f, 'grow')
   const price = byId(seedId).price
   return { ...crop, seedId, price, locked, bags: ripening(crop, slow, false).bags, canBuy: !locked && price > 0,
-    wait: span(cycleTime(crop.time, slow)), count: f.bag[seedId] || 0 }
+    wait: span(cycleTime(crop.time, slow)), count: f.bag[seedId] || 0, cropStock: f.bag[crop.id] || 0 }
 }
 
 function groupSeeds(choices) {
