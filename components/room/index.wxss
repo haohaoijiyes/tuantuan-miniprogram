@@ -1110,6 +1110,8 @@ button.fertilizer[aria-pressed=true] { background:#c8efca; color:#285336; }
 .current-seed .stock-act { font-size: 25rpx; padding: 0 20rpx; }
 .seed-tile { position: relative; text-align: center; overflow: hidden; border: 3rpx solid #ebd7bc; background: #fffbf1; border-radius: 24rpx; }
 .seed-tile.seed-selected { border-color: #699045; background: #ecf5cf; box-shadow: 0 4rpx #cbdfa2; }
+.seed-title { font-size:26rpx; color:#536a36; font-weight:bold; margin-top:18rpx; }
+.seed-section + .seed-section { margin-top:24rpx; border-top:2rpx dashed #e6cfb1; }
 .seed-shop .seed { border: 0; border-radius: 0; background: transparent; display: block; padding-top: 14rpx; }
 .seed-shop .seed-packet { margin: 0 auto 10rpx; }
 .seed-shop .seed:disabled .seed-packet { opacity: .6; }
