@@ -258,10 +258,11 @@
           <view class="puppet {{mood}}">
             <image class="game-layer" src="/assets/room/kitty-tail.png" aria-hidden="true" />
             <image class="game-layer" src="/assets/room/kitty.png" aria-hidden="true" />
+            <image class="game-paw" src="/assets/room/kitty-paw.png" aria-hidden="true" />
+            <image class="game-paw second" src="/assets/room/kitty-paw.png" aria-hidden="true" />
             <image class="game-layer" src="/assets/room/collar-{{gameCollar}}.png" aria-hidden="true" />
             <image class="game-layer" src="/assets/room/kitty-face.png" aria-hidden="true" />
             <image class="game-layer" src="/assets/room/kitty-{{mood === 'yay' ? 'joy' : (mood === 'oops' ? 'sleep' : 'eyes')}}.png" aria-hidden="true" />
-            <image class="game-paw" src="/assets/room/kitty-paw.png" aria-hidden="true" />
           </view>
         </view>
         <view class="rod"></view>

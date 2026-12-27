@@ -412,7 +412,8 @@ button::after { border: 0; }
 .game-message.oops, .game-warning { color: #a33e38; }
 .exit-match { margin: auto; color: #905142; }
 .fisher { position: absolute; left: 4%; bottom: 48%; width: 28%; height: 25%; }
-.game-paw { position: absolute; left: 38%; top: 71%; width: 18%; height: 24%; }
+.game-paw { position: absolute; left: 31.5%; top: 69%; width: 19.5%; height: 25.5%; }
+.game-paw.second { left: 49%; }
 .rod {
   position: absolute; left: 24%; top: 21%; width: 43%; height: 25%;
   border-top: 11rpx solid #865033; border-left: 11rpx solid #865033;

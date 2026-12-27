@@ -59,6 +59,7 @@ async function checkGames(page) {
   assert.ok(await el('.arcade.over').isVisible())
   await tap('.exit-match')
   await tap('.to-pond')
+  assert.equal(await el('.fisher .game-paw:visible').count(), 2)
   await tap('.start-match')
   await tap('.reel')
   for (let n = 0; n < 15 && !await el('.reel.bite').isVisible(); n++) await page.clock.fastForward(200)
@@ -581,6 +582,23 @@ async function checkPlay(page) {
   const tap = selector => el(selector).tap()
   await tap('.reset')
   assert.equal(await el('.tool').count(), 5)
+  // The tool button and the swing animation share this sprite. Check for clipped edges.
+  const padded = await el('.tool-hammer .tool-icon').evaluate(async img => {
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    const w = canvas.width = img.naturalWidth
+    const h = canvas.height = img.naturalHeight
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    const pixels = ctx.getImageData(0, 0, w, h).data
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (Math.min(x, y, w - x - 1, h - y - 1) < 4 && pixels[4 * (y * w + x) + 3]) return false
+      }
+    }
+    return true
+  })
+  assert.ok(padded, 'hammer needs a transparent margin on all sides')
   for (const name of ['hammer', 'slipper', 'pie', 'feather', 'water']) {
     await tap('.tool-' + name)
     assert.ok(await el('.scene.' + name + ' .fx-' + name).isVisible())
