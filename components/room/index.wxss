@@ -809,7 +809,7 @@ button::after { border: 0; }
 .quality-bar button { font-size:24rpx; font-weight:bold; line-height:68rpx; padding:0 14rpx; border-radius:22rpx; }
 .auto-enrich { background:#fffef2; color:#695c37; }
 .auto-enrich[aria-pressed=true] { color:#205735; background:#bef0c3; box-shadow:inset 0 0 0 2rpx #6ca96d; }
-.apply-all, .care-option button { background:#437446; color:#fff; }
+.care-option button { background:#437446; color:#fff; }
 .rich-hint { text-align:center; font-size:23rpx; margin-top:10rpx; color:#63502c; }
 .crop-care { font-size:28rpx; color:#365b31; font-weight:bold; line-height:46rpx; }
 .crop-care button { display:flex; align-items:center; justify-content:center; gap:8rpx; width:100%; margin-top:16rpx; border-radius:28rpx; min-height:82rpx; font-size:28rpx; font-weight:bold; }
@@ -951,6 +951,11 @@ button::after { border: 0; }
   flex: 1; border: 2rpx solid #a6bd77; line-height: 72rpx; border-radius: 24rpx;
   color: #48612c; font-size: 25rpx; font-weight: 700; background: #fffff2; box-shadow: 0 4rpx #c2d792;
 }
+.fertilizer-actions button { display:flex; align-items:center; justify-content:center; gap:8rpx; background:#dcf6db; }
+.fertilizer-actions img { width:42rpx; height:42rpx; }
+.fertilizer-actions [data-op=fertilizeAll] { background:#ffebce; border-color:#e6aa65; color:#84411e; }
+.skip-soon { width:100%; min-height:42px; background:#f7eddf; color:#76472c; border-radius:20rpx; margin:16rpx 0; font-size:25rpx; }
+.skip-soon[aria-pressed=true] { background:#daf2d7; color:#285a34; }
 .plot-actions [data-op=waterAll] { background: #e3f6ff; color: #285572; border-color: #99c6dc; }
 .plot-actions [data-op=harvestAll] { background: #ffdb86; color: #6d401e; border-color: #e4a554; }
 .pen-duck { background: #e4f5fb; border-color: #a4ccda; box-shadow: 0 6rpx #cbe8ed; }
