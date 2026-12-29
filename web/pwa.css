@@ -41,6 +41,10 @@ body:has(.arcade:not([hidden])) #app-bar { display: none; }
 .platforms { border-radius: 18px; padding: 3px; background: #f8e9d8; margin: 13px 0; }
 .platforms button { width: 50%; min-height: 38px; border-radius: 15px; font-size: 14px; }
 .platforms button[aria-pressed=true] { background: white; font-weight: bold; box-shadow: 0 2px 4px #88503120; }
+#ios-tip { margin: 10px 0; padding-left: 1.6em; text-align: left; }
+#ios-tip li + li { margin-top: 8px; }
+#ios-tip li::marker, #ios-tip strong { font-weight: bold; color: #8b412b; }
+#ios-tip svg { vertical-align: -3px; }
 #install-steps p, .save-tip { text-align: left; }
 .save-tip { border-radius: 16px; padding: 12px; background: #f5eadf; font-size: 13px; }
 #go-saves { background: #fff8e9; margin: 14px 0; min-width: 70%; }

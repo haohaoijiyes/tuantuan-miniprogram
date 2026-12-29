@@ -45,7 +45,7 @@ async function main() {
     await cdp.detach()
     await tap('#install-menu')
     await tap('[data-platform=ios]')
-    assert.match(await el('#ios-tip').innerText(), /Safari/)
+    assert.match(await el('#ios-tip').innerText(), /Safari.*共享.*添加到主屏幕.*作为网页 App 打开.*新图标/s)
     await tap('[data-platform=android]')
     assert.match(await el('#android-tip').innerText(), /Edge/)
     await tap('#go-saves')
