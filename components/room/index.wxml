@@ -309,16 +309,15 @@
     <view class="build-meter"><view style="width:{{wish.progress}}%"></view></view>
   </view>
   <view class="shop-tabs">
-    <button wx:for="{{sections}}" wx:key="id" class="shelf {{item.id === section ? 'shelf-on' : ''}}" data-section="{{item.id}}" bindtap="selectShelf" hover-class="press">{{item.label}}</button>
+    <button wx:for="{{sections}}" wx:key="id" class="shelf {{item.id === section ? 'shelf-on' : ''}}" data-section="{{item.id}}" bindtap="selectShelf" hover-class="press">{{item.label}}<view wx:if="{{item.id === 'badges' && pending && !walletError}}" class="ranch-dot" aria-label="有奖励可领"></view></button>
   </view>
   <button wx:if="{{walletError}}" class="wallet-error" bindtap="retryWallet">{{walletError}} 点此重新读取</button>
   <view wx:if="{{section === 'goods'}}" class="departments">
     <button wx:for="{{departments}}" wx:key="id" data-department="{{item.id}}" bindtap="chooseDepartment" aria-pressed="{{department === item.id}}" class="dept {{department === item.id ? 'current' : ''}}">{{item.label}}</button>
   </view>
   <view wx:if="{{marketNote && !walletError}}" class="coin-toast receipt" role="status">{{marketNote}}</view>
-  <view wx:if="{{!walletError}}" class="shop-info">
+  <view wx:if="{{!walletError && section !== 'badges'}}" class="shop-info">
     <text wx:if="{{section === 'tasks'}}">今日任务奖励 {{todayEarned}} / {{dailyMax}} 枚，每项每天一次。</text>
-    <text wx:elif="{{section === 'badges'}}">已点亮 {{earnedCount}} / {{awards.length}} 枚勋章，不用连续打卡。</text>
     <text wx:elif="{{department === 'daily'}}">肥料和布置与集市同价。食材去农场收，料理去厨房做。</text>
     <text wx:elif="{{department === 'all'}}">每天一件八折，限定款隔天返场。点商品预览。</text>
     <text wx:else>已收藏 {{owned.length}} / {{collectionSize}} 件，点商品预览。</text>
@@ -352,7 +351,31 @@
     </button>
     <view class="shop-foot">卖收成和交订单另算。漏掉一天也不会扣币。</view>
   </view>
-  <view wx:if="{{section === 'badges'}}" class="shop-list">
+  <view wx:if="{{section === 'badges' && !walletError}}" class="shop-list">
+    <view class="medal-summary">
+      <image class="badge-art" src="/assets/room/medal.png" aria-hidden="true" />
+      <view class="goal-text">已点亮 {{earnedCount + milestoneLit}} / {{awards.length + milestoneTotal}} 枚
+        <view class="goal-hint">每档奖励只领一次</view>
+      </view>
+      <button wx:if="{{pending}}" class="prize-btn" bindtap="claimMilestones">领取 {{pending}} 币</button>
+      <view wx:else class="claimed">{{milestoneLit ? '奖励已领完' : '等你点亮'}}</view>
+    </view>
+    <view wx:for="{{milestoneRows}}" wx:key="id">
+      <view wx:if="{{item.id === 'sleep'}}" class="medal-heading">生活记录<button bindtap="visitDiary">去日记 ›</button></view>
+      <view wx:if="{{item.id === 'sleep'}}" class="medal-tip">{{diaryError ? '暂时读不到日记，请稍后重试。' : '每项每天计一次，漏一天也能接着攒。'}}</view>
+      <view wx:if="{{item.id === 'cooked'}}" class="medal-heading">厨房与餐厅<button bindtap="visitFarm">去农场 ›</button></view>
+      <view class="milestone track-{{item.id}}">
+        <image class="badge-art" src="/assets/{{item.icon}}.png" aria-hidden="true" />
+        <view class="milestone-info">
+          <view class="milestone-title">{{item.title}}<text class="{{item.bonus ? 'prize-ready' : ''}}">{{item.bonus ? '可领 ' + item.bonus + ' 币' : item.next}}</text></view>
+          <view class="goal-hint">{{item.progress}}</view>
+          <view class="milestone-steps">
+            <view wx:for="{{item.steps}}" wx:key="target" class="step {{item.earned ? 'lit-step' : ''}}">{{item.earned ? '✓ ' : ''}}{{item.target}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="medal-heading">小屋与收藏<text>{{earnedCount}} / {{awards.length}}</text></view>
     <view wx:for="{{awards}}" wx:key="label" class="goal {{item.earned ? 'lit' : 'unlit'}}">
       <image class="badge-art" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
       <view class="goal-text">{{item.label}}<view class="goal-hint">{{item.hint}}</view></view>

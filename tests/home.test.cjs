@@ -721,7 +721,89 @@ test('diary protects corrupt and newer local data and preserves drafts on failed
 const marketKey = 'tuantuan.market'
 const spend = (room, product) => room.selectProduct(event({ product }))
 
-test('five play rewards, no diary rewards, no duplicate payouts and no missed-day penalty', t => {
+test('diary milestones count distinct wake dates, include backfills and keep every mood equal', t => {
+  const {room,storage} = setup(t)
+  t.mock.timers.setTime(new Date(2026,4,13,12).getTime())
+  const entries = [
+    {id:String(new Date(2026,4,13,8).getTime()),kind:'sleep',start:'2026-05-12 23:30',when:'2026-05-13 07:00'},
+    {id:String(new Date(2026,4,13,9).getTime()),kind:'sleep',start:'2026-05-10 22:30',when:'2026-05-11 06:00'},
+    {id:'w1',kind:'water',when:'2026-05-12 09:00',value:100},
+    {id:'w2',kind:'water',when:'2026-05-12 12:00',value:200},
+    {id:'food',kind:'meal',when:'2026-05-12 12:00',meal:'午餐',value:'面包'},
+  ]
+  storage.set('tuantuan.life',{entries,sleepSince:'2026-05-13 11:00'})
+  storage.set('tuantuan.moodRecords',['开心','委屈'].map((mood,i)=>({mood,id:String(i),when:'2026-05-12 12:00',text:'test'})))
+  room.openShop()
+  room.selectShelf(event({section:'badges'}))
+  const row = id => room.data.milestoneRows.find(r=>r.id === id)
+  assert.match(row('sleep').progress,/2 天/)
+  for (const id of ['promptSleep','mood','water','meal']) assert.match(row(id).progress,/1 天/)
+  assert.equal(room.data.pending,50)
+  assert.equal(storage.has(marketKey),false)
+  room.claimMilestones()
+  assert.equal(room.data.balance,50)
+  assert.equal(room.data.todayEarned,0)
+  assert.equal(room.data.pending,0)
+  storage.set('tuantuan.life',{entries:[],sleepSince:''})
+  room.updateWallet()
+  assert.equal(room.data.milestoneLit,5)
+  storage.set('tuantuan.life',{entries,sleepSince:''})
+  room.updateWallet()
+  assert.equal(room.data.pending,0)
+})
+
+test('milestone payout includes previous kitchen and cafe progress and never pays twice', t => {
+  const game = garden(t,940)
+  const {room,storage,wallet} = game
+  stockFarm(game,{}, {made:{shake:9,bread:1},cafe:{served:10,income:240,dish:'',rug:false}})
+  room.openShop()
+  room.selectShelf(event({section:'badges'}))
+  assert.equal(room.data.milestoneLit,5)
+  assert.equal(room.data.pending,90)
+  const before = structuredClone(wallet())
+  const write = t.mock.method(wx,'setStorageSync',()=>{throw Error('full')})
+  room.claimMilestones()
+  assert.ok(room.data.walletError)
+  assert.deepEqual(wallet(),before)
+  write.mock.restore()
+  room.retryWallet()
+  room.claimMilestones()
+  assert.equal(wallet().balance,1030)
+  assert.equal(wallet().ledger.income,90)
+  assert.deepEqual(wallet().claimedStages,{cooked:10,recipes:1,served:10})
+  assert.deepEqual(wallet().farm,before.farm)
+  room.setData({pending:90})
+  room.claimMilestones()
+  assert.equal(wallet().balance,1030)
+  const saved = structuredClone(wallet())
+  saved.farm.made.shake = 49
+  storage.set(marketKey,saved)
+  room.openShop()
+  assert.equal(room.data.pending,80)
+  const {read} = require('../components/room/market')
+  assert.deepEqual(read(saved),saved)
+  assert.throws(()=>read({...saved,claimedStages:{served:11}}))
+})
+
+test('milestones recheck diary edits before crediting and isolate unreadable records', t => {
+  const {room,storage} = setup(t)
+  t.mock.timers.setTime(new Date(2026,4,13,12).getTime())
+  const entries = Array.from({length:7},(_,i)=>({id:String(i),kind:'water',when:'2026-05-0'+(i+1)+' 12:00',value:200}))
+  storage.set('tuantuan.life',{entries,sleepSince:''})
+  room.openShop()
+  room.selectShelf(event({section:'badges'}))
+  assert.equal(room.data.pending,40)
+  storage.set('tuantuan.life',{entries:entries.slice(1),sleepSince:''})
+  room.claimMilestones()
+  assert.equal(room.data.balance,10)
+  storage.set('tuantuan.life','broken')
+  room.updateWallet()
+  assert.equal(room.data.diaryError,true)
+  assert.equal(room.data.walletError,'')
+  assert.equal(storage.get('tuantuan.life'),'broken')
+})
+
+test('five play rewards, no automatic diary payouts, no duplicate payouts and no missed-day penalty', t => {
   const { page, room, storage } = setup(t)
   page.switchTab('diary')
   page.logWater(event({ ml: 200 }))

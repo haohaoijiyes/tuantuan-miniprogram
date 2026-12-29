@@ -646,7 +646,7 @@ button::after { border: 0; }
 .helper-cat { position: absolute; width: 141rpx; height: 108rpx; right: 232rpx; bottom: 13rpx; }
 .counter { position: absolute; bottom: 0; width: 100%; height: 17rpx; background: #edb17d; border-top: 4rpx solid #a46345; box-shadow: inset 0 6rpx #ffdba6; }
 .shop-tabs { margin-top: 16rpx; background: #f6e7d6; border-radius: 32rpx; display: flex; padding: 7rpx; }
-.shelf { flex: 1; color: #785443; font-size: 28rpx; font-weight: 600; line-height: 70rpx; border-radius: 27rpx; }
+.shelf { position: relative; flex: 1; color: #785443; font-size: 28rpx; font-weight: 600; line-height: 70rpx; border-radius: 27rpx; }
 .shelf-on { color: #833821; background: #fffdf6; box-shadow: 0 4rpx 6rpx #ac795443; }
 .shop-info, .wallet-error, .shop-foot { font-size: 25rpx; line-height: 39rpx; padding: 21rpx 0; text-align: center; color: #875643; }
 .wallet-error { color: #a83426; }
@@ -722,6 +722,30 @@ button::after { border: 0; }
 .lit { background: #fff5d7; border-color: #eeb46e; }
 .unlit .badge-art { opacity: .55; filter: grayscale(1); }
 .unlit .badge-state { color: #875943; }
+
+/* Achievement shelves */
+.medal-summary, .milestone {
+  display:flex; align-items:center; padding:18rpx 20rpx; margin:14rpx 0;
+  border:2rpx solid #edd6bc; border-radius:28rpx; background:#fffefa; font-size:28rpx;
+}
+.medal-summary { background:#fff1cc; border-color:#edbe73; margin-top:22rpx; line-height:42rpx; }
+.medal-summary .badge-art { width:64rpx; height:64rpx; }
+.prize-btn { padding:0 24rpx; min-height:42px; font-size:26rpx; border-radius:32rpx; background:#ffcb69; color:#733713; font-weight:bold; box-shadow:0 4rpx #e5a055; }
+.medal-heading, .milestone-title { display:flex; align-items:center; justify-content:space-between; font-weight:bold; }
+.medal-heading { margin:26rpx 6rpx 10rpx; font-size:32rpx; }
+.medal-heading button, .medal-heading span { font-weight:bold; font-size:26rpx; color:#376b54; }
+.medal-heading button { padding:0 16rpx; line-height:64rpx; border-radius:28rpx; background:#e2f2dd; }
+.medal-tip { margin-left:6rpx; font-size:25rpx; color:#80563f; }
+.milestone .badge-art { padding:8rpx; background:#fff2d9; border-radius:50%; width:68rpx; height:68rpx; }
+.track-sleep .badge-art { background:#eee8ff; }
+.track-water .badge-art { background:#e0f4ff; }
+.track-mood .badge-art { background:#ffe6e6; }
+.milestone-info { margin-left:20rpx; flex:1; line-height:40rpx; }
+.milestone-title span { font-size:23rpx; color:#986023; font-weight:normal; }
+.milestone-title .prize-ready { color:#26684c; font-weight:bold; }
+.milestone-steps { display:flex; gap:8rpx; margin-top:8rpx; }
+.step { flex:1; text-align:center; border-radius:16rpx; background:#f4eee5; color:#82634e; font-size:23rpx; }
+.lit-step { background:#d8f0df; color:#24644a; font-weight:bold; }
 
 /* Countryside and market */
 .farm { padding: 0 30rpx 24rpx; color: #5e3828; }

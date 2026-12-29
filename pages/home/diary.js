@@ -46,6 +46,25 @@ function readLife(value) {
   return { entries, sleepSince: value.sleepSince }
 }
 
+// Only counts leave the diary. A sleep entry belongs to its wake date.
+function achievementDays() {
+  const days = { sleep:new Set(), promptSleep:new Set(), water:new Set(), mood:new Set(), meal:new Set() }
+  const now = stamp(new Date())
+  for (const { kind, when, id } of readLife(wx.getStorageSync(storageKey)).entries) {
+    if (kind === 'weight' || when > now) continue
+    const date = when.slice(0,10)
+    days[kind].add(date)
+    // Entry IDs are creation timestamps and stay unchanged through edits.
+    if (kind === 'sleep' && /^\d+$/.test(id) && dateOf(new Date(Number(id))) === date) days.promptSleep.add(date)
+  }
+  const moods = wx.getStorageSync('tuantuan.moodRecords')
+  if (moods !== '' && !Array.isArray(moods)) throw Error('Invalid moods')
+  for (const entry of moods || []) {
+    if (valid(entry.when) && entry.when <= now && entry.mood) days.mood.add(entry.when.slice(0,10))
+  }
+  return Object.fromEntries(Object.entries(days).map(([kind,dates]) => [kind,dates.size]))
+}
+
 function summary(rows) {
   let water = 0, sleep = 0, meals = 0, weight = null
   for (const r of rows) {
@@ -407,4 +426,4 @@ const methods = {
   },
 }
 
-module.exports = { data, methods, readLife, today, stamp, valid }
+module.exports = { data, methods, readLife, achievementDays, today, stamp, valid }

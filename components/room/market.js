@@ -1,5 +1,6 @@
 // The wallet, daily rewards and purchases are committed in a single local write.
 const { readFarm, groceries, buyGrocery } = require('./farm')
+const { achievementDays } = require('../../pages/home/diary')
 const key = 'tuantuan.market'
 const spaces = [
   { id: 'home', label: '小屋', price: 0, art: 'room', hint: '原有的三款背景都在这里。' },
@@ -77,6 +78,15 @@ function read(value = wx.getStorageSync(key)) {
   }
   const { balance, day, done, owned, hugs, cares, streak20 } = value
   const wallet = { balance, day, done: done.slice(), owned: owned.slice(), hugs, cares, streak20 }
+  if (value.claimedStages !== undefined) {
+    const claims = value.claimedStages
+    if (!claims || typeof claims !== 'object' || Array.isArray(claims)) throw Error('Invalid milestone rewards')
+    wallet.claimedStages = {}
+    for (const [id, target] of Object.entries(claims)) {
+      if (!tracks.some(t => t.id === id && t.targets.includes(target))) throw Error('Invalid milestone')
+      wallet.claimedStages[id] = target
+    }
+  }
   if (value.lionGift !== undefined) {
     if (value.lionGift !== true) throw Error('Invalid gift')
     wallet.lionGift = true
@@ -111,6 +121,48 @@ function badges(w, catName) {
   }))
 }
 
+const dayTargets = [1, 7, 30, 100, 365]
+const stagePrizes = [10, 30, 80, 180, 500]
+const tracks = [
+  { id:'sleep', title:'晚安好梦', metric:'记录睡眠', icon:'room/kitty-moon', targets:dayTargets },
+  { id:'promptSleep', title:'早安团团', metric:'醒来当天记睡眠', icon:'room/mini-flower', targets:dayTargets },
+  { id:'water', title:'一杯清水', metric:'记录喝水', icon:'room/cup', targets:dayTargets },
+  { id:'mood', title:'心情手账', metric:'记录心情', icon:'icons/happy', targets:dayTargets },
+  { id:'meal', title:'好好吃饭', metric:'记录饮食', icon:'room/rice', targets:dayTargets },
+  { id:'cooked', title:'掌勺小能手', metric:'制作料理', icon:'room/pancakes', targets:[1, 10, 50, 200, 1000], unit:'份' },
+  { id:'recipes', title:'百味食谱', metric:'做过的菜', icon:'room/books', targets:[1, 5, 12, 24, 36], unit:'种' },
+  { id:'served', title:'宾客盈门', metric:'接待顾客', icon:'room/cafe', targets:[1, 10, 50, 200, 1000], unit:'位' },
+]
+
+// Recalculate from existing saves. Only the highest paid target per track is persisted.
+function milestones(w) {
+  const made = Object.values(w.farm?.made || {})
+  const counts = { cooked:made.reduce((a,b)=>a+b,0), recipes:made.length, served:w.farm?.cafe?.served || 0 }
+  let diaryError = false
+  try { Object.assign(counts,achievementDays()) } catch { diaryError = true }
+  const claims = { ...w.claimedStages }
+  let pending = 0, lit = 0
+  const rows = tracks.map(({id,title,metric,icon,targets,unit='天'}) => {
+    const count = counts[id]
+    const paid = claims[id] || 0
+    let bonus = 0
+    const steps = targets.map((target,i) => {
+      const earned = target <= paid || count >= target
+      if (earned) lit++
+      if (earned && target > paid) {
+        bonus += stagePrizes[i]
+        claims[id] = target
+      }
+      return { target, earned }
+    })
+    pending += bonus
+    const next = steps.findIndex(s=>!s.earned)
+    return { id,title,icon,steps,bonus, progress:metric + ' ' + (count === undefined ? '—' : count + ' ' + unit),
+      next:next < 0 ? '全部点亮' : '下档 ' + targets[next] + ' ' + unit + ' · +' + stagePrizes[next] + ' 币' }
+  })
+  return { claims, view:{ milestoneRows:rows, milestoneLit:lit, milestoneTotal:tracks.length * stagePrizes.length, pending, diaryError } }
+}
+
 function totals(w, date) {
   return w.ledger?.date === date ? w.ledger : { date, income: 0, expense: 0 }
 }
@@ -138,7 +190,7 @@ function display(w, department = 'all', catName = '小猫') {
   }
 }
 
-const data = { ...display(fresh()), sections, section: 'goods', departments, department: 'all',
+const data = { ...display(fresh()), milestoneRows:[], milestoneLit:0, milestoneTotal:0, pending:0, diaryError:false, sections, section: 'goods', departments, department: 'all',
   reward, dailyMax: tasks.length * reward, walletError: '', marketNote: '', coinToast: '' }
 
 const methods = {
@@ -162,7 +214,8 @@ const methods = {
       const changed = planter !== !!this.data.hasPlanter || this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
       const inventory = changed ? this.inventory(w.owned, planter) : {}
       const garden = this.data.mode === 'farm' && w.farm ? this.farmView(w.farm) : {}
-      this.setData({ ...display(w, this.data.department, this.data.catName), walletError: '', ...inventory, ...garden })
+      const progress = this.data.mode === 'shop' ? milestones(w).view : {}
+      this.setData({ ...display(w, this.data.department, this.data.catName), walletError: '', ...inventory, ...garden, ...progress })
       return result
     } catch (error) {
       this.setData({ walletError: '萝萝币存档读写失败，未更改余额。请重试。' })
@@ -170,6 +223,24 @@ const methods = {
   },
 
   retryWallet() { this.updateWallet() },
+
+  claimMilestones() {
+    if (this.data.mode !== 'shop' || this.data.section !== 'badges' || !this.data.pending) return
+    const bonus = this.updateWallet(w => {
+      const { claims, view } = milestones(w)
+      if (!view.pending) return false
+      w.claimedStages = claims
+      w.balance += view.pending
+      return view.pending
+    })
+    if (bonus) {
+      clearTimeout(this.coinTimer)
+      this.setData({ marketNote:'成就奖励 +' + bonus + ' 萝萝币' })
+      this.coinTimer = setTimeout(()=>this.setData({marketNote:''}),2200)
+    }
+  },
+
+  visitDiary() { this.triggerEvent('trip',{tab:'diary'}) },
 
   claimLionGift() {
     this.updateWallet(w => {
