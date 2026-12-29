@@ -580,7 +580,7 @@
         <block wx:if="{{!menuOpen && !decorOpen}}">
           <view class="farm-between service">
             <button data-option="best" bindtap="toggleFarm" aria-pressed="{{best}}">{{best ? '高品质' : '低品质'}}优先 ⇄</button>
-            <view>{{cafe.pricing.name}}价 · 每 3 桌 +5 币</view>
+            <view>新客{{cafe.pricing.name}}价 · 随机小费</view>
           </view>
           <view class="seating">
             <view wx:for="{{cafe.tables}}" wx:key="num" class="place seat-{{item.num}} {{item.zone === '花园' ? 'terrace' : item.zone === '贵宾' ? 'suite-seat' : ''}} {{item.eating ? 'eating' : ''}}">
@@ -593,9 +593,9 @@
               </view>
               <block wx:if="{{cafe.dish}}">
                 <view class="diner-name">{{item.name}}{{item.visits >= 3 ? ' · 熟客' : ''}}</view>
-                <view class="diner-taste">{{item.eating ? '正在用餐' : item.taste === '都爱吃' ? '什么都爱吃' : '喜欢' + item.taste}}</view>
+                <view class="diner-taste">{{item.eating ? (item.bill ? '已收 ' + (item.bill + item.tip) + ' 币' : '正在用餐') : item.taste === '都爱吃' ? '什么都爱吃' : '喜欢' + item.taste}}</view>
                 <view class="order-title">{{item.hot && !item.eating ? '热 · ' : ''}}{{item.label}}</view>
-                <view class="order-detail">{{item.eating ? '已结账，谢谢招待！' : (item.count ? item.grade + ' · 库存' + item.count + ' · ' + item.rateName + '价' : '还没做好 · ' + item.rateName + '价')}}</view>
+                <view class="order-detail">{{item.eating ? (item.tip ? '餐费 ' + item.bill + ' · 小费 +' + item.tip : '谢谢招待！') : (item.count ? item.grade + ' · 库存' + item.count + ' · ' + item.rateName + '价' : '还没做好 · ' + item.rateName + '价')}}</view>
                 <view class="order-pay">{{item.eating ? '下一位 ' + item.left + ' 秒' : (item.count ? '' : '约 ') + item.pay + ' 币 · 口碑 +' + item.gain}}</view>
                 <view class="cafe-actions">
                   <button wx:if="{{!item.eating}}" class="change" data-option="pickDish" data-id="{{item.ticket}}" bindtap="toggleFarm">换菜</button>
@@ -611,7 +611,7 @@
               <view wx:else class="vacant">等客入座</view>
             </view>
           </view>
-          <view class="farm-help">{{cafe.dish ? '爱心代表合口味，满星后合口味多赚 5 币。上菜即结账，离开后客人会等你。' : '点「开门营业」迎客。菜单留空时，优先点有库存或能做的菜。'}}</view>
+          <view class="farm-help">{{cafe.dish ? '爱心代表合口味，满星后多赚 5 币。上菜时按整桌餐费（含加点）随机获得 5%～50% 小费。' : '点「开门营业」迎客。菜单留空时，优先点有库存或能做的菜。'}}</view>
           <view class="farm-help">累计收入 {{cafe.income}} 币{{cafe.rug ? ' · 桌布每桌 +2 币' : ''}}</view>
         </block>
         <view wx:if="{{menuOpen}}" class="menu-sheet">
@@ -620,7 +620,7 @@
             <view class="cafe-switch prices">
               <button wx:for="{{cafe.rates}}" wx:key="id" data-op="pricing" data-id="{{item.id}}" aria-pressed="{{cafe.pricing.id === item.id}}" bindtap="farmAction">{{item.name}} {{item.percent}}%</button>
             </view>
-            <view class="service-note">{{cafe.pricing.tip}}。用餐结束后换下一位。</view>
+            <view class="service-note">{{cafe.pricing.tip}}。仅对新客生效，已点单的价格和用餐时间不变。</view>
             <view class="farm-heading">招牌菜单</view>
             <view class="service-note">每天 3 道热选，设为招牌后每单多赚 6 币。留空自动配菜。下方为普通品质起价。</view>
           </block>

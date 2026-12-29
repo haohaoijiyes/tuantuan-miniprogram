@@ -1690,7 +1690,8 @@ test('cookbook unlocks by distinct recipes, enforces batch limits and tracks dis
   assert.equal(wallet().farm.bag.blueberry, 1)
 })
 
-test('cafe serves from stock, waits across visits, pays bonuses once and refuses stale or failed writes', t => {
+test('cafe serves from stock, waits across visits, keeps the third bill stable and refuses stale or failed writes', t => {
+  t.mock.method(Math, 'random', () => .99)
   const { room, storage, wallet, act } = garden(t)
   const w = structuredClone(wallet())
   Object.assign(w.farm.bag, { pudding: 2, cookie: 2, wool: 3 })
@@ -1724,11 +1725,10 @@ test('cafe serves from stock, waits across visits, pays bonuses once and refuses
   room.goFarm(event({ panel: 'cafe' }))
   act('serve', 'cookie')
   c = room.data.cafe
-  assert.equal(c.bonus, 5)
-  assert.equal(c.pay, 29)
+  assert.equal(c.pay, 24)
   act('serve', c.dish)
-  assert.equal(wallet().balance, 78)
-  assert.equal(wallet().farm.cafe.income, 78)
+  assert.equal(wallet().balance, 73)
+  assert.equal(wallet().farm.cafe.income, 73)
   const current = wallet().farm.cafe
   assert.equal(current.served, 3)
   t.mock.timers.tick(8000)
@@ -1736,11 +1736,12 @@ test('cafe serves from stock, waits across visits, pays bonuses once and refuses
   assert.notEqual(wallet().farm.cafe.dish, current.dish)
   act('closeCafe', wallet().farm.cafe.dish)
   assert.equal(wallet().farm.cafe.dish, '')
-  assert.equal(wallet().balance, 78)
+  assert.equal(wallet().balance, 73)
   assert.equal(storage.has('tuantuan.life'), false)
 })
 
 test('old wallets keep property and only new cash movements affect the local daily ledger', t => {
+  t.mock.method(Math, 'random', () => .99)
   const { room, page, storage, wallet, deal, act } = garden(t, 2600)
   const legacy = structuredClone(wallet())
   legacy.owned = ['globe', 'tea']
@@ -2425,6 +2426,7 @@ test('restaurant specials, guest preferences, reviews, upgrades and hidden recip
 })
 
 test('dining seats keep independent tickets, deadlines, rates and stock through reloads', t => {
+  t.mock.method(Math, 'random', () => .99)
   const game = garden(t,2000)
   const {room,wallet,act} = game
   const {readFarm} = require('../components/room/farm')
@@ -2470,6 +2472,7 @@ test('dining seats keep independent tickets, deadlines, rates and stock through 
 })
 
 test('restaurant construction expands menu and seats, add-on sales charge exactly the shown portions',t=>{
+  t.mock.method(Math, 'random', () => .99)
   const game = garden(t,300000)
   const {room,wallet,act} = game
   const {readFarm} = require('../components/room/farm')
@@ -2514,7 +2517,74 @@ test('restaurant construction expands menu and seats, add-on sales charge exactl
   }
 })
 
+test('restaurant tips use the full bill once, including extras, and survive reload without repricing other tables',t=>{
+  const game = garden(t)
+  const {room,act,wallet} = game
+  const {readFarm} = require('../components/room/farm')
+  stockFarm(game,{shake:6,bread:4},{rep:90,cafe:{served:2,dish:'',rug:true,income:80,builds:['bar','palace','vip'],rate:'high'}})
+  room.goFarm(event({panel:'cafe'}))
+  act('feature','bread')
+  act('openCafe')
+  const first = room.data.cafe.tables[0]
+  const vip = room.data.cafe.tables[2]
+  const extra = vip.sides[0]
+  const bill = vip.pay + extra.pay
+  const rolls = [0,.99]
+  const random = t.mock.method(Math,'random',()=>rolls.shift() ?? 0)
+  room.refreshFarm()
+  const serve = () => room.farmAction(event({op:'serve',slot:vip.slot,date:vip.ticket,id:vip.dish,input:extra.id}))
+  serve()
+  const tip = Math.round(bill/2)
+  assert.match(room.data.farmToast,/豪爽买单 50%/)
+  serve()
+  room.resumeFarm()
+  assert.equal(room.data.cafe.tables[0].pay,first.pay)
+  assert.equal(room.data.cafe.tables[2].bill,bill)
+  assert.equal(room.data.cafe.tables[2].tip,tip)
+  assert.equal(wallet().farm.cafe.income,80+bill+tip)
+  assert.equal(wallet().ledger.income,bill+tip)
+  assert.equal(wallet().balance,bill+tip)
+  assert.equal(wallet().farm.cafe.served,3)
+  assert.equal(random.mock.callCount(),2)
+  const f = structuredClone(wallet().farm)
+  assert.deepEqual(readFarm(f),f)
+  const seat = f.cafe.tables.at(-1)
+  seat.tipPercent = 51
+  assert.throws(()=>readFarm(f))
+  delete seat.bill
+  delete seat.tipPercent
+  assert.deepEqual(readFarm(f),f)
+})
+
+test('restaurant tip thresholds include preference, dish grade, regulars, stars and guest personality',t=>{
+  const game = garden(t)
+  const {room,act,wallet} = game
+  let rolls
+  t.mock.method(Math,'random',()=>rolls.shift() ?? .99)
+  function check(chance,tier,expected,grade=0,served=0) {
+    const grades = {shake:[0,0,0]}
+    if (grade) grades.shake[grade-1] = 1
+    else delete grades.shake
+    stockFarm(game,{shake:1},{specials:['shake'],grades,rep:90,fans:{duck:3},cafe:{served,income:0,rug:false,dish:''}})
+    act('openCafe')
+    const bill = room.data.cafe.tables[0].pay
+    rolls = [chance,tier]
+    act('serve','shake')
+    assert.equal(wallet().farm.cafe.income,bill + Math.round(bill*expected/100))
+    assert.equal(room.data.cafe.tables[0].tip,Math.round(bill*expected/100))
+  }
+  check(.35,0,0)
+  check(.34,.59,5)
+  check(.39,.60,10,1)
+  check(.44,.90,20,2)
+  check(.54,.99,50,3)
+  check(.55,0,0,3)
+  check(.24,0,5,0,6) // fox
+  check(.25,0,0,0,10) // pig likes the inexpensive shake
+})
+
 test('restaurant hot specials earn six extra coins and the price stays on the ticket overnight',t=>{
+  t.mock.method(Math, 'random', () => .99)
   const game = garden(t)
   const {room,act,wallet} = game
   room.goFarm(event({panel:'cafe'}))
@@ -2664,6 +2734,7 @@ test('bag separates harvests, seeds, animal products and workshop goods without 
 })
 
 test('cafe actions keep the player in place and show the actual receipt', t => {
+  t.mock.method(Math, 'random', () => .99)
   const game = garden(t)
   const { room, act, wallet } = game
   stockFarm(game, { pudding:6, wool:3 })
@@ -3352,6 +3423,7 @@ test('V2.29 new tickets use eligible grades, require the whole bundle and surviv
 })
 
 test('V2.29 tenth table rewards the requested legendary grade at four stars', t => {
+  t.mock.method(Math, 'random', () => .99)
   const game = garden(t)
   const {room,act,wallet} = game
   stockFarm(game,{shake:1},{grades:{shake:[0,0,1]},rep:50,cafe:{served:9,income:0,dish:'shake',rug:false}})

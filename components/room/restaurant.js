@@ -28,7 +28,7 @@ const guests = [
   ['bear','小熊麦麦','meal','吃饱才有力气！'],
   ['bunny','小兔糖糖','sweet','甜到耳朵尖啦！'],
   ['penguin','企鹅冰冰','cold','凉丝丝的真好喝！'],
-  ['fox','狐狸橘子','fine','这份小费送给主厨！'],
+  ['fox','狐狸橘子','fine','主厨选的食材真好！'],
   ['panda','熊猫团子','veg','清清爽爽，真新鲜！'],
   ['dog','小狗布丁','any','汪！我都喜欢！'],
   ['pig','小猪圆圆','cheap','划算又好吃！'],
@@ -36,6 +36,25 @@ const guests = [
   ['cow','奶牛花花','meal','哞～团团的手艺真好！'],
   ['hen','小鸡豆豆','sweet','光盘啦，给主厨点个赞！'],
 ]
+// Quotes are deterministic. Only a validated serving action rolls a tip.
+const tipTiers = [
+  { limit:60, percent:5, name:'普通小费' },
+  { limit:90, percent:10, name:'丰厚小费' },
+  { limit:99, percent:20, name:'惊喜小费' },
+  { limit:100, percent:50, name:'豪爽买单' },
+]
+function tipChance({key,likes,visits},grade,stars) {
+  const personality = key === 'pig' ? -5 : key === 'fox' || (key === 'deer' && likes) ? 5 : 0
+  return Math.min(55,15 + personality + (likes ? 10 : 0) + [0,5,10,20][grade] +
+    (visits >= 3 ? 5 : 0) + (stars === 5 ? 5 : 0))
+}
+function rollTip(chance) {
+  if (Math.random() >= chance / 100) return null
+  const roll = Math.random()
+  return tipTiers.find(t=>roll < t.limit / 100)
+}
+const tipAmount = (bill,percent) => Math.round(bill * percent / 100)
+
 function visitor(ticket, legacy) {
   if (ticket % 5 === 0) {
     const expert = ticket % 10 === 0
@@ -95,6 +114,12 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
           if (until !== undefined) {
             check(positive(until) && positive(last) && last < ticket && allowed.has(meal))
             Object.assign(row,{until,last,meal})
+            // Older saves can have a guest eating without a receipt.
+            if (t.bill !== undefined || t.tipPercent !== undefined) {
+              check(positive(t.bill) && t.bill <= income &&
+                (t.tipPercent === 0 || tipTiers.some(x=>x.percent === t.tipPercent)))
+              Object.assign(row,{bill:t.bill,tipPercent:t.tipPercent})
+            }
             if (t.lastLegacy !== undefined) { check(t.lastLegacy === true); row.lastLegacy = true }
           }
           return row
@@ -146,10 +171,9 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       ? (stars - 1) * 2 + (likes ? 4 : 0) : 0
     const premium = [0,2,6,14][grade] + (guest.expert && likes ? 18 : 0)
     const chef = r.unlock || r.skill || r.stars ? Math.ceil(r.sell * .06) : 0
-    const bonus = c.served % 3 === 2 ? 5 : 0
-    const tips = (likes && stars === 5 ? 5 : 0) + (t.hot ? 6 : 0) + (likes && guest.key === 'fox' ? 12 : 0) + (has(c,'fine') && stars === 5 ? 3 : 0)
-    const base = priced(P.value(r,grade) + 5,rate) + (level-1)*2 + (c.rug ? 2 : 0) + extra + premium + chef + tips
-    const pay = Math.round(base * (100 + (zone === '贵宾' ? 50 : 0) + (has(c,'palace') ? 10 : 0))/100) + bonus
+    const rewards = (likes && stars === 5 ? 5 : 0) + (t.hot ? 6 : 0) + (likes && guest.key === 'fox' ? 12 : 0) + (has(c,'fine') && stars === 5 ? 3 : 0)
+    const base = priced(P.value(r,grade) + 5,rate) + (level-1)*2 + (c.rug ? 2 : 0) + extra + premium + chef + rewards
+    const pay = Math.round(base * (100 + (zone === '贵宾' ? 50 : 0) + (has(c,'palace') ? 10 : 0))/100)
     const sides = []
     if (!preview && !eating && f.bag[r.id]) {
       const options = []
@@ -169,9 +193,11 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
         sides.push({id:d.id,label:d.label,grade:P.ranks[g],pay:P.value(d,g)+5})
       }
     }
+    const bill = eating ? t.bill || 0 : 0
+    const tip = bill ? tipAmount(bill,t.tipPercent) : 0
     return { ...guest, zone, num:t.seat+1, ticket:t.ticket, eating, until:t.until, left:eating ? Math.ceil((t.until-now)/1000) : 0,
       dish:r.id, label:r.label, category:r.category, count:f.bag[r.id] || 0, grade:P.ranks[grade], rateName:rate.name,
-      taste:pref.text, hot:t.hot, visits, likes, gain, premium, chef, level, bonus, pay, sides }
+      taste:pref.text, hot:t.hot, visits, likes, gain, premium, chef, level, pay, sides, bill, tip, gradeIndex:grade }
   }
   function cafeView(f,best,now=Date.now()) {
     const c = f.cafe || newCafe(), stars = rating(f), decor = f.decorLevel || 0
@@ -224,7 +250,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     } else if (op === 'pricing') {
       if (!rateOf(id)) return '请选择定价。'
       c.rate = id
-      action.note = '新客按' + rateOf(id).name + '价点菜。'
+      action.note = '新客按' + rateOf(id).name + '价点菜，已点单的桌不变。'
     } else if (op === 'facility') {
       const next = facilities.find(x=>x.id === id)
       if (!next || has(c,id) || w.balance < next.price) return '请检查已建设施和余额。'
@@ -267,12 +293,18 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
         if (input && !side) return '加点库存已变化。'
         P.take(f,id,1,best)
         if (side) P.take(f,side.id,1,best)
-        const pay = row.pay + (side?.pay || 0)
+        const bill = row.pay + (side?.pay || 0)
+        const tier = rollTip(tipChance(row,row.gradeIndex,rating(f)))
+        const tipPercent = tier?.percent || 0
+        const tip = tipAmount(bill,tipPercent)
+        const pay = bill + tip
         if (!f.fans) f.fans = {}
         add(f.fans,row.key,1)
         f.rep = Math.min(1000,(f.rep || 0)+row.gain)
         P.train(f,'trade',2)
-        action.note = row.name + '「' + (row.likes ? row.review : '谢谢招待～') + '」 +' + pay + ' 币 · 口碑 +' + row.gain
+        const detail = tier ? '餐费 ' + bill + ' · ' + tier.name + ' ' + tipPercent + '%（+' + tip + '）' :
+          '「' + (row.likes ? row.review : '谢谢招待～') + '」'
+        action.note = row.name + ' ' + detail + ' 合计 +' + pay + ' 币 · 口碑 +' + row.gain
         c.income += pay
         c.served++
         if (!positive(c.income) || !positive(c.served)) throw Error('Invalid cafe totals')
@@ -280,7 +312,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
         const next = choose(f,c,c.served+c.tables.length,t.seat,now,best)
         c.tables.splice(slot,1)
         if (t.legacy) next.lastLegacy = true
-        c.tables.push({...next,until:now+rateOf(t.rate).seconds*1000,last:t.ticket,meal:id})
+        c.tables.push({...next,until:now+rateOf(t.rate).seconds*1000,last:t.ticket,meal:id,bill,tipPercent})
       }
       c.dish = c.tables[0].dish
     }
