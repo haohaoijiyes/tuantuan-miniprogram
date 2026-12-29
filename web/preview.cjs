@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
 const { buildSite, names } = require('./site.cjs')
-const version = 'V2.29.8'
+const version = 'V2.32.0'
 const root = path.resolve(__dirname, '..')
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n')
 const output = path.join(root, 'docs/tuantuan.html')
@@ -18,6 +18,9 @@ function loadAssets() {
     }
   }
   assets['/assets/pop.wav'] = 'data:audio/wav;base64,' + fs.readFileSync(path.join(root, 'assets/pop.wav'), 'base64')
+  for (const [id,svg] of Object.entries(require('./guests.cjs'))) {
+    assets['/assets/room/diner-' + id + '.svg'] = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64')
+  }
   return assets
 }
 
@@ -68,8 +71,11 @@ function build() {
     ;(function(module) { ${read('components/room/daily.js')} })(daily)
     const progress = { exports: {} }
     ;(function(module) { ${read('components/room/progress.js')} })(progress)
+    const restaurant = { exports: {} }
+    ;(function(module) { ${read('components/room/restaurant.js')} })(restaurant)
     const farm = { exports: {} }
     ;(function(module, require) { ${read('components/room/farm.js')} })(farm, name => {
+      if (name === './restaurant') return restaurant.exports
       if (name === './progress') return progress.exports
       throw Error('Unsupported module: ' + name)
     })

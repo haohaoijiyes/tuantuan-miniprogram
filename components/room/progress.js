@@ -349,7 +349,7 @@ function restore(source, f, byId) {
     f[key] = {}
     for (const [id, v] of Object.entries(val)) {
       if (key === 'xp') check(skills.some(s => s[0] === id) && number(v, 320))
-      if (key === 'fans') check(['hen','cow','sheep','duck','critic'].includes(id) && number(v))
+      if (key === 'fans') check(['hen','cow','sheep','duck','critic','bear','bunny','penguin','fox','panda','dog','pig','deer'].includes(id) && number(v))
       if (key === 'found') check(byId(id) && number(v, 3))
       if (key === 'grades') {
         check(byId(id)?.sell && Array.isArray(v) && v.length === 3 && v.every(n => number(n)) &&

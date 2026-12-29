@@ -1007,28 +1007,72 @@ button::after { border: 0; }
 .bistro { background: repeating-linear-gradient(90deg, #ffedcd 0 54rpx, #ffe7c1 54rpx 108rpx); height: 338rpx; }
 .canopy { position: absolute; width: 100%; height: 65rpx; top: -8rpx; }
 .bistro .farm-title { left: 25rpx; top: 108rpx; width: 90rpx; padding: 13rpx 7rpx; border: 4rpx solid #945a3c; background: #4b7564; color: #fff6d6; text-shadow: none; text-align: center; line-height: 45rpx; border-radius: 24rpx; }
-.bistro .farm-balance { top: 75rpx; right: 18rpx; }
+.bistro .farm-balance { top: 68rpx; right: 10rpx; padding: 4rpx 12rpx 4rpx 6rpx; font-size: 26rpx; z-index:1; }
 .bistro .gardener { bottom: 53rpx; left: 149rpx; }
-.bistro .garden-lion { bottom: 53rpx; left: 409rpx; }
-.bistro .garden-cat { bottom: 34rpx; left: 621rpx; }
+.bistro .garden-lion { bottom: 53rpx; left: 384rpx; }
+.bistro .garden-cat { bottom: 46rpx; left: 614rpx; }
 .bistro .counter { position: absolute; left: 0; bottom: 0; width: 100%; height: 51rpx; background: #de9260; border-top: 6rpx solid #875036; box-shadow: inset 0 11rpx #ffcf88, inset 0 16rpx #ac643c; }
 .counter.woven { background: repeating-linear-gradient(90deg, #cb655455 0 28rpx, transparent 28rpx 56rpx), repeating-linear-gradient(#ffe7c7 0 25rpx,#f8a58b 25rpx 50rpx); box-shadow: inset 0 9rpx #fff4d7; }
 .counter-dish { position: absolute; width: 130rpx; height: 130rpx; bottom: 17rpx; left: 310rpx; }
-.cafe-ticket { border: 3rpx solid #e4b17c; border-radius: 35rpx; padding: 24rpx 28rpx 30rpx; background: #fff7e7; box-shadow: 0 7rpx #efd0a7; margin-bottom: 26rpx; }
-.guest-request, .ticket-dish, .ticket-info { display: flex; align-items: center; }
-.guest-request { margin: 14rpx 0; }
-.guest-face { width: 152rpx; height: 152rpx; flex-shrink: 0; }
-.ticket-bubble { position: relative; flex: 1; background: white; border: 3rpx solid #bc7857; margin-left: 28rpx; padding: 15rpx 24rpx; border-radius: 30rpx; }
-.ticket-bubble::before { position: absolute; content: ''; top: 42%; left: -13rpx; background: white; border: solid #bc7857; border-width: 0 0 3rpx 3rpx; width: 20rpx; height: 20rpx; transform: rotate(45deg); }
-.guest-name { font-size: 23rpx; color: #8c563d; }
-.ticket-line { font-size: 30rpx; font-weight: bold; line-height: 46rpx; }
-.ticket-dish { border-block: 3rpx dashed #dfb981; padding: 16rpx 0; }
-.ticket-info { margin: 20rpx 0 26rpx; color: #79502f; line-height: 38rpx; font-size: 27rpx; font-weight: bold; justify-content: center; }
-.ticket-dish .ticket-info { display:block; margin:0; text-align:right; }
-.cafe-actions { margin-top:24rpx; }
-.cafe-settings .farm-toggle { margin:0 0 18rpx; width:48%; }
-.cafe-settings [aria-expanded=true] { background:#bde6ce; }
-.cafe-links { padding-top: 20rpx; font-size: 24rpx; color: #754531; }
+.bistro.palace { background: radial-gradient(circle, #fff4a9 0 3rpx,transparent 4rpx) 0 0/60rpx 70rpx,linear-gradient(#574385,#b6a9eb); }
+.palace .farm-title { background:#765289; border-color:#ffdf94; }
+.palace .counter { background-color:#86507b; border-color:#673854; }
+.bar-fix, .case-fix { position:absolute; bottom:33rpx; width:98rpx; height:98rpx; left:20rpx; }
+.case-fix { left:535rpx; width:80rpx; height:80rpx; }
+.dining { margin:20rpx -4rpx 0; font-size:25rpx; }
+.cafe-head { padding:0 8rpx; color:#82563b; line-height:40rpx; }
+.cafe-head .repute { font-size:30rpx; color:#5e3828; }
+.repute .stars-rating { color:#d27c1e; }
+.door { padding:0 28rpx; background:#ffc969; border:3rpx solid #a75c35; border-radius:40rpx; font-size:28rpx; line-height:70rpx; font-weight:700; box-shadow:0 5rpx #e9ac65; }
+.door.rest { background:#fffaf0; border:2rpx solid #d6b593; box-shadow:0 4rpx #edd2b3; font-size:25rpx; }
+.cafe-switch { display:flex; border-radius:30rpx; padding:6rpx; margin:16rpx 0; background:#f6e6d1; }
+.cafe-switch button { flex:1; line-height:72rpx; font-size:26rpx; border-radius:26rpx; font-weight:700; }
+.cafe-switch button[aria-pressed=true] { background:#fffdf7; box-shadow:0 4rpx 10rpx #a96d4329; color:#366851; }
+.service { font-size:24rpx; padding:0 6rpx 14rpx; }
+.service button { background:#def2df; color:#356449; padding:0 20rpx; font-size:25rpx; font-weight:bold; border-radius:24rpx; line-height:63rpx; }
+.service button[aria-pressed=true] { background:#ffe8ac; color:#8d4620; }
+.seating { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22rpx 14rpx; align-items:stretch; }
+.place { border:2rpx solid #edc395; background:#fffaf0; border-radius:32rpx; box-shadow:0 6rpx #f1d7b7; text-align:center; overflow:hidden; padding:0 0 17rpx; }
+.seat-art { height:205rpx; position:relative; background:repeating-linear-gradient(90deg,#fff1d6 0 28rpx,#ffebc4 28rpx 56rpx); margin-bottom:9rpx; }
+.seat-art::before { content:''; position:absolute; inset:auto 0 0; height:62rpx; background:repeating-linear-gradient(90deg,#d88d5330 0 30rpx,transparent 30rpx 60rpx),repeating-linear-gradient(#ffdfb5 0 30rpx,#f9c58b 30rpx 60rpx); border-top:6rpx solid #e1a269; }
+.deluxe .seat-art, .suite-seat .seat-art { background:radial-gradient(circle,#fff8bb 0 3rpx,transparent 4rpx) 0 0/42rpx 55rpx,linear-gradient(#826cb1,#dac6ec); }
+.suite-seat { border-color:#be86cd; background:#fff6fe; box-shadow:0 6rpx #e6c5e9; }
+.terrace .seat-art { background:radial-gradient(ellipse at bottom left, #a2d681 36%,transparent 37%),radial-gradient(ellipse at bottom right,#bfdf8f 45%, transparent 46%),linear-gradient(#a4e2f8,#ffffce); }
+.terrace { border-color:#9aca81; background:#f6ffeb; box-shadow:0 6rpx #d7e8b3; }
+.number { position:absolute; top:12rpx; left:12rpx; border-radius:18rpx; padding:4rpx 11rpx; background:#fffdf1; color:#865134; font-size:22rpx; font-weight:bold; }
+.fave { position:absolute; right:24rpx; top:17rpx; color:#e85e6b; font-size:40rpx; }
+.diner-portrait { position:absolute; width:148rpx; height:144rpx; left:calc(50% - 74rpx); bottom:54rpx; transform-origin:50% 95%; }
+.round-table { position:absolute; width:74%; left:13%; box-sizing:border-box; height:67rpx; bottom:22rpx; border-radius:50%; border:5rpx solid #885032; background:#f7bc75; box-shadow:inset 0 5rpx #ffdf9d, 0 10rpx #cb7947, 0 15rpx #885032,0 22rpx 6rpx #ae652543; }
+.round-table.fine { background:#ffdf89; border-color:#aa642d; box-shadow:inset 0 0 0 7rpx #ffedb1,0 9rpx #f49d40,0 15rpx #975436; }
+.round-table.linen { background:repeating-linear-gradient(90deg,#d8595644 0 17rpx,transparent 17rpx 34rpx),repeating-linear-gradient(#fff7d9 0 17rpx,#ffc7af 17rpx 34rpx); }
+.round-table::after { content:''; position:absolute; inset:24% 23% 9%; border-radius:50%; background:white; border:3rpx solid #96634b; box-shadow:0 5rpx #f2c191; }
+.dish-art { width:78rpx; height:78rpx; position:absolute; bottom:39rpx; left:calc(50% - 39rpx); }
+@media (prefers-reduced-motion:no-preference) {
+  .diner-portrait { animation:seat-in .36s ease-out; }
+  .eating .diner-portrait { animation:nibble 1.25s ease-in-out infinite; }
+  .eating .dish-art { animation:nibble 1.25s ease-in-out infinite reverse; }
+}
+@keyframes seat-in { from { opacity:0; transform:translateY(-16rpx); } }
+@keyframes nibble { 50% { transform:rotate(-5deg) translateY(6rpx); } }
+.diner-name, .order-title { font-size:28rpx; font-weight:700; line-height:40rpx; }
+.diner-taste,.order-detail,.vacant { color:#88543d; font-size:23rpx; line-height:36rpx; }
+.order-title { border-top:2rpx dashed #e7c79e; margin:8rpx 14rpx 0; padding-top:8rpx; }
+.order-pay { color:#377052; font-weight:bold; font-size:25rpx; line-height:42rpx; }
+.cafe-actions { display:flex; margin:7rpx 12rpx 0; gap:9rpx; }
+.cafe-actions button, .side-sale { border-radius:24rpx; font-size:26rpx; font-weight:700; line-height:74rpx; }
+.cafe-actions .change { width:36%; color:#804b31; background:#fae8d4; }
+.serve-plate { flex:1; background:#ffce77; color:#653718; box-shadow:0 4rpx #df9655; }
+.cafe-actions .prep { background:#cfeddf; color:#306447; box-shadow:0 4rpx #92c6ac; }
+.eating-label { width:100%; color:#487662; background:#e7f4e3; }
+.pairing { min-height:101rpx; }
+.pairing .empty-pair { color:#8e5d4a; font-size:23rpx; margin:16rpx 10rpx 0; border-top:2rpx dashed #ebcd9f; padding:12rpx 0; line-height:32rpx; }
+.side-sale { background:#ffe4db; color:#914d37; width:92%; margin-top:15rpx; font-size:23rpx; line-height:34rpx; padding:9rpx 0; }
+.side-sale view { font-weight:400; }
+.menu-sheet { padding:12rpx 16rpx; background:#fffaf0; border:2rpx solid #f1d5b3; border-radius:26rpx; }
+.service-note,.change-info { line-height:38rpx; color:#77503c; margin-bottom:16rpx; }
+.change-info button { color:#377052; font-size:26rpx; line-height:66rpx; }
+.hot-label { display:inline-block; border-radius:12rpx; padding:0 8rpx; font-size:22rpx; line-height:34rpx; margin-right:6rpx; vertical-align:middle; background:#ffddbe; color:#a23c24; }
+.built { color:#377052; font-size:26rpx; font-weight:bold; }
 .full-btn { width: 100%; }
 
 /* Rooms and coordinated furniture */
@@ -1157,8 +1201,8 @@ button::after { border: 0; }
 .cuddled .pen-art { animation: snuggle 1.1s ease-in-out; }
 @keyframes snuggle { 35%,70% { transform:scale(1.15) rotate(-10deg); } 50% { transform:scale(1.08) rotate(8deg); } }
 .repute { color:#945120; font-weight:bold; font-size:27rpx; }
-.theme-1 { background:linear-gradient(#d9f4df,#fff8e3); border-color:#91c699; }
-.theme-2 { background:linear-gradient(#e3ddff,#ffefe1); border-color:#b5a0df; }
+.bistro.theme-1:not(.palace) { background:linear-gradient(#d9f4df,#fff8e3); border-color:#91c699; }
+.bistro.theme-2:not(.palace) { background:linear-gradient(#e3ddff,#ffefe1); border-color:#b5a0df; }
 
 /* Only seeds use the sealed packet. Harvests keep the bare crop artwork. */
 .stock-picture img { width: 100%; height: 100%; }

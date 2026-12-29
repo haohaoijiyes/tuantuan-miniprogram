@@ -1731,6 +1731,7 @@ test('cafe serves from stock, waits across visits, pays bonuses once and refuses
   assert.equal(wallet().farm.cafe.income, 78)
   const current = wallet().farm.cafe
   assert.equal(current.served, 3)
+  t.mock.timers.tick(8000)
   act('swapDish', current.dish)
   assert.notEqual(wallet().farm.cafe.dish, current.dish)
   act('closeCafe', wallet().farm.cafe.dish)
@@ -2399,7 +2400,10 @@ test('restaurant specials, guest preferences, reviews, upgrades and hidden recip
   act('openCafe')
   assert.equal(room.data.cafe.dish, 'shake')
   assert.ok(room.data.cafe.likes)
-  for (let i = 0; i < 4; i++) act('serve', 'shake')
+  for (let i = 0; i < 4; i++) {
+    act('serve', 'shake')
+    t.mock.timers.tick(8000)
+  }
   assert.ok(room.data.cafe.critic)
   assert.equal(room.data.cafe.stars, 2)
   act('decorate')
@@ -2418,6 +2422,117 @@ test('restaurant specials, guest preferences, reviews, upgrades and hidden recip
   act('decorate')
   assert.equal(wallet().farm.decorLevel, 2)
   assert.equal(wallet().farm.bag.cloth, undefined)
+})
+
+test('dining seats keep independent tickets, deadlines, rates and stock through reloads', t => {
+  const game = garden(t,2000)
+  const {room,wallet,act} = game
+  const {readFarm} = require('../components/room/farm')
+  stockFarm(game,{shake:12,pudding:4})
+  room.goFarm(event({panel:'cafe'}))
+  act('pricing','cheap')
+  act('openCafe')
+  const [a,b] = room.data.cafe.tables
+  assert.deepEqual([a.dish,b.dish],['shake','pudding'])
+  assert.equal(a.pay,19)
+  assert.equal(a.gain,3)
+  act('pricing','high')
+  assert.equal(room.data.cafe.tables[0].pay,a.pay)
+  const serve = row=>room.farmAction(event({op:'serve',id:row.dish,slot:row.slot,date:row.ticket}))
+  serve(b)
+  serve(b)
+  assert.equal(wallet().farm.cafe.served,1)
+  assert.equal(wallet().farm.bag.pudding,3)
+  assert.deepEqual(room.data.cafe.tables[0],a)
+  assert.deepEqual(readFarm(wallet().farm),wallet().farm)
+  act('closeCafe',wallet().farm.cafe.dish)
+  act('openCafe')
+  assert.equal(room.data.cafe.tables[1].left,4)
+  serve(a)
+  const paid = wallet().balance
+  assert.equal(paid,2000+a.pay+b.pay)
+  room.resumeFarm()
+  t.mock.timers.tick(4000)
+  assert.ok(room.data.cafe.tables.every(row=>!row.eating && row.rateName === '精品'))
+  serve(a)
+  assert.equal(wallet().balance,paid)
+  act('facility','table')
+  assert.equal(room.data.cafe.tables.length,3)
+  assert.equal(wallet().balance,paid-2000)
+  act('facility','table')
+  act('facility','bar')
+  assert.equal(wallet().balance,paid-2000)
+  assert.equal(room.data.cafe.tables.length,3)
+  const first = room.data.cafe.tables[0]
+  serve(first)
+  assert.equal(room.data.cafe.tables[0].left,15)
+  assert.equal(wallet().balance,paid-2000+first.pay)
+})
+
+test('restaurant construction expands menu and seats, add-on sales charge exactly the shown portions',t=>{
+  const game = garden(t,300000)
+  const {room,wallet,act} = game
+  const {readFarm} = require('../components/room/farm')
+  stockFarm(game,{bread:5,shake:2,pudding:4},{grades:{bread:[0,1,0]},rep:90})
+  room.goFarm(event({panel:'cafe'}))
+  const hot = room.data.menuRows.filter(r=>r.hot)
+  assert.equal(hot.length,3)
+  const ids = ['bread','shake','pudding','juice','omelet','cookie','salad']
+  for (const id of ids) act('feature',id)
+  assert.equal(room.data.cafe.featured,3)
+  act('facility','kitchen')
+  for (const id of ids.slice(3)) act('feature',id)
+  assert.equal(room.data.cafe.featured,6)
+  act('openCafe')
+  for (const id of ['bar','garden','vip','table','fine','palace','case']) act('facility',id)
+  assert.equal(wallet().balance,73000)
+  assert.equal(room.data.cafe.tables.length,5)
+  for (const row of room.data.cafe.tables) act('recommend','bread',row.slot)
+  const [main,,gardenSeat,vip] = room.data.cafe.tables
+  assert.ok(vip.pay > main.pay)
+  assert.ok(gardenSeat.likes && !main.likes)
+  assert.equal(gardenSeat.gain,main.gain+2+1) // terrace plus the bear's favourite
+  assert.equal(gardenSeat.sides[0].id,'bread')
+  const extra = main.sides[0]
+  const before = wallet().farm.bag[extra.id]
+  room.farmAction(event({op:'serve',slot:main.slot,id:'bread',input:'cookie',date:main.ticket}))
+  assert.equal(wallet().balance,73000)
+  room.farmAction(event({op:'serve',slot:main.slot,id:'bread',input:extra.id,date:main.ticket}))
+  assert.equal(wallet().balance,73000+main.pay+extra.pay)
+  assert.equal(wallet().farm.bag.bread,4)
+  assert.equal(wallet().farm.bag[extra.id],before-1)
+  assert.equal(wallet().farm.cafe.served,1)
+  assert.deepEqual(readFarm(wallet().farm),wallet().farm)
+  for (const change of [
+    c=>c.builds.push('vip'), c=>c.builds.push('fake'), c=>c.builds.splice(0,1),
+    c=>c.tables[0].seat=c.tables[1].seat, c=>c.tables[1].ticket=c.tables[0].ticket,
+    c=>c.tables[0].rate='free', c=>c.tables[1].dish='milk', c=>c.tables.pop()
+  ]) {
+    const f = structuredClone(wallet().farm)
+    change(f.cafe)
+    assert.throws(()=>readFarm(f))
+  }
+})
+
+test('restaurant hot specials earn six extra coins and the price stays on the ticket overnight',t=>{
+  const game = garden(t)
+  const {room,act,wallet} = game
+  room.goFarm(event({panel:'cafe'}))
+  const hot = room.data.menuRows.find(r=>r.hot && r.category === '饮品')
+  stockFarm(game,{[hot.id]:5})
+  act('feature',hot.id)
+  act('openCafe')
+  const first = room.data.cafe.tables[0]
+  assert.ok(first.hot)
+  assert.equal(first.pay,hot.price+6)
+  act('feature',hot.id)
+  room.stopFarm()
+  t.mock.timers.tick(86400000)
+  room.openFarm()
+  room.goFarm(event({panel:'cafe'}))
+  assert.equal(room.data.cafe.tables[0].pay,first.pay)
+  act('serve',hot.id)
+  assert.equal(wallet().balance,first.pay)
 })
 
 test('corrupt progress, impossible stock and invalid jobs never pass the wallet importer', t => {
@@ -2569,6 +2684,7 @@ test('cafe actions keep the player in place and show the actual receipt', t => {
     act('serve','pudding')
     assert.equal(wallet().balance - before, pay)
     assert.ok(room.data.farmToast.includes('+' + pay + ' 币 · 口碑 +' + gain))
+    t.mock.timers.tick(8000)
   }
   act('closeCafe','pudding')
   t.mock.timers.tick(2100)

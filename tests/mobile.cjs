@@ -286,7 +286,7 @@ async function checkTradeAndCafe(page) {
   await tap('[data-op=openCafe]')
   const dish = (await wallet()).farm.cafe.dish
   const before = (await wallet()).farm.bag[dish]
-  const serve = el('[data-op=serve]')
+  const serve = el('.seat-1 .serve-plate[data-op=serve]')
   await serve.evaluate(b => b.scrollIntoView({ block: 'center' }))
   const top = await page.evaluate(() => scrollY)
   const y = (await serve.boundingBox()).y
@@ -297,7 +297,7 @@ async function checkTradeAndCafe(page) {
   await page.clock.fastForward(2100)
   assert.ok(await el('.farm-toast').isHidden())
   assert.equal(await page.evaluate(() => scrollY), top)
-  assert.equal((await el('.cafe-actions .farm-btn:visible').last().boundingBox()).y, y)
+  assert.equal((await el('.seat-1 .eating-label:visible').boundingBox()).y, y)
   assert.equal((await wallet()).farm.bag[dish] || 0, before - 1)
   assert.equal((await wallet()).farm.cafe.served, 1)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), page.viewportSize().width)
@@ -367,7 +367,7 @@ async function checkFarmProgress(page) {
   await tap('[data-option=menu]')
   await tap('[data-op=feature][data-id=pudding]')
   await tap('[data-op=openCafe]')
-  await tap('[data-op=serve]')
+  await tap('.seat-1 .serve-plate[data-op=serve]')
   await panel('bag')
   await tap('[data-op=sell][data-id=berryfruit]')
   await tap('[data-grade="3"]')
