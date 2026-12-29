@@ -1320,6 +1320,38 @@ test('a failed or stale picnic write keeps food in the bag and skips the animati
   assert.equal(room.data.diner, '')
 })
 
+test('garden dot turns on from the kitchen and clears only after the last harvest', t => {
+  const {room,act} = garden(t)
+  act('sowAll')
+  room.goFarm(event({panel:'cook'}))
+  assert.equal(room.data.landReady,false)
+  t.mock.timers.tick(90000)
+  room.refreshPlots()
+  assert.equal(room.data.landReady,true)
+  room.goFarm(event({panel:'land'}))
+  act('harvest',null,0)
+  assert.equal(room.data.landReady,true)
+  act('harvestAll')
+  assert.equal(room.data.landReady,false)
+})
+
+test('lion gift adds once to an existing wallet and survives reload and daily reset', t => {
+  const {room,page,wallet} = garden(t,940)
+  page.switchTab('shop')
+  const farm = structuredClone(wallet().farm)
+  room.claimLionGift()
+  assert.equal(room.data.giftClaimed,true)
+  assert.equal(wallet().balance,10940)
+  assert.equal(wallet().ledger.income,10000)
+  assert.deepEqual(wallet().farm,farm)
+  assert.equal(room.data.todayEarned,0)
+  t.mock.timers.tick(86400000)
+  room.openShop()
+  room.claimLionGift()
+  assert.equal(wallet().balance,10940)
+  assert.equal(room.data.giftClaimed,true)
+})
+
 test('a legacy farm keeps its original shape until adoption, and pens progress offline', t => {
   const { room, page, wallet, act, storage, deal } = garden(t)
   const original = structuredClone(wallet())

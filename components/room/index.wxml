@@ -338,6 +338,12 @@
   </view>
   <button wx:if="{{section === 'goods'}}" class="farm-shortcut" bindtap="visitFarm">去农场 · 买种子、卖收成 ›</button>
   <view wx:if="{{section === 'tasks'}}" class="shop-list">
+    <button class="goal lit" bindtap="claimLionGift" disabled="{{giftClaimed || !!walletError}}">
+      <image class="badge-art" src="/assets/room/luoluo.png" aria-hidden="true" />
+      <view class="goal-text">小狮子的礼物<view class="goal-hint">10,000 萝萝币 · 限领一次</view></view>
+      <view wx:if="{{giftClaimed}}" class="claimed">已领取 ✓</view>
+      <view wx:else class="price">领取 ›</view>
+    </button>
     <button wx:for="{{daily}}" wx:key="id" class="goal" data-task="{{item.id}}" bindtap="visitTask" hover-class="press">
       <image class="badge-art" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
       <view class="goal-text">{{item.label}}</view>
@@ -429,9 +435,9 @@
     </view>
   </view>
   <view class="farm-nav">
-    <button wx:for="{{farmTabs}}" wx:key="id" class="farm-tab {{farmPanel === item.id ? 'picked-tab' : ''}}" data-panel="{{item.id}}" bindtap="goFarm" aria-label="{{item.label}}{{farmPanel === item.id ? '，当前栏目' : ''}}{{item.id === 'ranch' && ranchReady ? '，可收获' : ''}}">
+    <button wx:for="{{farmTabs}}" wx:key="id" class="farm-tab {{farmPanel === item.id ? 'picked-tab' : ''}}" data-panel="{{item.id}}" bindtap="goFarm" aria-label="{{item.label}}{{farmPanel === item.id ? '，当前栏目' : ''}}{{(item.id === 'land' && landReady) || (item.id === 'ranch' && ranchReady) ? '，可收获' : ''}}">
       <image class="farm-nav-icon" src="/assets/room/{{item.icon}}.png" aria-hidden="true" />
-      <view wx:if="{{item.id === 'ranch' && ranchReady}}" class="ranch-dot"></view>{{item.label}}
+      <view wx:if="{{(item.id === 'land' && landReady) || (item.id === 'ranch' && ranchReady)}}" class="ranch-dot"></view>{{item.label}}
     </button>
   </view>
   <button wx:if="{{walletError}}" class="wallet-error" bindtap="resumeFarm">{{walletError}} 点此重试</button>

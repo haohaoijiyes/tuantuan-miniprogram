@@ -310,6 +310,7 @@ function readFarm(f) {
 const wateredDuration = seconds => seconds * 2 / 3
 const minutesPerBag = 3
 const ripeningRule = '每剩 ' + minutesPerBag + ' 分钟用 1 袋，不足 ' + minutesPerBag + ' 分钟按 1 袋算。'
+const landReady = (f, now) => f.fields.some(field => field && remaining(field, now) === 0)
 function remaining(field, now) {
   if (field.fed) return 0
   const base = field.duration ?? byId(field.id).legacy
@@ -761,7 +762,7 @@ function groupSeeds(choices) {
 const data = {
   ripeningRule, best: false, richNext: false, richStock: 0, skills: [], machines: [], tickets: [], atlas: [], menuRows: [], breeds: [],
   guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, menuOpen: false, decorOpen: false,
-  feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
+  feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], landReady: false, ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
   cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
   plots: [], farmRows: [], farmToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
   matPrice: byId('mat').price, hasMat: false, provisions: [], plates: ['', '', ''], selectedPlate: -1, diner: '', biteIcon: 'treat',
@@ -794,7 +795,7 @@ function view(f, panel, shop, previous, slow, best, seed, feedBest, focus) {
     cafe: cafeView(f,best), learned: learned(f),
     farmTip: panel === 'ranch' && ready ? '有新鲜的收获啦，点金色按钮收进背包。' : tip,
     stores: filters[panel] || [],
-    animals: herd, ranchReady: ready,
+    animals: herd, landReady: landReady(f,now), ranchReady: ready,
     plots: plots(f, now), expansion: expansion[f.fields.length - 3] || 0, fertilizer: f.bag.feed || 0,
     seedChoices, seedGroups: panel === 'land' ? groupSeeds(seedChoices) : [],
     activeSeed: seedInfo(f, byId(seed), slow),
@@ -1145,6 +1146,8 @@ const methods = {
   refreshPlots() {
     if (this.data.walletError || !this.farmSave) return
     const now = Date.now()
+    const ready = landReady(this.farmSave,now)
+    if (ready !== this.data.landReady) this.setData({ landReady: ready })
     const dialog = this.data.deal
     if (dialog.op) {
       if (dialog.op === 'fertilizeAll') {

@@ -77,6 +77,10 @@ function read(value = wx.getStorageSync(key)) {
   }
   const { balance, day, done, owned, hugs, cares, streak20 } = value
   const wallet = { balance, day, done: done.slice(), owned: owned.slice(), hugs, cares, streak20 }
+  if (value.lionGift !== undefined) {
+    if (value.lionGift !== true) throw Error('Invalid gift')
+    wallet.lionGift = true
+  }
   if (value.expanded !== undefined) {
     if (!allowed(value.expanded, spaces.slice(1))) throw Error('Invalid expansion')
     wallet.expanded = value.expanded.slice()
@@ -128,7 +132,7 @@ function display(w, department = 'all', catName = '小猫') {
   visible.sort((a, b) => Number(!!b.special) - Number(!!a.special) || Number(b.tier === '限定') - Number(a.tier === '限定'))
   return {
     rooms, wish: rooms.find(s => s.id === w.wish) || {},
-    rewardDay: w.day, balance: w.balance, owned: w.owned, awards, earnedCount: awards.filter(b => b.earned).length,
+    giftClaimed: !!w.lionGift, rewardDay: w.day, balance: w.balance, owned: w.owned, awards, earnedCount: awards.filter(b => b.earned).length,
     daily: tasks.map(t => ({ ...t, label:typeof t.label === 'function' ? t.label(catName) : t.label, complete: done.includes(t.id) })), todayEarned: done.length * reward,
     income, expense, net: income - expense, shopDate: date, products, visible, collectionSize: goods.length,
   }
@@ -166,6 +170,15 @@ const methods = {
   },
 
   retryWallet() { this.updateWallet() },
+
+  claimLionGift() {
+    this.updateWallet(w => {
+      if (w.lionGift) return false
+      w.lionGift = true
+      w.balance += 10000
+      return true
+    })
+  },
 
   earn(id) {
     const today = day()
