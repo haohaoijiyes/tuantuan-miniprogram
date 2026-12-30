@@ -1,24 +1,34 @@
 // Totals stay in bag. Only the three higher grades need separate counts.
 const ranks = ['普通', '优良', '精品', '传说']
 const factors = [1, 1.5, 2.5, 5]
+const thresholds = [0, 8, 20, 36, 60, 92, 132, 180, 240, 320, 420, 540, 680, 840, 1020, 1220, 1440, 1680, 1940, 2220]
+const maxLevel = thresholds.length
+const maxXp = thresholds[maxLevel - 1]
+// Each skill uses the highest unlocked tier, not a sum of previous tiers.
+const tier = lv => Math.floor(lv / 5)
+const seedChance = lv => [4,4,8,10,12][tier(lv)]
+const extraProduce = lv => Math.max(0,tier(lv)-2)
+const cookBonus = lv => tier(lv) * .25
+const craftCut = lv => [0,15,30,35,40][tier(lv)]
+const tradeBonus = lv => tier(lv) * 10
 const skills = [
-  ['grow', '种植', 'seedling', '解锁葡萄', '解锁蜜桃 · 品质提升', '稀有种子概率翻倍'],
-  ['care', '养殖', 'cow', '每天摸摸、刷毛、喂食', '每天可多得 1 点好感', '专属产物概率翻倍'],
-  ['cook', '料理', 'pancakes', '制作不同料理', '解锁蜂蜜松饼 · 品质提升', '解锁白雪蛋糕 · 品质提升'],
-  ['craft', '加工', 'mill', '解锁进阶设备', '加工时间缩短 15%', '加工时间缩短 30%'],
-  ['trade', '经营', 'cafe', '交订单或上菜', '解锁进阶订单 · 赏金 +10%', '订单赏金 +20%'],
+  ['grow', '种植', 'seedling', '解锁葡萄', lv => lv === 5 ? '解锁蜜桃 · 品质提升' : '稀有种子概率 ' + seedChance(lv) + '%'],
+  ['care', '养殖', 'cow', '每天摸摸、刷毛、喂食', lv => lv === 5 ? '每天可多得 1 点好感' : lv === 10 ? '专属产物概率翻倍' : '每轮产量 +' + extraProduce(lv) + ' 份'],
+  ['cook', '料理', 'pancakes', '制作不同料理', lv => (lv === 5 ? '解锁蜂蜜松饼 · ' : lv === 10 ? '解锁白雪蛋糕 · ' : '') + '品质评分 +' + cookBonus(lv)],
+  ['craft', '加工', 'mill', '解锁进阶设备', lv => '加工时间缩短 ' + craftCut(lv) + '%'],
+  ['trade', '经营', 'cafe', '交订单或上菜', lv => (lv === 5 ? '解锁进阶订单 · ' : '') + '订单赏金 +' + tradeBonus(lv) + '%'],
 ]
-const thresholds = [0, 8, 20, 36, 60, 92, 132, 180, 240, 320]
 const level = (f, id) => thresholds.filter(n => (f.xp?.[id] || 0) >= n).length
 function train(f, id, amount) {
   if (!f.xp) f.xp = {}
-  f.xp[id] = Math.min(320, (f.xp[id] || 0) + amount)
+  f.xp[id] = Math.min(maxXp, (f.xp[id] || 0) + amount)
 }
 function skillRows(f) {
-  return skills.map(([id, name, icon, hint, mid, high]) => {
+  return skills.map(([id, name, icon, hint, reward]) => {
     const lv = level(f, id), xp = f.xp?.[id] || 0
     const start = thresholds[lv - 1], next = thresholds[lv]
-    return { id, name, icon, lv, hint, mid, high, text: next ? xp + ' / ' + next : '已满级',
+    const perks = [5,10,15,20].map(n=>({n, earned:lv >= n, label:reward(n)}))
+    return { id, name, icon, lv, hint, perks, text: next ? xp + ' / ' + next : '已满级',
       percent: next ? Math.floor((xp - start) * 100 / (next - start)) : 100 }
   })
 }
@@ -75,15 +85,26 @@ function quote(f, item, qty, only = -1, min = 0) {
   if (qty) throw Error('Not enough stock')
   return { total, highest, breakdown: parts.join(' · ') }
 }
-function roll(slow, boost = 0, enriched = false, feedGrade = 0) {
+function qualityOdds(slow, boost = 0, enriched = false, feedGrade = 0) {
   // Extra legendary rolls come from the normal tier, preserving the other bonuses.
   const extra = (enriched ? (slow ? 3 : 1) : 0) + [0,1,3,6][feedGrade]
   boost += [0,6,12,20][feedGrade]
-  const n = Math.random() * 100 - extra
-  if (n < (slow ? 3 : 0)) return 3
   if (enriched) boost += 18
-  if (n < (slow ? 20 : 3) + boost / 2) return 2
-  return n < (slow ? 65 : 20) + boost ? 1 : 0
+  const legendary = (slow ? 3 : 0) + extra
+  const fine = (slow ? 17 : 3) + boost / 2
+  const good = (slow ? 45 : 17) + boost / 2
+  return [100 - good - fine - legendary, good, fine, legendary]
+}
+function rollOdds(odds) {
+  let n = Math.random() * 100
+  for (let i=3; i>0; i--) {
+    if (n < odds[i]) return i
+    n -= odds[i]
+  }
+  return 0
+}
+function roll(...args) {
+  return rollOdds(qualityOdds(...args))
 }
 const today = now => {
   const date = new Date(now)
@@ -143,7 +164,7 @@ function consumePlan(f, parts) {
 
 function duration(f, m) {
   const lv = level(f, 'craft')
-  return Math.ceil(m.seconds * (lv >= 10 ? .7 : lv >= 5 ? .85 : 1))
+  return Math.ceil(m.seconds * (100 - craftCut(lv)) / 100)
 }
 const initialSlots = 2
 const slotPrices = [500, 1200, 2500]
@@ -184,7 +205,7 @@ function machineRows(f, now, byId, clock, best) {
       const raw = value(byId(input), grade ?? 0)
       return { enabled:owned && jobs.length < limit, enqueue:!!job, machine:m.id, input, output, have: !!f.bag[input], grade: ranks[grade] || '',
         name: byId(input).label, product: byId(output).label, icon: byId(output).icon || output,
-        price, raw, gain:price - raw, count: f.bag[input] || 0 }
+        price, raw, gain:price - raw, count: f.bag[input] || 0, productStock: f.bag[output] || 0 }
     })
     return { ...m, choices, owned, left, ready, slots, limit, used:jobs.length, upgrade:slotPrice(f,m.id),
       locked: level(f, 'craft') < m.lv, time: clock(duration(f, m)), nextEnd:job?.end,
@@ -278,7 +299,7 @@ function premiumTickets(f, date, byId) {
       have:parts.length, qty:items.length, parts, seed, done:f.requests?.day === date && f.requests.done.includes(index),
       highest:Math.max(0,...parts.map(p=>p.grade)),
       breakdown:parts.map(p=>ranks[p.grade] + byId(p.id).label + ' ×1').join(' · '),
-      pay:Math.round((total + bonus) * (1 + Math.floor(level(f,'trade') / 5) * .1)),
+      pay:Math.round((total + bonus) * (1 + tradeBonus(level(f,'trade')) / 100)),
       bonus:byId(seed).label + '种子 · 经营经验 +3' }
   })
 }
@@ -297,7 +318,7 @@ function tickets(f, now, byId) {
       highest: parts[parts.length - 1].grade,
       breakdown: parts.map(p => ranks[p.grade] + p.label + ' ×' + p.amount).join(' · '),
     } : have >= qty ? quote(f,product,qty,-1,min) : { total:value(product,min)*qty }
-    const pay = Math.round((offer.total + (advanced ? 90 : [12, 22, 40][i])) * (1 + Math.floor(level(f, 'trade') / 5) * .1))
+    const pay = Math.round((offer.total + (advanced ? 90 : [12, 22, 40][i])) * (1 + tradeBonus(level(f, 'trade')) / 100))
     const seed = rareSeeds[(date + i) % 3]
     const done = f.requests?.day === date && f.requests.done.includes(i)
     return { id: String(i), highest:offer.highest, breakdown:offer.breakdown, item, qty, pay, have, date, done, min, seed, parts,
@@ -348,7 +369,7 @@ function restore(source, f, byId) {
     check(record(val))
     f[key] = {}
     for (const [id, v] of Object.entries(val)) {
-      if (key === 'xp') check(skills.some(s => s[0] === id) && number(v, 320))
+      if (key === 'xp') check(skills.some(s => s[0] === id) && number(v, maxXp))
       if (key === 'fans') check(['hen','cow','sheep','duck','critic','bear','bunny','penguin','fox','panda','dog','pig','deer'].includes(id) && number(v))
       if (key === 'found') check(byId(id) && number(v, 3))
       if (key === 'grades') {
@@ -386,5 +407,5 @@ function restore(source, f, byId) {
     f.requests = { day, done: done.slice(), advanced }
   }
 }
-module.exports = { families, stock, materialPlan, consumePlan, level, train, skillRows, ranks, counts, give, pick, take, change, value, quote, roll,
+module.exports = { maxLevel, seedChance, extraProduce, cookBonus, qualityOdds, rollOdds, families, stock, materialPlan, consumePlan, level, train, skillRows, ranks, counts, give, pick, take, change, value, quote, roll,
   hearts, bond, machines, machineRows, process, tickets, submit, rareSeeds, today, restore }

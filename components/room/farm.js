@@ -109,7 +109,7 @@ const tabs = [
   { id: 'bag', label: '背包', icon: 'rucksack', tip: '收获和料理都在这里，卖出可赚萝萝币。' },
   { id: 'fair', label: '集市', icon: 'apple', tip: '这里卖种子、肥料和布置。食材去菜园和牧场收，料理去厨房做。' },
   { id: 'order', label: '订单', icon: 'wish', tip: '心愿单不限时。每日委托零点换新，优先交低品质。' },
-  { id: 'journal', label: '成长', icon: 'medal', tip: '每项技能满级 10 级，图鉴保留最高品质。' },
+  { id: 'journal', label: '成长', icon: 'medal', tip: '每项技能满级 ' + P.maxLevel + ' 级，图鉴保留最高品质。' },
   { id: 'outing', label: '野餐', icon: 'basket' },
 ]
 const groups = [
@@ -132,11 +132,11 @@ function groupOf(item) {
 
 const animals = [
   { id: 'hen', rare: ['goldEgg'], label: '小母鸡', output: 'egg', seconds: 120, legacy: 60, staple: '谷粒', crop: 'wheat', collect: '捡蛋' },
-  { id: 'cow', rare: ['richMilk'], label: '小奶牛', output: 'milk', seconds: 180, legacy: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
+  { id: 'cow', rare: ['richMilk'], label: '小奶牛', output: 'milk', dairy:true, seconds: 180, legacy: 120, staple: '牧草', crop: 'corn', collect: '挤奶' },
   { id: 'duck', rare: ['jadeEgg'], label: '小黄鸭', output: 'duckegg', seconds: 240, legacy: 90, staple: '稻谷', crop: 'blueberry', collect: '捡鸭蛋' },
   { id: 'sheep', rare: ['fineWool'], label: '小绵羊', output: 'wool', seconds: 360, legacy: 150, staple: '青草', crop: 'pumpkin', collect: '剪羊毛' },
   { id: 'bee', label: '小蜜蜂', output: 'honey', rare: ['wildHoney'], price: 300, seconds: 300, staple: '花粉', crop: 'berryfruit', collect: '采蜜' },
-  { id: 'goat', label: '小山羊', output: 'goatMilk', rare: ['alpineMilk','cashmere'], price: 540, seconds: 360, staple: '青草', crop: 'carrot', collect: '挤羊奶' },
+  { id: 'goat', label: '小山羊', output: 'goatMilk', dairy:true, rare: ['alpineMilk','cashmere'], price: 540, seconds: 360, staple: '青草', crop: 'carrot', collect: '挤羊奶' },
   { id: 'pig', label: '小花猪', output: 'truffle', rare: ['whiteTruffle'], price: 900, seconds: 600, staple: '麦麸', crop: 'potato', collect: '找松露' },
 ]
 const ranchProducts = animals.flatMap(a => [a.output, ...a.rare])
@@ -178,30 +178,56 @@ function clock(seconds) {
   }
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
-function animalState(animal, pen, now) {
+// The same round supplies the feeding preview, the live countdown and collection.
+function production(animal, pen, care, slow, extra, grade) {
+  const hearts = P.hearts(pen)
+  const milk = animal.dairy ? (extra ? 2 : 1) : 0
+  const amount = (extra ? 3 : 1) + milk + Number(pen.rounds >= 3) + (slow ? 2 : 0) + P.extraProduce(care)
+  const chance = (slow ? [0,0,4,8,16] : [0,0,3,6,12])[hearts-1] * (care >= 10 ? 2 : 1)
+  return { amount, slow, chance, odds:P.qualityOdds(slow,hearts-1,false,grade) }
+}
+function previewFeed(f, animal, pen, now, slow, extra, grade) {
+  // Feeding can cross a heart or skill threshold before this round begins.
+  const pet = {...pen}, farm = {xp:{...f.xp}}
+  P.bond(farm,pet,now,extra ? 2 : 1)
+  return production(animal,pet,P.level(farm,'care'),slow,extra,grade)
+}
+function animalState(f, animal, pen, now) {
   if (!pen) return { stage: 'empty' }
   if (pen.started === null) return { stage: 'idle' }
-  const extraYield = pen.duration === cycleTime(animal.seconds, true)
+  const slow = pen.duration === cycleTime(animal.seconds, true)
   const duration = (pen.duration ?? animal.legacy) / (pen.extra ? 2 : 1)
   const left = Math.max(0, duration - Math.floor(Math.max(0, now - pen.started) / 1000))
-  return { stage: left ? 'waiting' : 'ready', left, countdown: clock(left), slow: extraYield,
-    amount: (pen.extra ? 3 : 1) + Number(pen.rounds >= 3) + Number(extraYield),
+  return { stage: left ? 'waiting' : 'ready', left, countdown: clock(left),
+    ...production(animal,pen,P.level(f,'care'),slow,pen.extra,pen.feedGrade),
     progress: Math.floor(100 * (duration - left) / duration) }
 }
 function slots(f) {
   return (f.barn || 0) - animals.filter(a => a.price && f.herd?.[a.id]).length
 }
 function livestock(f, now, slow, feedBest) {
-  return animals.map(a => ({
-    ...a, nickname: f.herd?.[a.id]?.name || a.label, specialName: a.rare.map(id => byId(id).label).join('、'),
-    hearts: P.hearts(f.herd?.[a.id]),
-    love: [1,2,3,4,5].map(n => ({ n, filled: n <= P.hearts(f.herd?.[a.id]) })),
-    bond: f.herd?.[a.id]?.bond || 0, wait: span(cycleTime(a.seconds, slow)), fast: span(cycleTime(a.seconds, slow) / 2), ...animalState(a, f.herd && f.herd[a.id], now),
-    rounds: f.herd?.[a.id]?.rounds || 0,
-    product: byId(a.output).label, stock: f.bag[a.output] || 0,
-    feedQuality: P.ranks[P.pick(f,a.crop,feedBest)], fedQuality:P.ranks[f.herd?.[a.id]?.feedGrade],
-    cropLabel: byId(a.crop).label, available: f.bag[a.crop] || 0,
-  }))
+  return animals.map(a => {
+    const pen = f.herd?.[a.id], state = animalState(f,a,pen,now)
+    const grade = P.pick(f,a.crop,feedBest)
+    const hearts = P.hearts(pen)
+    const free = state.stage === 'idle' && previewFeed(f,a,pen,now,slow,false,0)
+    const crop = state.stage === 'idle' && previewFeed(f,a,pen,now,slow,true,grade)
+    const oddsRows = []
+    const show = (label,round) => oddsRows.push({label, chance:round.chance, odds:round.odds.map((percent,i)=>({label:P.ranks[i],percent}))})
+    if (free) {
+      show('免费',free)
+      if (grade !== undefined) show(P.ranks[grade]+byId(a.crop).label,crop)
+    } else if (state.odds) show(state.slow ? '本轮慢养' : '本轮日常',state)
+    return {
+      ...a, ...state, nickname:pen?.name || a.label, specialName:a.rare.map(id=>byId(id).label).join('、'),
+      hearts, love:[1,2,3,4,5].map(n=>({n,filled:n <= hearts})),
+      bond:pen?.bond || 0, wait:span(cycleTime(a.seconds,slow)), fast:span(cycleTime(a.seconds,slow)/2),
+      rounds:pen?.rounds || 0, freeAmount:free?.amount, cropAmount:crop?.amount, oddsRows,
+      product:byId(a.output).label, stock:f.bag[a.output] || 0,
+      feedQuality:P.ranks[grade], fedQuality:pen?.extra ? P.ranks[pen.feedGrade || 0] : '',
+      cropLabel:byId(a.crop).label, available:f.bag[a.crop] || 0,
+    }
+  })
 }
 function readHerd(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid herd')
@@ -408,7 +434,7 @@ function cookBatch(f, item, qty, best, preview = false) {
       P.consumePlan(f,parts)
     }
     // A mixed dish must sell for more than the ingredients actually selected.
-    let grade = Math.min(3,Math.floor(score / weight + Math.floor(P.level(f,'cook') / 5) * .25))
+    let grade = Math.min(3,Math.floor(score / weight + P.cookBonus(P.level(f,'cook'))))
     while (grade < 3 && P.value(item,grade) <= subtotal) grade++
     cost += subtotal
     value += P.value(item,grade)
@@ -436,7 +462,7 @@ const notes = {
   enrich: '每轮成熟前可施 1 袋，本轮品质提升，不能催熟',
   feed: '浇水后' + ripeningRule + '只收普通品质。',
   duckegg: '小黄鸭产出 · 可做蛋挞', wool: '织羊毛布，或攒 3 份给餐厅织桌布',
-  fineWool: '满心绵羊产出 · 织精纺羊毛布', cashmere: '满心山羊产出 · 织羊绒布',
+  fineWool: '三心起绵羊产出 · 织精纺羊毛布', cashmere: '三心起山羊产出 · 织羊绒布',
   cloth: '餐厅布置或工坊急单', worsted: '可出售或交布料委托', cashmereCloth: '可出售或交布料委托',
   planter: '装点菜园，也可放进小屋', mat: '解锁野餐，还能摆在菜园',
   egg: '牧场捡蛋', milk: '牧场挤奶',
@@ -492,7 +518,7 @@ function guideFor(item,f) {
     origin = '菜园收获'
     link('land','去种' + item.label,'',id)
   } else if (animal) {
-    origin = '牧场 · ' + animal.label + (animal.rare.includes(id) ? '满心后有机会产出' : '')
+    origin = '牧场 · ' + animal.label + (animal.rare.includes(id) ? '三心起有机会产出' : '')
     link('ranch','去看' + animal.label,animal.id)
   } else if (maker) {
     const raw = maker.recipes.find(pair=>pair[1] === id)[0]
@@ -647,7 +673,7 @@ function groupSeeds(choices) {
 const data = {
   ripeningRule, best: false, richNext: false, richStock: 0, skills: [], machines: [], tickets: [], atlas: [], menuRows: [], breeds: [],
   guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, autoOpen:false, menuOpen: false, targetTable:{}, decorOpen: false,
-  feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], landReady: false, ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
+  oddsId:'', feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], landReady: false, ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
   cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
   plots: [], farmRows: [], farmToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
   matPrice: byId('mat').price, hasMat: false, provisions: [], plates: ['', '', ''], selectedPlate: -1, diner: '', biteIcon: 'treat',
@@ -718,7 +744,7 @@ function harvest(f,i,a,now) {
     P.give(f,plot.id,grade)
     a.top = Math.max(a.top || 0,grade)
   }
-  if (!plot.fed && Math.random() < (lv >= 10 ? .08 : .04)) {
+  if (!plot.fed && Math.random() < P.seedChance(lv) / 100) {
     const rare = draw(P.rareSeeds)
     add(f.bag,rare + 'Seed',1)
     a.drop = (a.drop || '') + ' +' + byId(rare).label + '种子'
@@ -732,7 +758,7 @@ function tend(w,a,now) {
   const animal = animals.find(row => row.id === id)
   if (!animal) return '请先选一只小动物。'
   const pen = f.herd?.[id]
-  const { stage, amount, slow } = animalState(animal, pen, now)
+  const { stage, amount, chance, odds } = animalState(f,animal,pen,now)
   if (op === 'adopt') {
     if (pen) return '已经住进牧场啦。'
     if (animal.price && (!slots(f) || w.balance < animal.price)) return '需要空栏位和足够的萝萝币。'
@@ -752,16 +778,15 @@ function tend(w,a,now) {
   } else if (op === 'collect') {
     if (stage !== 'ready') return '还没有可以收取的产物。'
     for (let n=0; n<amount; n++) {
-      const grade = P.roll(slow,P.hearts(pen)-1,false,pen.feedGrade)
+      const grade = P.rollOdds(odds)
       P.give(f,animal.output,grade)
       a.top = Math.max(a.top || 0,grade)
     }
-    if (P.hearts(pen) === 5) {
+    if (chance) {
       // Roll separately so cashmere never replaces the goat's milk bonus.
-      const chance = P.level(f,'care') >= 10 ? .24 : .12
       for (const product of animal.rare) {
-        if (Math.random() >= chance) continue
-        P.give(f,product,P.roll(slow))
+        if (Math.random() >= chance / 100) continue
+        P.give(f,product,P.rollOdds(odds))
         a.drop = (a.drop || '') + ' +' + byId(product).label
       }
     }
@@ -835,7 +860,7 @@ function apply(w, action, now) {
     action.changed = changed
   } else if (op === 'feedAll' || op === 'collectAll') {
     const feed = op === 'feedAll'
-    const list = animals.filter(a => animalState(a,f.herd?.[a.id],now).stage === (feed ? 'idle' : 'ready'))
+    const list = animals.filter(a => animalState(f,a,f.herd?.[a.id],now).stage === (feed ? 'idle' : 'ready'))
     if (!list.length) return feed ? '暂时没有等着吃饭的伙伴。' : '还没有可以收取的产物。'
     for (const animal of list) {
       const step = { op:feed ? 'nurse' : 'collect', id:animal.id, slow:action.slow }
@@ -1012,7 +1037,7 @@ const methods = {
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
   openFarm() {
-    this.setData({ mode: 'farm', feedBest:false, best:false, richNext:false, autoOpen:false,menuOpen:false, targetTable:{}, decorOpen:false, nameId:'', guide:{}, focus:'', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
+    this.setData({ mode: 'farm', oddsId:'', feedBest:false, best:false, richNext:false, autoOpen:false,menuOpen:false, targetTable:{}, decorOpen:false, nameId:'', guide:{}, focus:'', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
     this.resumeFarm()
   },
   resumeFarm() {
@@ -1163,6 +1188,7 @@ const methods = {
     }
     if (option === 'menu') this.setData({ autoOpen:false,menuOpen:!this.data.menuOpen, targetTable:{}, decorOpen:false })
     if (option === 'upgrades') this.setData({ decorOpen:!this.data.decorOpen, autoOpen:false,menuOpen:false,targetTable:{} })
+    if (option === 'odds') this.setData({oddsId:this.data.oddsId === id ? '' : id})
     if (option === 'feedBest') {
       this.setData({feedBest:!this.data.feedBest})
       this.setData(this.farmView(this.farmSave))

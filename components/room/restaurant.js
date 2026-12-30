@@ -8,17 +8,18 @@ const decorations = [
 const facilities = [
   { id:'table', icon:'cafe', name:'加一张餐桌', price:2000, tip:'大厅多接待一位客人', seat:'大厅' },
   { id:'fine', icon:'cloth', name:'高级餐桌', price:5000, tip:'每桌口碑 +1，满星后多收 3 币' },
-  { id:'bar', icon:'boba', name:'饮品柜台', price:8000, tip:'可搭售一杯库存饮品' },
-  { id:'case', icon:'cake', name:'甜品展示柜', price:12000, tip:'可搭售一份库存甜点' },
+  { id:'bar', category:'drink', icon:'boba', name:'饮品柜台', price:8000, tip:'可搭售一杯库存饮品' },
+  { id:'case', category:'sweet', icon:'cake', name:'甜品展示柜', price:12000, tip:'可搭售一份库存甜点' },
   { id:'kitchen', icon:'pot', name:'扩建厨房', price:20000, tip:'招牌菜单从 3 道扩到 6 道' },
   { id:'garden', icon:'planter', name:'花园露台', price:30000, tip:'加一桌露天座，口碑 +2', seat:'花园' },
   { id:'vip', icon:'crown', name:'贵宾包间', price:50000, tip:'加一桌贵宾座，主单收入 +50%', seat:'贵宾' },
   { id:'palace', icon:'starlight', name:'豪华餐厅', price:100000, tip:'星夜新装，主单收入 +10%' },
 ]
+const counters = facilities.filter(x=>x.category)
 const rates = [
-  { id:'cheap', name:'亲民', percent:90, seconds:4, minutes:3, tip:'九折 · 4 秒 · 口碑 +1' },
-  { id:'normal', name:'标准', percent:100, seconds:8, minutes:4, tip:'原价 · 8 秒' },
-  { id:'high', name:'精品', percent:120, seconds:15, minutes:5, tip:'加价 20% · 15 秒 · 不合口味少 1 口碑' },
+  { id:'cheap', name:'快捷服务', percent:90, seconds:4, minutes:3, tip:'九折 · 4 秒 · 口碑 +1' },
+  { id:'normal', name:'普通服务', percent:100, seconds:8, minutes:4, tip:'原价 · 8 秒' },
+  { id:'high', name:'精品服务', percent:120, seconds:15, minutes:5, tip:'加价 20% · 15 秒 · 不合口味少 1 口碑' },
 ]
 const rateOf = id => rates.find(r => r.id === id)
 const interval = rate => rateOf(rate).minutes * 60000
@@ -103,6 +104,12 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
         check(validList(builds,id=>facilities.some(x=>x.id === id)))
         c.builds = builds.slice()
       }
+      if (f.cafe.counterDay !== undefined) {
+        const {day,bar,case:dessert,income:earned} = f.cafe.counterDay
+        check(Number.isSafeInteger(day) && [bar,dessert,earned].every(v=>Number.isSafeInteger(v) && v >= 0))
+        check((!bar || has(c,'bar')) && (!dessert || has(c,'case')) && bar+dessert <= served && earned <= income)
+        c.counterDay = {day,bar,case:dessert,income:earned}
+      }
       if (tables !== undefined) {
         const size = seats(c).length
         check(Array.isArray(tables) && tables.length === size && (!dish || dish === tables[0].dish))
@@ -158,6 +165,10 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
           }
         }
         c.auto = {best,updated,elapsed,served:n,food,tips,sold:counts,due:due.slice(),reason}
+        if (auto.counterIncome !== undefined) {
+          check(Number.isSafeInteger(auto.counterIncome) && auto.counterIncome >= 0 && auto.counterIncome <= food)
+          c.auto.counterIncome = auto.counterIncome
+        }
       }
     }
     if (f.specials !== undefined) {
@@ -210,22 +221,20 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     const pay = Math.round(base * (100 + (zone === '贵宾' ? 50 : 0) + (has(c,'palace') ? 10 : 0))/100)
     const sides = []
     if (!preview && !eating && f.bag[r.id]) {
+      const auto = !!c.auto?.due.length
       const options = []
-      const left = id=>c.auto?.due.length ? available(f,c,id) : f.bag[id] || 0
-      if (guest.key === 'bear' && left(r.id) > 1) options.push(r)
-      for (const [id,cat] of [['bar','drink'],['case','sweet']]) {
-        if (has(c,id) && r.category !== cat) {
-          const choice = menu(f).filter(d=>d.category === cat && left(d.id)).sort((a,b)=>left(b.id)-left(a.id))[0]
-          if (choice) options.push(choice)
-        }
+      if (guest.key === 'bear' && (auto ? available(f,c,r.id) : f.bag[r.id]) > 1) options.push({dish:r})
+      for (const counter of counterStock(f,c,auto)) {
+        if (counter.category !== r.category && counter.dish) options.push(counter)
       }
-      // A guest may ask for one extra item. Rotate between available counters.
-      const d = options.length > 1 && guest.key !== 'bear' ? options[t.ticket % options.length] : options[0]
-      if (d) {
+      // Manual service offers every eligible pairing. Automatic service still picks just one.
+      const index = guest.key === 'bear' ? 0 : t.ticket % (options.length || 1)
+      const choices = auto && options.length ? [options[index]] : options
+      for (const {dish:d,id:counter,category} of choices) {
         const stacks = P.counts(f,d.id)
         if (d.id === r.id) stacks[grade]--
         const g = (best ? [3,2,1,0] : [0,1,2,3]).find(n=>stacks[n])
-        sides.push({id:d.id,label:d.label,grade:P.ranks[g],pay:P.value(d,g)+5})
+        sides.push({id:d.id,counter,kind:categories[category] || '同菜',label:d.label,grade:P.ranks[g],pay:P.value(d,g)+5})
       }
     }
     const bill = eating ? t.bill || 0 : 0
@@ -238,6 +247,23 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
   function available(f,c,id) {
     if (f.specials?.length && !f.specials.includes(id)) return 0
     return Math.max(0,(f.bag[id] || 0) - (c.keep?.[id] || 0))
+  }
+  function counterStock(f,c,auto) {
+    const owned = counters.filter(x=>has(c,x.id))
+    if (!owned.length) return []
+    const dishes = menu(f)
+    return owned.map(({id,category,name,icon})=>{
+      let count = 0, largest = 0, stock = 0, dish
+      for (const r of dishes) {
+        if (r.category !== category) continue
+        const qty = f.bag[r.id] || 0
+        stock += qty
+        const left = auto ? available(f,c,r.id) : qty
+        count += left
+        if (left > largest) { largest = left; dish = r }
+      }
+      return {id,category,name,icon,count,stock,dish}
+    })
   }
   function listStock(f,c) {
     return menu(f).filter(r=>available(f,c,r.id))
@@ -287,6 +313,14 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     add(f.fans,row.key,1)
     f.rep = Math.min(1000,(f.rep || 0)+row.gain)
     P.train(f,'trade',2)
+    if (side?.counter) {
+      // Use the serving time so overnight settlements land on the correct local date.
+      const day = P.today(now)
+      if (c.counterDay?.day !== day) c.counterDay = {day,bar:0,case:0,income:0}
+      c.counterDay[side.counter]++
+      c.counterDay.income += side.pay
+      if (c.auto?.due.length) c.auto.counterIncome = (c.auto.counterIncome || 0) + side.pay
+    }
     c.income += pay
     c.served++
     if (!positive(c.income) || !positive(c.served)) throw Error('Invalid cafe totals')
@@ -348,7 +382,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     return {running,selected,stock,canSell:stock.reduce((n,r)=>n+r.left,0),
       minutes:rateOf(c.rate || 'normal').minutes, best:a?.best, report:!!a, empty:a?.reason === 'empty',
       next:running ? Math.min(...a.due) : 0, served:a?.served || 0, sold, portions:sold.reduce((n,r)=>n+r.count,0),
-      food:a?.food || 0, tips:a?.tips || 0, total:(a?.food || 0)+(a?.tips || 0),
+      counterIncome:a?.counterIncome || 0, food:a?.food || 0, tips:a?.tips || 0, total:(a?.food || 0)+(a?.tips || 0),
       duration:shiftDuration(a,now) }
   }
   function cafeView(f,best,now=Date.now()) {
@@ -363,7 +397,11 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     }) : []
     const waiting = tables.filter(t=>!t.eating)
     const first = waiting[0] || tables[0]
-    return { ...first, shift, dish:c.dish, served:c.served, income:c.income, rug:c.rug, stars,
+    const daily = c.counterDay?.day === P.today(now) ? c.counterDay : {}
+    const stands = counterStock(f,c,true).map(({id,name,category,icon,count,stock})=>({
+      id,name,category,icon,stock,autoCount:count,sold:daily[id] || 0,
+    }))
+    return { ...first, shift, stands, counterIncome:daily.income || 0, dish:c.dish, served:c.served, income:c.income, rug:c.rug, stars,
       starText:'★'.repeat(stars)+'☆'.repeat(5-stars), rep:f.rep || 0, goal:starGoals[stars] || 0,
       decor, next:decorations[decor] || {}, cloth:f.bag.cloth || 0, wool:f.bag.wool || 0,
       deluxe:has(c,'palace'), bar:has(c,'bar'), display:has(c,'case'), fine:has(c,'fine'),
@@ -417,9 +455,9 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       f.specials = list.includes(id) ? list.filter(d=>d !== id) : [...list,id]
       action.note = '招牌菜单已更新，新客生效。'
     } else if (op === 'pricing') {
-      if (!rateOf(id)) return '请选择定价。'
+      if (!rateOf(id)) return '请选择服务档位。'
       c.rate = id
-      action.note = '新客按' + rateOf(id).name + '价点菜，已点单的桌不变。'
+      action.note = '新客使用' + rateOf(id).name + '，已点单的桌不变。'
     } else if (op === 'facility') {
       const next = facilities.find(x=>x.id === id)
       if (!next || has(c,id) || w.balance < next.price) return '请检查已建设施和余额。'
