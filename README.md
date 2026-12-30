@@ -346,6 +346,12 @@
 
 要在本地检查发布包，在没有 `_site/` 的目录执行 `node web/build-pages.cjs`。脚本不会覆盖已有目录，也不会修改 Git 分支或远程站点。需要回退时在 `web` 撤销有问题的提交，重新构建验证后推送。
 
-### Cloudflare Pages 备用站配置
+### Cloudflare Workers 备用站配置
+
+在已有的 `tuantuan-miniprogram` 项目中打开 Settings → Builds。生产分支选 `web`，根目录保持 `/`，构建命令为 `node web/build-pages.cjs`，部署命令为 `npx wrangler deploy --assets ./_site --name tuantuan-miniprogram`。仓库的 `wrangler.jsonc` 也已指定同一目录，使用默认的 `npx wrangler deploy` 同样可以发布构建好的静态文件。无需数据库或额外绑定。
+
+在 Deployments 核对最新提交和生产分支，打开正式网址确认离线就绪。换域名时需要手动迁移本机存档。已使用 Workers 的项目无需另建 Pages。
+
+### Cloudflare Pages 备用站配置（另一种方式）
 
 选择 Pages 的「Import an existing Git repository」，关联同一个 GitHub 仓库。生产分支选 `web`，框架选 None，根目录留空，构建命令填 `node web/build-pages.cjs`，输出目录填 `_site`。只发布该目录，预览分支可选 None。部署后在正式网址确认「离线已就绪」，断网重开验证。不同域名的存档互相独立，换站前先导出，导入会替换目标站已有进度。
