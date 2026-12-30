@@ -125,15 +125,17 @@ function bond(f, pen, now, points) {
 const machines = [
   { id: 'presser', family: 'fruitJam', name: '果酱机', price: 500, lv: 1, seconds: 120, recipes: [['berryfruit','strawberryJam'],['blueberry','blueberryJam'],['peach','peachJam'],['pineapple','pineappleJam'],['orange','orangeJam'],['apple','appleJam']] },
   { id: 'mill', name: '磨坊', price: 600, lv: 1, seconds: 90, recipes: [['wheat','flour']] },
-  { id: 'dairy', family: 'cheese', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','milkCheese'],['goatMilk','goatCheese'],['richMilk','richCheese'],['alpineMilk','alpineCheese']] },
+  { id: 'dairy', family: 'cheese', name: '奶酪机', price: 800, lv: 2, seconds: 180, recipes: [['milk','milkCheese'],['goatMilk','goatCheese'],['richMilk','richCheese']], retired: [['alpineMilk','alpineCheese']] },
   { id: 'loom', family: 'cloth', name: '织布机', price: 1000, lv: 2, seconds: 240, recipes: [['wool','cloth'],['fineWool','worsted'],['cashmere','cashmereCloth']] },
   { id: 'press', name: '榨油机', price: 1500, lv: 3, seconds: 300, recipes: [['corn','oil'],['truffle','truffleOil'],['whiteTruffle','whiteOil']] },
   { id: 'cask', name: '酿造桶', price: 2000, lv: 4, seconds: 420, recipes: [['grape','brew'],['apple','vinegar']] },
 ]
 // Older saves have unflavoured stock and jobs. Keep those IDs as the generic
 // ingredient keys. A specific flavour in a recipe only accepts that exact item.
+// Retired recipes still identify saved jobs and stock, but cannot be started.
+const knownRecipes = m => m.retired ? m.recipes.concat(m.retired) : m.recipes
 const families = Object.fromEntries(machines.filter(m => m.family).map(m =>
-  [m.family, [...new Set([m.family, ...m.recipes.map(pair => pair[1])])]]))
+  [m.family, [...new Set([m.family, ...knownRecipes(m).map(pair => pair[1])])]]))
 function stock(bag, id) {
   return families[id] ? families[id].reduce((n, key) => n + (bag[key] || 0), 0) : bag[id] || 0
 }
@@ -247,7 +249,7 @@ function process(w, action, now, byId) {
   } else if (op === 'cancelJob') {
     if (!Number.isInteger(slot) || slot < 1 || !jobs[slot] || jobs[slot-1].end <= now) return '只能撤回还在排队的任务。'
     const [removed] = jobs.splice(slot,1)
-    const raw = m.recipes.find(pair => pair[1] === removed.output)[0]
+    const raw = knownRecipes(m).find(pair => pair[1] === removed.output)[0]
     const saved = removed.end - jobs[slot-1].end
     for (let i = slot; i < jobs.length; i++) jobs[i].end -= saved
     change(f,raw,removed.grade,1)
@@ -386,7 +388,7 @@ function restore(source, f, byId) {
           const jobs = jobsFor(v)
           for (const [i, job] of jobs.entries()) {
             check(record(job) && job.queue === undefined && number(job.grade,3) && number(job.end))
-            check((i === 0 && m.family && job.output === m.family) || m.recipes.some(r => r[1] === job.output))
+            check((i === 0 && m.family && job.output === m.family) || knownRecipes(m).some(r => r[1] === job.output))
             if (i) check(job.end > jobs[i-1].end)
           }
           saveJobs(f,id,jobs.map(({output,grade,end}) => ({output,grade,end})))

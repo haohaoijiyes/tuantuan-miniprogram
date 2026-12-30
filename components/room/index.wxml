@@ -766,10 +766,11 @@
           </block>
           <view wx:if="{{oddsId === item.id}}" class="pen-odds">
             <view wx:for="{{item.oddsRows}}" wx:key="label" class="odds-row">
-              <view>{{item.label}} · 每种专属 {{item.chance}}%</view>
+              <view>{{item.label}} · {{item.chance ? '专属 ' + item.chance + '%' : '专属未解锁'}}</view>
               <view class="odds-grid"><view wx:for="{{item.odds}}" wx:key="label">{{item.label}}<view>{{item.percent}}%</view></view></view>
             </view>
-            <view>每份独立决定品质，含专属产物</view>
+            <view wx:if="{{item.noLegend}}">慢养或喂优良及以上作物可出传说</view>
+            <view wx:else>每份独立决定品质，含专属产物</view>
           </view>
           <view wx:if="{{item.stage !== 'empty'}}" class="growth">{{item.rounds === 3 ? '已长大 · 每次多收 1 份' : '成长 ' + item.rounds + '/3 · 收获 3 次长大'}}</view>
           <block wx:if="{{item.stage === 'empty'}}">
