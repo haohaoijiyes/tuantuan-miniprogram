@@ -2605,6 +2605,127 @@ test('restaurant hot specials earn six extra coins and the price stays on the ti
   assert.equal(wallet().balance,first.pay)
 })
 
+test('auto cafe respects reserves for extra portions, credits full receipts once, then pauses', t=>{
+  const game = garden(t,100)
+  const {room,act,wallet} = game
+  stockFarm(game,{bread:3,shake:3,cookie:8},{specials:['bread','shake'],
+    cafe:{served:0,income:0,dish:'',rug:false,builds:['bar','case']}})
+  room.goFarm(event({panel:'cafe'}))
+  for (const id of ['bread','shake']) {
+    act('reserve',id)
+    room.typeAmount({detail:{value:'2'}})
+    room.confirmDeal()
+  }
+  act('startAuto')
+  assert.equal(room.data.cafe.shift.canSell,2)
+  assert.equal(room.data.cafe.shift.running,true)
+  act('serve','shake')
+  assert.equal(wallet().balance,100)
+  t.mock.method(Math,'random',()=>0)
+  component.pageLifetimes.hide.call(room)
+  t.mock.timers.tick(240000)
+  assert.equal(wallet().balance,100)
+  component.pageLifetimes.show.call(room)
+  const {shift} = room.data.cafe
+  assert.equal(shift.served,2)
+  assert.equal(shift.portions,2)
+  assert.equal(shift.empty,true)
+  assert.equal(shift.running,false)
+  assert.ok(shift.tips > 0)
+  assert.equal(shift.food+shift.tips,shift.total)
+  assert.equal(wallet().ledger.income,shift.total)
+  assert.equal(wallet().farm.cafe.income,shift.total)
+  assert.equal(wallet().balance,100+shift.total)
+  assert.equal(wallet().farm.bag.bread,2)
+  assert.equal(wallet().farm.bag.shake,2)
+  assert.equal(wallet().farm.bag.cookie,8)
+  const saved = wallet()
+  room.resumeFarm()
+  act('startAuto')
+  assert.equal(wallet(),saved)
+  act('reserve','bread')
+  room.changeAmount(event({delta:'-9999'}))
+  room.confirmDeal()
+  assert.equal(room.data.cafe.shift.canSell,2)
+  act('startAuto')
+  act('closeCafe',room.data.cafe.dish)
+  assert.equal(room.data.cafe.shift.running,false)
+  assert.equal(wallet().farm.cafe.dish,'')
+})
+
+test('auto cafe settles during farming and in other tabs, keeps quality choice and protects single extra stock',t=>{
+  const game = garden(t)
+  const {room,page,act,wallet} = game
+  stockFarm(game,{bread:12,shake:4,cookie:8},{specials:['bread','shake'],grades:{bread:[0,1,1]},
+    cafe:{served:0,income:0,dish:'',rug:false,builds:['bar','case'],rate:'cheap'}})
+  room.goFarm(event({panel:'cafe'}))
+  act('reserve','shake')
+  room.typeAmount({detail:{value:'3'}})
+  room.confirmDeal()
+  room.toggleFarm(event({option:'best'}))
+  act('startAuto')
+  room.goFarm(event({panel:'land'}))
+  t.mock.timers.tick(179999)
+  assert.equal(wallet().farm.cafe.served,0)
+  t.mock.timers.tick(1)
+  assert.equal(wallet().farm.cafe.served,2)
+  assert.equal(wallet().farm.bag.shake,3)
+  assert.equal(wallet().farm.bag.bread,11)
+  assert.deepEqual(wallet().farm.grades.bread,[0,1,0])
+  page.switchTab('shop')
+  t.mock.timers.tick(180000)
+  assert.equal(wallet().farm.cafe.served,4)
+  assert.equal(wallet().farm.bag.shake,3)
+  assert.equal(wallet().farm.bag.bread,8) // bear added one bread
+  assert.equal(wallet().farm.bag.cookie,8)
+  assert.equal(wallet().farm.cafe.auto.sold.bread,4)
+  page.visitFarm()
+  room.goFarm(event({panel:'cafe'}))
+  act('stopAuto')
+  assert.equal(room.data.cafe.shift.running,false)
+  const before = wallet().balance
+  t.mock.timers.tick(180000)
+  assert.equal(wallet().balance,before)
+  act('serve',room.data.cafe.dish)
+  assert.ok(wallet().balance > before)
+})
+
+test('auto cafe caps a long absence at eight hours and preserves a valid resumable backup',t=>{
+  const game = garden(t)
+  const {room,wallet,act} = game
+  const {read} = require('../components/room/market')
+  stockFarm(game,{shake:2000},{specials:['shake'],rep:90,
+    cafe:{served:0,income:0,dish:'',rug:true,builds:['vip','garden','table','palace'],rate:'high'}})
+  room.goFarm(event({panel:'cafe'}))
+  act('startAuto')
+  const initial = wallet()
+  assert.deepEqual(read(initial),initial)
+  component.pageLifetimes.hide.call(room)
+  t.mock.timers.tick(12*3600000)
+  const write = wx.setStorageSync
+  wx.setStorageSync = ()=>{throw Error('full')}
+  room.updateWallet()
+  assert.equal(wallet(),initial)
+  wx.setStorageSync = write
+  component.pageLifetimes.show.call(room)
+  const paid = wallet()
+  assert.equal(paid.farm.cafe.served,5*96)
+  assert.equal(paid.farm.cafe.auto.elapsed,8*3600000)
+  assert.equal(paid.farm.cafe.auto.sold.shake,2000-paid.farm.bag.shake)
+  assert.equal(paid.farm.cafe.income,paid.balance)
+  assert.equal(paid.ledger.income,paid.balance)
+  assert.deepEqual(read(paid),paid)
+  room.refreshFarm()
+  assert.equal(wallet(),paid)
+  t.mock.timers.tick(300000)
+  assert.equal(wallet().farm.cafe.served,485)
+  for (const patch of [{due:[]},{due:[1,2,3,4,5]},{best:1},{sold:{wool:480}},{food:-1}]) {
+    const invalid = structuredClone(paid)
+    Object.assign(invalid.farm.cafe.auto,patch)
+    assert.throws(()=>read(invalid))
+  }
+})
+
 test('corrupt progress, impossible stock and invalid jobs never pass the wallet importer', t => {
   const { readFarm } = require('../components/room/farm')
   const { wallet } = garden(t)

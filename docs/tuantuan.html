@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fff1dc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.32.1</title>
+<title>团团和小狮子 V2.33.0</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -1512,159 +1512,208 @@ button::after { border: 0; }
           <button class="door rest" wx:else data-op="closeCafe" data-id="{{505}}" bindtap="farmAction">打烊</button>
         </div>
         <div class="cafe-switch">
-          <button data-option="lobby" bindtap="toggleFarm" aria-pressed="{{506}}">大厅 · {{507}} 桌</button>
+          <button data-option="lobby" bindtap="toggleFarm" aria-pressed="{{506}}">大厅 {{507}}桌</button>
           <button data-option="menu" bindtap="toggleFarm" aria-pressed="{{508}}">菜单 {{509}}/{{510}}</button>
-          <button data-option="upgrades" bindtap="toggleFarm" aria-pressed="{{511}}">餐厅建设</button>
+          <button class="auto-tab" data-option="auto" bindtap="toggleFarm" aria-pressed="{{511}}">自动营业</button>
+          <button data-option="upgrades" bindtap="toggleFarm" aria-pressed="{{512}}">建设</button>
         </div>
-        <wx-block wx:if="{{512}}">
-          <div class="farm-between service">
-            <button data-option="best" bindtap="toggleFarm" aria-pressed="{{513}}">{{514}}优先 ⇄</button>
-            <div>新客{{515}}价 · 随机小费</div>
+        <div wx:if="{{513}}" class="auto-sheet">
+          <div class="host-card">
+            <div class="host-heading">
+              <div class="host-lion">
+                <img class="layer" data-asset="/assets/room/lion.png" />
+                <img class="layer" data-asset="/assets/room/smile.png" />
+              </div>
+              <div>
+                <div class="host-name">{{514}}</div>
+                <div>{{515}}价 · 每桌 {{516}} 分钟接待 1 位</div>
+              </div>
+            </div>
+            <div wx:if="{{517}}" class="host-time">下次上菜 {{518}}　·　还可卖 {{519}} 份</div>
+            <div wx:else class="host-info">离开也能卖菜，每次离线最多结算 8 小时。各菜卖到保留数量就停，补货后可重新开启。</div>
+            <button wx:if="{{520}}" class="host-go stop" data-op="stopAuto" bindtap="farmAction">切回手动营业</button>
+            <button wx:elif="{{521}}" class="host-go" data-op="startAuto" bindtap="farmAction">开启自动营业 · 可售 {{522}} 份</button>
+            <button wx:else class="host-go" data-panel="cook" bindtap="goFarm">去厨房备菜 ›</button>
+          </div>
+          <div wx:if="{{523}}" class="host-report">
+            <div class="farm-between"><div class="farm-heading">{{524}}</div><div>{{525}}</div></div>
+            <div class="host-total"><div>接待 {{526}} 人 · 售出 {{527}} 份</div><div>+{{528}} 币</div></div>
+            <div class="farm-between"><div>餐费 {{529}} 币</div><div>小费 {{530}} 币</div></div>
+            <div wx:if="{{531}}" class="sold-dishes">
+              <div wx:for="{{532}}" wx:key="id"><img data-asset="/assets/room/{{533}}.png" />{{534}} ×{{535}}</div>
+            </div>
+            <div class="host-paid">{{536}}</div>
+          </div>
+          <div class="host-menu">
+            <div class="farm-between">
+              <div class="farm-heading">{{537}}</div>
+              <button wx:if="{{538}}" data-option="menu" bindtap="toggleFarm">设置菜单 ›</button>
+            </div>
+            <div class="host-info">{{539}}{{540}}</div>
+            <button class="host-grade" data-option="best" bindtap="toggleFarm" disabled="{{541}}">{{542}}{{543}} · 各品质都可能卖出</button>
+            <div wx:for="{{544}}" wx:key="id" class="mini-row">
+              <img class="seed-icon" data-asset="/assets/room/{{545}}.png" />
+              <div class="stock-name">{{546}}<div class="stock-info">库存 {{547}} · 可售 {{548}}</div></div>
+              <button class="stock-act" data-op="reserve" data-id="{{549}}" bindtap="farmAction" disabled="{{550}}">保留 {{551}}{{552}}</button>
+            </div>
+          </div>
+        </div>
+        <button wx:if="{{553}}" class="host-status" data-option="auto" bindtap="toggleFarm">
+          {{554}}　+{{555}} 币 · 小结 ›
+        </button>
+        <wx-block wx:if="{{556}}">
+          <div wx:if="{{557}}" class="farm-between service">
+            <button data-option="best" bindtap="toggleFarm" aria-pressed="{{558}}">{{559}}优先 ⇄</button>
+            <div>新客{{560}}价 · 随机小费</div>
           </div>
           <div class="seating">
-            <div wx:for="{{516}}" wx:key="num" class="place seat-{{517}} {{518}} {{519}}">
+            <div wx:for="{{561}}" wx:key="num" class="place seat-{{562}} {{563}} {{564}}">
               <div class="seat-art">
-                <div class="number">{{520}}{{521}}桌</div>
-                <div class="fave" wx:if="{{522}}">♥</div>
-                <img wx:if="{{523}}" class="diner-portrait" data-asset="/assets/room/diner-{{524}}.svg" />
-                <div class="round-table {{525}} {{526}}"></div>
-                <img class="dish-art" data-asset="/assets/room/{{527}}.png" />
+                <div class="number">{{565}}{{566}}桌</div>
+                <div class="fave" wx:if="{{567}}">♥</div>
+                <img wx:if="{{568}}" class="diner-portrait" data-asset="/assets/room/diner-{{569}}.svg" />
+                <div class="round-table {{570}} {{571}}"></div>
+                <img class="dish-art" data-asset="/assets/room/{{572}}.png" />
               </div>
-              <wx-block wx:if="{{528}}">
-                <div class="diner-name">{{529}}{{530}}</div>
-                <div class="diner-taste">{{531}}</div>
-                <div class="order-title">{{532}}{{533}}</div>
-                <div class="order-detail">{{534}}</div>
-                <div class="order-pay">{{535}}</div>
+              <wx-block wx:if="{{573}}">
+                <div class="diner-name">{{574}}{{575}}</div>
+                <div class="diner-taste">{{576}}</div>
+                <div class="order-title">{{577}}{{578}}</div>
+                <div class="order-detail">{{579}}</div>
+                <div class="order-pay">{{580}}</div>
                 <div class="cafe-actions">
-                  <button wx:if="{{536}}" class="change" data-option="pickDish" data-id="{{537}}" bindtap="toggleFarm">换菜</button>
-                  <button wx:if="{{538}}" class="eating-label" disabled="true">用餐中</button>
-                  <button wx:elif="{{539}}" class="serve-plate" data-op="serve" data-slot="{{540}}" data-date="{{541}}" data-id="{{542}}" bindtap="farmAction">上菜 ×1</button>
-                  <button wx:else class="serve-plate prep" data-panel="cook" data-store="{{543}}" data-focus="{{544}}" bindtap="goFarm">去做菜 ›</button>
+                  <div wx:if="{{581}}" class="eating-label">{{582}}</div>
+                  <wx-block wx:else>
+                    <button wx:if="{{583}}" class="change" data-option="pickDish" data-id="{{584}}" bindtap="toggleFarm">换菜</button>
+                    <button wx:if="{{585}}" class="eating-label" disabled="true">用餐中</button>
+                    <button wx:elif="{{586}}" class="serve-plate" data-op="serve" data-slot="{{587}}" data-date="{{588}}" data-id="{{589}}" bindtap="farmAction">上菜 ×1</button>
+                    <button wx:else class="serve-plate prep" data-panel="cook" data-store="{{590}}" data-focus="{{591}}" bindtap="goFarm">去做菜 ›</button>
+                  </wx-block>
                 </div>
-                <div wx:if="{{545}}" class="pairing">
-                  <div wx:if="{{546}}" class="empty-pair">{{547}}</div>
-                  <button wx:for="{{548}}" wx:key="id" class="side-sale" data-op="serve" data-input="{{549}}" data-date="{{550}}" data-slot="{{551}}" data-id="{{552}}" bindtap="farmAction">一起上 · +{{553}} 币<div>{{554}}{{555}} ×1</div></button>
+                <div wx:if="{{592}}" class="pairing">
+                  <div wx:if="{{593}}" class="empty-pair">{{594}}</div>
+                  <button wx:for="{{595}}" wx:key="id" class="side-sale" data-op="serve" data-input="{{596}}" data-date="{{597}}" data-slot="{{598}}" data-id="{{599}}" bindtap="farmAction">一起上 · +{{600}} 币<div>{{601}}{{602}} ×1</div></button>
                 </div>
               </wx-block>
               <div wx:else class="vacant">等客入座</div>
             </div>
           </div>
-          <div class="farm-help">{{556}}</div>
-          <div class="farm-help">累计收入 {{557}} 币{{558}}</div>
+          <div class="farm-help">{{603}}</div>
+          <div class="farm-help">累计收入 {{604}} 币{{605}}</div>
         </wx-block>
-        <div wx:if="{{559}}" class="menu-sheet">
-          <wx-block wx:if="{{560}}">
+        <button wx:if="{{606}}" class="host-status" data-op="stopAuto" bindtap="farmAction">切回手动营业后可修改 · 立即接手 ›</button>
+        <div wx:if="{{607}}" class="menu-sheet">
+          <wx-block wx:if="{{608}}">
             <div class="farm-heading">新客定价</div>
             <div class="cafe-switch prices">
-              <button wx:for="{{561}}" wx:key="id" data-op="pricing" data-id="{{562}}" aria-pressed="{{563}}" bindtap="farmAction">{{564}} {{565}}%</button>
+              <button wx:for="{{609}}" wx:key="id" disabled="{{610}}" data-op="pricing" data-id="{{611}}" aria-pressed="{{612}}" bindtap="farmAction">{{613}} {{614}}%</button>
             </div>
-            <div class="service-note">{{566}}。仅对新客生效，已点单的价格和用餐时间不变。</div>
+            <div class="service-note">手动 · {{615}}。自动 · 每桌 {{616}} 分钟。仅对新客生效，已点单的价格和用餐时间不变。</div>
             <div class="farm-heading">招牌菜单</div>
             <div class="service-note">每天 3 道热选，设为招牌后每单多赚 6 币。留空自动配菜。下方为普通品质起价。</div>
           </wx-block>
           <div wx:else class="change-info">
-            <div class="farm-heading">{{567}} 桌 · {{568}}</div>
-            <div>{{569}}价 · 选一道替换{{570}}。爱心代表合口味。</div>
+            <div class="farm-heading">{{617}} 桌 · {{618}}</div>
+            <div>{{619}}价 · 选一道替换{{620}}。爱心代表合口味。</div>
             <button data-option="lobby" bindtap="toggleFarm">‹ 返回大厅</button>
           </div>
-          <div wx:for="{{571}}" wx:key="id" class="mini-row">
-            <img class="seed-icon" data-asset="/assets/room/{{572}}.png" />
-            <div class="stock-name"><span wx:if="{{573}}" class="hot-label">{{574}}</span>{{575}}
-              <div wx:if="{{576}}" class="stock-info">{{577}}<div>{{578}}{{579}} 币 · 口碑 +{{580}}</div></div>
-              <div wx:else class="stock-info">{{581}} · 库存 {{582}} · {{583}} 币起</div>
+          <div wx:for="{{621}}" wx:key="id" class="mini-row">
+            <img class="seed-icon" data-asset="/assets/room/{{622}}.png" />
+            <div class="stock-name"><span wx:if="{{623}}" class="hot-label">{{624}}</span>{{625}}
+              <div wx:if="{{626}}" class="stock-info">{{627}}<div>{{628}}{{629}} 币 · 口碑 +{{630}}</div></div>
+              <div wx:else class="stock-info">{{631}} · 库存 {{632}} · {{633}} 币起</div>
             </div>
-            <button wx:if="{{584}}" class="stock-act" data-op="recommend" data-slot="{{585}}" data-date="{{586}}" data-id="{{587}}" bindtap="farmAction">推荐</button>
-            <button wx:else class="stock-act {{588}}" data-op="feature" data-id="{{589}}" bindtap="farmAction">{{590}}</button>
+            <button wx:if="{{634}}" class="stock-act" data-op="recommend" data-slot="{{635}}" data-date="{{636}}" data-id="{{637}}" bindtap="farmAction">推荐</button>
+            <button wx:else class="stock-act {{638}}" disabled="{{639}}" data-op="feature" data-id="{{640}}" bindtap="farmAction">{{641}}</button>
           </div>
         </div>
       </div>
-      <div wx:if="{{591}}">
-        <div wx:for="{{592}}" wx:key="id" class="stock-row facility">
-          <img class="stock-img" data-asset="/assets/room/{{593}}.png" />
-          <div class="stock-name">{{594}}<div class="stock-info">{{595}}</div></div>
-          <div wx:if="{{596}}" class="built">已建好</div>
-          <button wx:else class="stock-act selling" data-op="facility" data-id="{{597}}" bindtap="farmAction">{{598}} 币</button>
+      <div wx:if="{{642}}">
+        <div wx:for="{{643}}" wx:key="id" class="stock-row facility">
+          <img class="stock-img" data-asset="/assets/room/{{644}}.png" />
+          <div class="stock-name">{{645}}<div class="stock-info">{{646}}</div></div>
+          <div wx:if="{{647}}" class="built">已建好</div>
+          <button wx:else class="stock-act selling" disabled="{{648}}" data-op="facility" data-id="{{649}}" bindtap="farmAction">{{650}} 币</button>
         </div>
         <div class="stock-row cafe-upgrade">
           <img class="stock-img" data-asset="/assets/room/wool.png" aria-hidden="true" />
-          <div class="stock-name">羊毛桌布 <span class="stock-num">{{599}}</span>
-            <div class="stock-info">每桌多赚 2 枚 · 总收入 {{600}}</div>
+          <div class="stock-name">羊毛桌布 <span class="stock-num">{{651}}</span>
+            <div class="stock-info">每桌多赚 2 枚 · 总收入 {{652}}</div>
           </div>
-          <button wx:if="{{601}}" class="stock-act" data-op="weave" bindtap="farmAction">用 3 份织</button>
-          <button wx:if="{{602}}" class="stock-act" data-panel="ranch" bindtap="goFarm">去牧场 ›</button>
+          <button wx:if="{{653}}" class="stock-act" disabled="{{654}}" data-op="weave" bindtap="farmAction">用 3 份织</button>
+          <button wx:if="{{655}}" class="stock-act" data-panel="ranch" bindtap="goFarm">去牧场 ›</button>
         </div>
-        <div wx:if="{{603}}" class="stock-row">
+        <div wx:if="{{656}}" class="stock-row">
           <img class="stock-img" data-asset="/assets/room/cloth.png" />
-          <div class="stock-name">{{604}} · {{605}} 星
-            <div class="stock-info">羊毛布 {{606}}/{{607}} · 每桌口碑 +1</div>
+          <div class="stock-name">{{657}} · {{658}} 星
+            <div class="stock-info">羊毛布 {{659}}/{{660}} · 每桌口碑 +1</div>
           </div>
-          <button class="stock-act selling" data-op="decorate" bindtap="farmAction">布置 {{608}} 币</button>
+          <button class="stock-act selling" disabled="{{661}}" data-op="decorate" bindtap="farmAction">布置 {{662}} 币</button>
         </div>
         <div class="farm-help">每 5 位客人有一位美食家，每 10 位来的品鉴师想尝精品，餐厅四星后想尝传说。投其所好、上精品菜、升级装修都能提升口碑。三星与四星解锁隐藏食谱。</div>
       </div>
     </wx-block>
-    <div wx:if="{{609}}" class="pasture">
-      <button class="farm-toggle" data-option="feedBest" aria-pressed="{{610}}" bindtap="toggleFarm">喂养 · {{611}} ⇄</button>
+    <div wx:if="{{663}}" class="pasture">
+      <button class="farm-toggle" data-option="feedBest" aria-pressed="{{664}}" bindtap="toggleFarm">喂养 · {{665}} ⇄</button>
       <div class="farm-between ranch-tools">
         <button class="farm-btn alt" data-op="feedAll" bindtap="farmAction">全部免费喂食</button>
         <button class="farm-btn" data-op="collectAll" bindtap="farmAction">一键收取</button>
       </div>
       <div class="farm-between">
-        <div class="stock-info">新伙伴空位 {{612}} · 最多扩 3 栏</div>
-        <button wx:if="{{613}}" class="store-link" data-op="barn" bindtap="farmAction">扩一栏 {{614}} 币</button>
+        <div class="stock-info">新伙伴空位 {{666}} · 最多扩 3 栏</div>
+        <button wx:if="{{667}}" class="store-link" data-op="barn" bindtap="farmAction">扩一栏 {{668}} 币</button>
       </div>
-      <div wx:if="{{615}}" class="name-overlay" role="dialog" aria-label="取名字">
+      <div wx:if="{{669}}" class="name-overlay" role="dialog" aria-label="取名字">
         <div class="name-box">
           <div class="farm-heading">给伙伴取个名字</div>
-          <input class="pet-name" type="text" value="{{616}}" bindinput="nameAnimal" maxlength="8" aria-label="伙伴名字" placeholder="最多 8 个字" />
+          <input class="pet-name" type="text" value="{{670}}" bindinput="nameAnimal" maxlength="8" aria-label="伙伴名字" placeholder="最多 8 个字" />
           <div class="farm-between">
             <button class="farm-btn alt" data-option="name" bindtap="toggleFarm">取消</button>
             <button class="farm-btn" bindtap="saveAnimal">保存</button>
           </div>
         </div>
       </div>
-      <div wx:for="{{617}}" wx:key="id" class="pen pen-{{618}} pen-{{619}}">
-        <button class="pen-face {{620}}" data-animal="{{621}}" bindtap="petAnimal" hover-class="press" aria-label="摸摸{{622}}">
-          <img class="pen-art" data-asset="/assets/room/{{623}}.png" aria-hidden="true" />
-          <img class="pen-product" data-asset="/assets/room/{{624}}.png" aria-hidden="true" />
+      <div wx:for="{{671}}" wx:key="id" class="pen pen-{{672}} pen-{{673}}">
+        <button class="pen-face {{674}}" data-animal="{{675}}" bindtap="petAnimal" hover-class="press" aria-label="摸摸{{676}}">
+          <img class="pen-art" data-asset="/assets/room/{{677}}.png" aria-hidden="true" />
+          <img class="pen-product" data-asset="/assets/room/{{678}}.png" aria-hidden="true" />
         </button>
         <div class="pen-body">
           <div class="farm-between">
-            <div class="farm-heading">{{625}}</div>
-            <div class="pen-stock">库存 · {{626}} ×{{627}}</div>
+            <div class="farm-heading">{{679}}</div>
+            <div class="pen-stock">库存 · {{680}} ×{{681}}</div>
           </div>
-          <wx-block wx:if="{{628}}">
-            <div class="pen-love" role="img" aria-label="好感 {{629}} 点，已点亮 {{630}} 颗心，共 5 颗">
-              <img wx:for="{{631}}" wx:key="n" class="bond-heart {{632}}" data-asset="/assets/icons/heart.png" aria-hidden="true" />
-              <span>好感 {{633}}/24</span>
+          <wx-block wx:if="{{682}}">
+            <div class="pen-love" role="img" aria-label="好感 {{683}} 点，已点亮 {{684}} 颗心，共 5 颗">
+              <img wx:for="{{685}}" wx:key="n" class="bond-heart {{686}}" data-asset="/assets/icons/heart.png" aria-hidden="true" />
+              <span>好感 {{687}}/24</span>
             </div>
-            <div class="pen-detail">{{634}}</div>
+            <div class="pen-detail">{{688}}</div>
             <div class="care-tools">
-              <button data-option="name" data-id="{{635}}" bindtap="toggleFarm">取名</button>
-              <button data-op="brush" data-id="{{636}}" bindtap="farmAction">{{637}}</button>
-              <button wx:if="{{638}}" data-op="cuddle" data-id="{{639}}" bindtap="farmAction">抱抱</button>
+              <button data-option="name" data-id="{{689}}" bindtap="toggleFarm">取名</button>
+              <button data-op="brush" data-id="{{690}}" bindtap="farmAction">{{691}}</button>
+              <button wx:if="{{692}}" data-op="cuddle" data-id="{{693}}" bindtap="farmAction">抱抱</button>
             </div>
           </wx-block>
-          <div wx:if="{{640}}" class="growth">{{641}}</div>
-          <wx-block wx:if="{{642}}">
-            <div class="pen-info">喂食后 {{643}}收{{644}}</div>
-            <button class="pen-btn" data-op="adopt" data-id="{{645}}" bindtap="farmAction">{{646}}</button>
+          <div wx:if="{{694}}" class="growth">{{695}}</div>
+          <wx-block wx:if="{{696}}">
+            <div class="pen-info">喂食后 {{697}}收{{698}}</div>
+            <button class="pen-btn" data-op="adopt" data-id="{{699}}" bindtap="farmAction">{{700}}</button>
           </wx-block>
-          <wx-block wx:if="{{647}}">
-            <div class="pen-info">免费喂{{648}}，{{649}}产 {{650}} 份</div>
+          <wx-block wx:if="{{701}}">
+            <div class="pen-info">免费喂{{702}}，{{703}}产 {{704}} 份</div>
             <div class="farm-between">
-              <button class="pen-btn basic-feed" data-op="nurse" data-id="{{651}}" bindtap="farmAction">免费喂</button>
-              <button wx:if="{{652}}" class="pen-btn rich-feed" data-op="boost" data-id="{{653}}" bindtap="farmAction">喂{{654}} ×1</button>
-              <button wx:else class="pen-btn grow-feed" data-panel="land" data-sow="{{655}}" bindtap="goFarm">去种{{656}} ›</button>
+              <button class="pen-btn basic-feed" data-op="nurse" data-id="{{705}}" bindtap="farmAction">免费喂</button>
+              <button wx:if="{{706}}" class="pen-btn rich-feed" data-op="boost" data-id="{{707}}" bindtap="farmAction">喂{{708}} ×1</button>
+              <button wx:else class="pen-btn grow-feed" data-panel="land" data-sow="{{709}}" bindtap="goFarm">去种{{710}} ›</button>
             </div>
-            <div class="pen-detail">{{657}}{{658}} ×{{659}} · {{660}}产 {{661}} 份</div>
+            <div class="pen-detail">{{711}}{{712}} ×{{713}} · {{714}}产 {{715}} 份</div>
           </wx-block>
-          <wx-block wx:if="{{662}}">
-            <div class="pen-info">{{663}}{{664}}{{665}} 后可收{{666}} ×{{667}}</div>
-            <div class="pen-track"><div class="pen-progress" style="width:{{668}}%"></div></div>
+          <wx-block wx:if="{{716}}">
+            <div class="pen-info">{{717}}{{718}}{{719}} 后可收{{720}} ×{{721}}</div>
+            <div class="pen-track"><div class="pen-progress" style="width:{{722}}%"></div></div>
           </wx-block>
-          <button wx:if="{{669}}" class="pen-btn collect" data-op="collect" data-id="{{670}}" bindtap="farmAction">{{671}} ×{{672}}</button>
+          <button wx:if="{{723}}" class="pen-btn collect" data-op="collect" data-id="{{724}}" bindtap="farmAction">{{725}} ×{{726}}</button>
         </div>
       </div>
       <div class="farm-help">饲料品质越高，本轮越容易产出高品质牧产。领养时有一颗心，每 6 点好感多一颗。三心能抱抱，满心有机会收获专属产物。每天最多加 3 点，养殖 5 级后加 4 点。</div>
@@ -1673,37 +1722,37 @@ button::after { border: 0; }
         <button class="farm-btn" data-panel="cook" bindtap="goFarm">去厨房做饭 ›</button>
       </div>
     </div>
-    <wx-block wx:if="{{673}}">
+    <wx-block wx:if="{{727}}">
       <div class="garden-bed">
         <div class="farm-between">
           <div class="farm-heading">我的田地</div>
-          <div class="fertilizer"><img data-asset="/assets/room/feed.png" aria-hidden="true" />催熟肥 ×{{674}}</div>
+          <div class="fertilizer"><img data-asset="/assets/room/feed.png" aria-hidden="true" />催熟肥 ×{{728}}</div>
         </div>
         <div class="farm-between current-seed">
-          <div class="seed-packet"><img data-asset="/assets/room/{{675}}.png" aria-hidden="true" /></div>
+          <div class="seed-packet"><img data-asset="/assets/room/{{729}}.png" aria-hidden="true" /></div>
           <div class="stock-name">
-            <div class="seed-summary">{{676}}种子
-              <div class="crop-stock"><img data-asset="/assets/room/{{677}}.png" aria-hidden="true" />库存 {{678}}</div>
+            <div class="seed-summary">{{730}}种子
+              <div class="crop-stock"><img data-asset="/assets/room/{{731}}.png" aria-hidden="true" />库存 {{732}}</div>
             </div>
-            <div class="stock-info">{{679}}</div>
+            <div class="stock-info">{{733}}</div>
           </div>
-          <button wx:if="{{680}}" class="stock-act selling" data-op="restock" data-id="{{681}}" bindtap="farmAction">补种子 · {{682}} 币</button>
+          <button wx:if="{{734}}" class="stock-act selling" data-op="restock" data-id="{{735}}" bindtap="farmAction">补种子 · {{736}} 币</button>
         </div>
         <div class="quality-bar">
-          <div class="fertilizer"><img data-asset="/assets/room/enrich.png" aria-hidden="true" />品质肥 ×{{683}}</div>
-          <button wx:if="{{684}}" class="auto-enrich" data-option="rich" aria-pressed="{{685}}" bindtap="toggleFarm">播种自动施肥 {{686}}</button>
+          <div class="fertilizer"><img data-asset="/assets/room/enrich.png" aria-hidden="true" />品质肥 ×{{737}}</div>
+          <button wx:if="{{738}}" class="auto-enrich" data-option="rich" aria-pressed="{{739}}" bindtap="toggleFarm">播种自动施肥 {{740}}</button>
           <button wx:else class="store-link" data-panel="fair" data-store="tools" bindtap="goFarm">去买品质肥 ›</button>
         </div>
         <div class="rich-hint">点作物可单独施肥 · 仅本轮有效</div>
         <div class="fields">
-          <div wx:for="{{687}}" wx:key="slot" class="plot-box plot-{{688}}" data-slot="{{689}}">
-            <button class="plot-main" data-op="{{690}}" data-slot="{{691}}" bindtap="farmAction" aria-label="{{692}}">
-              <div class="plot-name">{{693}}</div>
+          <div wx:for="{{741}}" wx:key="slot" class="plot-box plot-{{742}}" data-slot="{{743}}">
+            <button class="plot-main" data-op="{{744}}" data-slot="{{745}}" bindtap="farmAction" aria-label="{{746}}">
+              <div class="plot-name">{{747}}</div>
               <div class="soil"></div>
-              <img class="plot-icon" data-asset="/assets/room/{{694}}.png" aria-hidden="true" />
-              <div class="plot-clock">{{695}}</div>
+              <img class="plot-icon" data-asset="/assets/room/{{748}}.png" aria-hidden="true" />
+              <div class="plot-clock">{{749}}</div>
             </button>
-            <button class="plot-text" data-op="{{696}}" data-slot="{{697}}" bindtap="farmAction">{{698}}</button>
+            <button class="plot-text" data-op="{{750}}" data-slot="{{751}}" bindtap="farmAction">{{752}}</button>
           </div>
         </div>
         <div class="farm-between plot-actions">
@@ -1715,200 +1764,202 @@ button::after { border: 0; }
           <button data-op="enrichAll" bindtap="farmAction"><img data-asset="/assets/room/enrich.png" aria-hidden="true" />一键品质肥</button>
           <button data-op="fertilizeAll" bindtap="farmAction"><img data-asset="/assets/room/feed.png" aria-hidden="true" />一键催熟</button>
         </div>
-        <button wx:if="{{699}}" class="expand-land" data-op="expand" bindtap="farmAction">＋ 扩建一块地 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{700}}</button>
+        <button wx:if="{{753}}" class="expand-land" data-op="expand" bindtap="farmAction">＋ 扩建一块地 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{754}}</button>
       </div>
       <div class="seed-card">
         <div class="farm-between">
           <div class="farm-heading">选种子</div>
           <button class="store-link" data-panel="fair" data-store="tools" bindtap="goFarm">种子和肥料 ›</button>
         </div>
-        <div wx:for="{{701}}" wx:key="label" class="seed-section">
-          <div class="seed-title">{{702}}</div>
+        <div wx:for="{{755}}" wx:key="label" class="seed-section">
+          <div class="seed-title">{{756}}</div>
           <div class="seed-rack seed-shop">
-            <div wx:for="{{703}}" wx:key="id" class="seed-tile {{704}}">
-              <button class="seed {{705}}" data-seed="{{706}}" aria-pressed="{{707}}" disabled="{{708}}" bindtap="chooseSeed">
-                <div class="seed-packet"><img data-asset="/assets/room/{{709}}.png" aria-hidden="true" /></div>
-                <div>{{710}}</div>
-                <div class="seed-time">{{711}}</div>
-                <div class="seed-count">{{712}}</div>
-                <div class="crop-stock {{713}}"><img wx:if="{{714}}" data-asset="/assets/room/{{715}}.png" aria-hidden="true" />库存 {{716}}</div>
+            <div wx:for="{{757}}" wx:key="id" class="seed-tile {{758}}">
+              <button class="seed {{759}}" data-seed="{{760}}" aria-pressed="{{761}}" disabled="{{762}}" bindtap="chooseSeed">
+                <div class="seed-packet"><img data-asset="/assets/room/{{763}}.png" aria-hidden="true" /></div>
+                <div>{{764}}</div>
+                <div class="seed-time">{{765}}</div>
+                <div class="seed-count">{{766}}</div>
+                <div class="crop-stock {{767}}"><img wx:if="{{768}}" data-asset="/assets/room/{{769}}.png" aria-hidden="true" />库存 {{770}}</div>
               </button>
-              <button wx:if="{{717}}" class="seed-buy" data-op="restock" data-id="{{718}}" aria-label="购买{{719}}种子，每袋{{720}}币" bindtap="farmAction">买 {{721}} 币</button>
-              <div wx:else class="seed-status">{{722}}</div>
+              <button wx:if="{{771}}" class="seed-buy" data-op="restock" data-id="{{772}}" aria-label="购买{{773}}种子，每袋{{774}}币" bindtap="farmAction">买 {{775}} 币</button>
+              <div wx:else class="seed-status">{{776}}</div>
             </div>
           </div>
         </div>
-        <div class="farm-help">浇水快 1/3。日常收 2 份，慢养收 3 份，每份品质独立。黄瓜收 2 轮，葡萄和蜜桃收 3 轮。每轮成熟前可施 1 袋品质肥，✦ 表示本轮已施肥。浇水后可催熟，{{723}}慢养、稀有作物或本轮施过品质肥的作物不能催熟。</div>
+        <div class="farm-help">浇水快 1/3。日常收 2 份，慢养收 3 份，每份品质独立。黄瓜收 2 轮，葡萄和蜜桃收 3 轮。每轮成熟前可施 1 袋品质肥，✦ 表示本轮已施肥。浇水后可催熟，{{777}}慢养、稀有作物或本轮施过品质肥的作物不能催熟。</div>
       </div>
       <div class="seed-card breed-card">
         <div class="farm-heading">稀有育种</div>
         <div class="stock-info">优先用精品，只有用到传说才会再确认。</div>
-        <div wx:for="{{724}}" wx:key="id" class="mini-row">
-          <div class="seed-packet"><img data-asset="/assets/room/{{725}}.png" aria-hidden="true" /></div>
-          <div class="stock-name">{{726}}种子<div class="stock-info">{{727}}</div></div>
-          <button class="stock-act" data-op="breed" data-id="{{728}}" bindtap="farmAction" disabled="{{729}}">{{730}}</button>
+        <div wx:for="{{778}}" wx:key="id" class="mini-row">
+          <div class="seed-packet"><img data-asset="/assets/room/{{779}}.png" aria-hidden="true" /></div>
+          <div class="stock-name">{{780}}种子<div class="stock-info">{{781}}</div></div>
+          <button class="stock-act" data-op="breed" data-id="{{782}}" bindtap="farmAction" disabled="{{783}}">{{784}}</button>
         </div>
       </div>
     </wx-block>
-    <div wx:if="{{731}}" class="lion-order">
+    <div wx:if="{{785}}" class="lion-order">
       <div class="farm-heading">小狮子的心愿单</div>
-      <img class="order-icon" data-asset="/assets/room/{{732}}.png" aria-hidden="true" />
-      <div class="order-name">想要{{733}} ×{{734}}</div>
-      <button wx:if="{{735}}" class="store-link" data-panel="{{736}}" data-sow="{{737}}" data-focus="{{738}}" data-store="{{739}}" bindtap="goFarm">{{740}} ›</button>
-      <div class="reward-line">{{741}}　报酬 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{742}}</div>
+      <img class="order-icon" data-asset="/assets/room/{{786}}.png" aria-hidden="true" />
+      <div class="order-name">想要{{787}} ×{{788}}</div>
+      <button wx:if="{{789}}" class="store-link" data-panel="{{790}}" data-sow="{{791}}" data-focus="{{792}}" data-store="{{793}}" bindtap="goFarm">{{794}} ›</button>
+      <div class="reward-line">{{795}}　报酬 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{796}}</div>
       <div class="farm-between">
-        <button class="farm-btn alt" data-op="skip" data-id="{{743}}" bindtap="farmAction">免费换单</button>
-        <button class="farm-btn" data-op="deliver" data-id="{{744}}" bindtap="farmAction">交给小狮子</button>
+        <button class="farm-btn alt" data-op="skip" data-id="{{797}}" bindtap="farmAction">免费换单</button>
+        <button class="farm-btn" data-op="deliver" data-id="{{798}}" bindtap="farmAction">交给小狮子</button>
       </div>
     </div>
-    <div wx:if="{{745}}">
+    <div wx:if="{{799}}">
       <div class="farm-heading">每日委托 · 零点更新</div>
-      <div wx:for="{{746}}" wx:key="id" class="stock-row">
-        <img class="stock-img" data-asset="/assets/room/{{747}}.png" />
-        <div class="stock-name">{{748}} · {{749}}
-          <div class="stock-info">{{750}} · {{751}}</div>
-          <div wx:if="{{752}}" class="stock-info">交付 {{753}}</div>
-          <div class="stock-info">{{754}}</div>
-          <button wx:if="{{755}}" class="stack-link" data-panel="{{756}}" data-focus="{{757}}" data-sow="{{758}}" bindtap="goFarm">{{759}} ›</button>
+      <div wx:for="{{800}}" wx:key="id" class="stock-row">
+        <img class="stock-img" data-asset="/assets/room/{{801}}.png" />
+        <div class="stock-name">{{802}} · {{803}}
+          <div class="stock-info">{{804}} · {{805}}</div>
+          <div wx:if="{{806}}" class="stock-info">交付 {{807}}</div>
+          <div class="stock-info">{{808}}</div>
+          <button wx:if="{{809}}" class="stack-link" data-panel="{{810}}" data-focus="{{811}}" data-sow="{{812}}" bindtap="goFarm">{{813}} ›</button>
         </div>
-        <button class="stock-act selling" data-op="submit" data-id="{{760}}" data-date="{{761}}" disabled="{{762}}" bindtap="farmAction">{{763}}</button>
+        <button class="stock-act selling" data-op="submit" data-id="{{814}}" data-date="{{815}}" disabled="{{816}}" bindtap="farmAction">{{817}}</button>
       </div>
     </div>
-    <div wx:if="{{764}}" class="cookbook">
+    <div wx:if="{{818}}" class="cookbook">
       <div class="farm-between">
-        <div class="farm-heading">料理图鉴 · {{765}}/{{766}}</div>
-        <button class="store-link" data-panel="cafe" bindtap="goFarm">{{767}} ›</button>
+        <div class="farm-heading">料理图鉴 · {{819}}/{{820}}</div>
+        <button class="store-link" data-panel="cafe" bindtap="goFarm">{{821}} ›</button>
       </div>
       <div class="stock-info">按本次用料预估，利润为成品售价减原料卖价。做满 3 / 8 份升星，上菜每升一星多赚 2 币。</div>
-      <div class="waiting-dish" wx:if="{{768}}">{{769}}</div>
+      <div class="waiting-dish" wx:if="{{822}}">{{823}}</div>
     </div>
-    <div wx:if="{{770}}" class="farm-between shops {{771}}">
-      <button wx:for="{{772}}" wx:key="id" class="store {{773}}" data-store="{{774}}" bindtap="goFarm">{{775}}</button>
+    <div wx:if="{{824}}" class="farm-between shops {{825}}">
+      <button wx:for="{{826}}" wx:key="id" class="store {{827}}" data-store="{{828}}" bindtap="goFarm">{{829}}</button>
     </div>
-    <div wx:if="{{776}}" class="farm-help">这里还没有物品，去农场收获或到集市补货吧。</div>
-    <div wx:if="{{777}}" class="farm-help">暂时没有能做的菜，点「全部」看看缺哪些食材。</div>
-    <div wx:for="{{778}}" wx:key="id" class="stock-row {{779}} {{780}}">
-      <div class="stock-img {{781}}"><img class="flavor-{{782}}" data-asset="/assets/room/{{783}}.png" aria-hidden="true" /></div>
-      <div class="stock-name">{{784}} <span wx:if="{{785}}" class="stock-num">{{786}}{{787}}</span>
-        <div wx:if="{{788}}" class="dish-rating">{{789}}</div>
-        <div class="stock-info">{{790}}</div>
-        <button wx:if="{{791}}" class="stack-link" data-option="stack" data-id="{{792}}" bindtap="toggleFarm">{{793}} ›</button>
-        <div wx:if="{{794}}" class="stock-info">{{795}}解锁</div>
-        <div wx:if="{{796}}" class="quality-quote">{{797}} · 卖 {{798}} 币<div>原料 {{799}} · 利润 +{{800}}</div></div>
-        <div wx:elif="{{801}}" class="stock-info">基价 {{802}} · 上菜 {{803}} 起</div>
+    <div wx:if="{{830}}" class="farm-help">这里还没有物品，去农场收获或到集市补货吧。</div>
+    <div wx:if="{{831}}" class="farm-help">暂时没有能做的菜，点「全部」看看缺哪些食材。</div>
+    <div wx:for="{{832}}" wx:key="id" class="stock-row {{833}} {{834}}">
+      <div class="stock-img {{835}}"><img class="flavor-{{836}}" data-asset="/assets/room/{{837}}.png" aria-hidden="true" /></div>
+      <div class="stock-name">{{838}} <span wx:if="{{839}}" class="stock-num">{{840}}{{841}}</span>
+        <div wx:if="{{842}}" class="dish-rating">{{843}}</div>
+        <div class="stock-info">{{844}}</div>
+        <button wx:if="{{845}}" class="stack-link" data-option="stack" data-id="{{846}}" bindtap="toggleFarm">{{847}} ›</button>
+        <div wx:if="{{848}}" class="stock-info">{{849}}解锁</div>
+        <div wx:if="{{850}}" class="quality-quote">{{851}} · 卖 {{852}} 币<div>原料 {{853}} · 利润 +{{854}}</div></div>
+        <div wx:elif="{{855}}" class="stock-info">基价 {{856}} · 上菜 {{857}} 起</div>
       </div>
-      <button wx:if="{{804}}" class="stock-act selling" data-op="sell" data-id="{{805}}" bindtap="farmAction">卖 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{806}}</button>
-      <button wx:if="{{807}}" class="stock-act" data-op="use" data-id="{{808}}" bindtap="farmAction">{{809}}</button>
-      <button wx:if="{{810}}" class="stock-act selling" data-op="buy" data-id="{{811}}" bindtap="farmAction">买 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{812}}</button>
-      <button wx:if="{{813}}" class="stock-act" data-panel="bag" data-store="decor" bindtap="goFarm">去背包</button>
-      <button wx:if="{{814}}" class="stock-act batch-cook" data-op="batch" data-id="{{815}}" bindtap="farmAction">批量</button>
-      <button wx:if="{{816}}" class="stock-act cook-now" data-op="cook" data-id="{{817}}" bindtap="farmAction">制作</button>
-      <button wx:if="{{818}}" class="stock-act shortage" data-panel="{{819}}" data-focus="{{820}}" data-sow="{{821}}" bindtap="goFarm">{{822}} ›</button>
+      <button wx:if="{{858}}" class="stock-act selling" data-op="sell" data-id="{{859}}" bindtap="farmAction">卖 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{860}}</button>
+      <button wx:if="{{861}}" class="stock-act" data-op="use" data-id="{{862}}" bindtap="farmAction">{{863}}</button>
+      <button wx:if="{{864}}" class="stock-act selling" data-op="buy" data-id="{{865}}" bindtap="farmAction">买 <img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{866}}</button>
+      <button wx:if="{{867}}" class="stock-act" data-panel="bag" data-store="decor" bindtap="goFarm">去背包</button>
+      <button wx:if="{{868}}" class="stock-act batch-cook" data-op="batch" data-id="{{869}}" bindtap="farmAction">批量</button>
+      <button wx:if="{{870}}" class="stock-act cook-now" data-op="cook" data-id="{{871}}" bindtap="farmAction">制作</button>
+      <button wx:if="{{872}}" class="stock-act shortage" data-panel="{{873}}" data-focus="{{874}}" data-sow="{{875}}" bindtap="goFarm">{{876}} ›</button>
     </div>
   </wx-block>
 </div>
-  <div wx:if="{{823}}" class="deal-overlay" role="dialog" aria-modal="true" aria-label="{{824}}">
+  <div wx:if="{{877}}" class="deal-overlay" role="dialog" aria-modal="true" aria-label="{{878}}">
     <div class="deal-box usage-sheet">
       <div class="farm-between">
-        <img class="stock-img flavor-{{825}}" data-asset="/assets/room/{{826}}.png" />
-        <div class="farm-heading">{{827}}</div>
+        <img class="stock-img flavor-{{879}}" data-asset="/assets/room/{{880}}.png" />
+        <div class="farm-heading">{{881}}</div>
         <button class="guide-close" data-option="stack" bindtap="toggleFarm" aria-label="关闭">×</button>
       </div>
-      <div class="usage-source">{{828}}</div>
-      <div class="stock-info" wx:if="{{829}}">{{830}}</div>
-      <div class="usage-stacks" wx:if="{{831}}">
-        <div wx:for="{{832}}" wx:key="*this">{{833}}</div>
+      <div class="usage-source">{{882}}</div>
+      <div class="stock-info" wx:if="{{883}}">{{884}}</div>
+      <div class="usage-stacks" wx:if="{{885}}">
+        <div wx:for="{{886}}" wx:key="*this">{{887}}</div>
       </div>
       <div class="guide-links">
-        <button wx:for="{{834}}" wx:key="label" data-panel="{{835}}" data-focus="{{836}}" data-sow="{{837}}" bindtap="goFarm">{{838}} ›</button>
+        <button wx:for="{{888}}" wx:key="label" data-panel="{{889}}" data-focus="{{890}}" data-sow="{{891}}" bindtap="goFarm">{{892}} ›</button>
       </div>
     </div>
   </div>
-  <div wx:if="{{839}}" class="deal-overlay" role="dialog" aria-modal="true" aria-label="{{840}}">
+  <div wx:if="{{893}}" class="deal-overlay" role="dialog" aria-modal="true" aria-label="{{894}}">
     <div class="deal-box">
-      <wx-block wx:if="{{841}}">
+      <wx-block wx:if="{{895}}">
         <div class="showcase">
-          <div wx:if="{{842}}" class="try-bunny">
+          <div wx:if="{{896}}" class="try-bunny">
             <img class="layer" data-asset="/assets/room/bunny.png" />
-            <img wx:if="{{843}}" class="layer" data-asset="/assets/room/{{844}}.png" />
-            <img wx:if="{{845}}" class="layer" data-asset="/assets/room/{{846}}.png" />
+            <img wx:if="{{897}}" class="layer" data-asset="/assets/room/{{898}}.png" />
+            <img wx:if="{{899}}" class="layer" data-asset="/assets/room/{{900}}.png" />
             <img class="layer" data-asset="/assets/room/eyes.png" />
           </div>
-          <div wx:if="{{847}}" class="try-kitty">
-            <img class="layer" data-asset="/assets/room/bed-{{848}}.png" />
+          <div wx:if="{{901}}" class="try-kitty">
+            <img class="layer" data-asset="/assets/room/bed-{{902}}.png" />
             <div class="cat-shape">
               <img class="layer" data-asset="/assets/room/kitty-tail.png" />
               <img class="layer" data-asset="/assets/room/kitty.png" />
               <img class="paw paw-left" data-asset="/assets/room/kitty-paw.png" />
               <img class="paw paw-right" data-asset="/assets/room/kitty-paw.png" />
-              <img class="layer" data-asset="/assets/room/collar-{{849}}.png" />
+              <img class="layer" data-asset="/assets/room/collar-{{903}}.png" />
               <img class="layer" data-asset="/assets/room/kitty-face.png" />
               <img class="layer" data-asset="/assets/room/kitty-eyes.png" />
             </div>
           </div>
-          <div wx:if="{{850}}" class="try-room">
-            <img class="layer" data-asset="/assets/room/{{851}}.png" />
-            <img class="try-piece" data-asset="/assets/room/{{852}}.png" />
+          <div wx:if="{{904}}" class="try-room">
+            <img class="layer" data-asset="/assets/room/{{905}}.png" />
+            <img class="try-piece" data-asset="/assets/room/{{906}}.png" />
           </div>
-          <img wx:if="{{853}}" class="try-kitty" data-asset="/assets/room/{{854}}.png" />
+          <img wx:if="{{907}}" class="try-kitty" data-asset="/assets/room/{{908}}.png" />
         </div>
-        <div class="try-tier">{{855}}{{856}}{{857}}</div>
+        <div class="try-tier">{{909}}{{910}}{{911}}</div>
       </wx-block>
-      <div wx:if="{{858}}" class="stock-img {{859}}"><img class="flavor-{{860}}" data-asset="/assets/room/{{861}}.png" aria-hidden="true" /></div>
-      <div class="farm-heading">{{862}}</div>
-      <div wx:if="{{863}}" class="crop-care">
-        <div class="stock-info">剩余 {{864}} · {{865}} · {{866}} · 品质肥剩 {{867}} 袋</div>
-        <button wx:if="{{868}}" class="care-water" data-choice="water" bindtap="chooseCare">浇水</button>
+      <div wx:if="{{912}}" class="stock-img {{913}}"><img class="flavor-{{914}}" data-asset="/assets/room/{{915}}.png" aria-hidden="true" /></div>
+      <div class="farm-heading">{{916}}</div>
+      <div wx:if="{{917}}" class="crop-care">
+        <div class="stock-info">剩余 {{918}} · {{919}} · {{920}} · 品质肥剩 {{921}} 袋</div>
+        <button wx:if="{{922}}" class="care-water" data-choice="water" bindtap="chooseCare">浇水</button>
         <div class="care-option">
-          <div>{{869}}</div>
-          <div class="stock-info">施肥后每份收成有 {{870}} 概率为传说</div>
+          <div>{{923}}</div>
+          <div class="stock-info">施肥后每份收成有 {{924}} 概率为传说</div>
           <div class="stock-info">本轮施肥后不能催熟</div>
-          <button wx:if="{{871}}" data-choice="enrich" bindtap="chooseCare"><img data-asset="/assets/room/enrich.png" aria-hidden="true" />施品质肥 · 1 袋</button>
-          <button wx:if="{{872}}" data-panel="fair" data-store="tools" bindtap="goFarm">去买品质肥 ›</button>
+          <button wx:if="{{925}}" data-choice="enrich" bindtap="chooseCare"><img data-asset="/assets/room/enrich.png" aria-hidden="true" />施品质肥 · 1 袋</button>
+          <button wx:if="{{926}}" data-panel="fair" data-store="tools" bindtap="goFarm">去买品质肥 ›</button>
         </div>
-        <div wx:if="{{873}}" class="stock-info">{{874}}</div>
-        <button wx:if="{{875}}" class="care-ripen" data-choice="fertilize" bindtap="chooseCare"><img data-asset="/assets/room/feed.png" aria-hidden="true" />催熟 · {{876}} 袋 ›</button>
+        <div wx:if="{{927}}" class="stock-info">{{928}}</div>
+        <button wx:if="{{929}}" class="care-ripen" data-choice="fertilize" bindtap="chooseCare"><img data-asset="/assets/room/feed.png" aria-hidden="true" />催熟 · {{930}} 袋 ›</button>
         <button class="care-close" bindtap="cancelDeal">返回菜园</button>
       </div>
-      <div wx:if="{{877}}" class="batch-info">剩余 {{878}} · {{879}}</div>
-      <div wx:if="{{880}}" class="batch-info">
-        <div class="farm-heading">{{881}} 块地 · 用 {{882}} 袋催熟肥</div>
-        <div class="{{883}}">现有 {{884}} 袋 · {{885}} 袋</div>
-        <button class="skip-soon" aria-pressed="{{886}}" bindtap="toggleSkipSoon">{{887}} 跳过不足 30 秒的作物（{{888}} 块）</button>
-        <div wx:if="{{889}}">{{890}}</div>
-        <div wx:elif="{{891}}">可单独催熟，或去集市补货。</div>
-        <div class="stock-info">每块地单独计算，{{892}}催熟只收普通品质。</div>
+      <div wx:if="{{931}}" class="batch-info">剩余 {{932}} · {{933}}</div>
+      <div wx:if="{{934}}" class="batch-info">
+        <div class="farm-heading">{{935}} 块地 · 用 {{936}} 袋催熟肥</div>
+        <div class="{{937}}">现有 {{938}} 袋 · {{939}} 袋</div>
+        <button class="skip-soon" aria-pressed="{{940}}" bindtap="toggleSkipSoon">{{941}} 跳过不足 30 秒的作物（{{942}} 块）</button>
+        <div wx:if="{{943}}">{{944}}</div>
+        <div wx:elif="{{945}}">可单独催熟，或去集市补货。</div>
+        <div class="stock-info">每块地单独计算，{{946}}催熟只收普通品质。</div>
       </div>
-      <div wx:if="{{893}}" class="batch-info">只给尚未成熟且本轮未施肥的作物施肥。本轮施肥后不能催熟，只扣实际用掉的袋数。</div>
-      <div wx:if="{{894}}" class="stock-info">每袋 {{895}} 币 · 已有 {{896}} 袋{{897}}</div>
-      <div wx:if="{{898}}" class="try-hint">{{899}}</div>
-      <div wx:if="{{900}}">
+      <div wx:if="{{947}}" class="batch-info">只给尚未成熟且本轮未施肥的作物施肥。本轮施肥后不能催熟，只扣实际用掉的袋数。</div>
+      <div wx:if="{{948}}" class="stock-info">每袋 {{949}} 币 · 已有 {{950}} 袋{{951}}</div>
+      <div wx:if="{{952}}" class="try-hint">{{953}}</div>
+      <div wx:if="{{954}}">
         <div class="care-tools grade-options">
-          <button data-grade="-1" aria-pressed="{{901}}" bindtap="chooseGrade">低到高</button>
-          <button wx:for="{{902}}" wx:key="g" data-grade="{{903}}" aria-pressed="{{904}}" bindtap="chooseGrade">{{905}}</button>
+          <button data-grade="-1" aria-pressed="{{955}}" bindtap="chooseGrade">低到高</button>
+          <button wx:for="{{956}}" wx:key="g" data-grade="{{957}}" aria-pressed="{{958}}" bindtap="chooseGrade">{{959}}</button>
         </div>
-        <div class="stock-info">{{906}}</div>
+        <div class="stock-info">{{960}}</div>
       </div>
-      <wx-block wx:if="{{907}}">
+      <wx-block wx:if="{{961}}">
         <div class="quantity">
           <button class="adjust" data-delta="-1" bindtap="changeAmount" aria-label="减少一份">−</button>
-          <input class="amount" type="text" inputmode="numeric" autocomplete="off" aria-label="数量" value="{{908}}" bindinput="typeAmount" />
+          <input class="amount" type="text" inputmode="numeric" autocomplete="off" aria-label="数量" value="{{962}}" bindinput="typeAmount" />
           <button class="adjust" data-delta="1" bindtap="changeAmount" aria-label="增加一份">＋</button>
         </div>
         <div class="farm-between shortcuts">
           <button data-delta="-10" bindtap="changeAmount">−10</button>
           <button data-delta="10" bindtap="changeAmount">+10</button>
-          <button data-delta="99" bindtap="changeAmount">最大</button>
+          <button wx:if="{{963}}" data-delta="-9999" bindtap="changeAmount">清零</button>
+          <button wx:else data-delta="99" bindtap="changeAmount">最大</button>
         </div>
-        <div class="amount-note {{909}}" role="status">{{910}}</div>
+        <div class="amount-note {{964}}" role="status">{{965}}</div>
       </wx-block>
-      <div wx:if="{{911}}" class="batch-info">{{912}}</div>
-      <div wx:if="{{913}}" class="quality-quote">{{914}}</div>
-      <div class="reward-line" wx:if="{{915}}">余额 {{916}}　{{917}}<img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{918}}</div>
-      <div wx:if="{{919}}" class="farm-between">
+      <div wx:if="{{966}}" class="batch-info">库存 {{967}} 份。仅限制小狮子自动营业，填 0 可全部出售。</div>
+      <div wx:if="{{968}}" class="batch-info">{{969}}</div>
+      <div wx:if="{{970}}" class="quality-quote">{{971}}</div>
+      <div class="reward-line" wx:if="{{972}}">余额 {{973}}　{{974}}<img class="farm-coin" data-asset="/assets/room/luoluo.png" aria-hidden="true" />{{975}}</div>
+      <div wx:if="{{976}}" class="farm-between">
         <button class="farm-btn alt" bindtap="cancelDeal">取消</button>
-        <button wx:if="{{920}}" class="farm-btn alt" disabled="disabled">{{921}}</button>
-        <button wx:else class="farm-btn accept {{922}}" disabled="{{923}}" aria-disabled="{{924}}" bindtap="confirmDeal">确认{{925}}</button>
+        <button wx:if="{{977}}" class="farm-btn alt" disabled="disabled">{{978}}</button>
+        <button wx:else class="farm-btn accept {{979}}" disabled="{{980}}" aria-disabled="{{981}}" bindtap="confirmDeal">确认{{982}}</button>
       </div>
     </div>
   </div>
@@ -3286,6 +3337,30 @@ button::after { border: 0; }
 .flavor-orangeJam { filter:hue-rotate(30deg) brightness(1.16); }
 .flavor-appleJam { filter:hue-rotate(75deg) brightness(1.15); }
 .flavor-alpineCheese { filter:brightness(1.18) saturate(.45); }
+
+/* Lion's service shift */
+.cafe-switch .auto-tab { color:#99541e; }
+.host-card, .host-report, .host-menu { padding:0.22rem 0.25rem; margin-bottom:0.22rem; border-radius:0.32rem; background:#fffcf3; border:0.02rem solid #ebcd9c; font-size:0.25rem; line-height:0.38rem; }
+.host-card { background:linear-gradient(145deg,#fff5ce,#ffe0ac); border-color:#eebb7e; box-shadow:0 0.06rem #f4dab3; }
+.host-heading, .host-total, .sold-dishes, .sold-dishes view { display:flex; align-items:center; }
+.host-lion { position:relative; width:1.08rem; height:1.26rem; margin:-0.2rem 0.22rem 0 0; }
+.host-name { font-size:0.34rem; line-height:0.54rem; font-weight:700; }
+.host-info { margin:0.1rem 0 0.16rem; font-size:0.24rem; color:#76492f; }
+.host-go, .host-status, .host-grade { width:100%; border-radius:0.26rem; line-height:0.78rem; font-size:0.27rem; font-weight:bold; }
+.host-go { color:#fffdf3; background:#33715c; box-shadow:0 0.05rem #255341; margin-bottom:0.06rem; }
+.host-go.stop { background:#fff7e8; box-shadow:0 0.04rem #e0ae6b; color:#7d4221; }
+.host-time { font-weight:bold; margin:0.18rem 0; color:#336244; text-align:center; }
+.host-report { background:#eff8e8; border-color:#c4dbba; color:#41624c; }
+.host-total { justify-content:space-between; border-top:0.02rem dashed #b8d0ac; margin:0.14rem 0 0.07rem; padding-top:0.12rem; font-weight:bold; }
+.host-total view:last-child { font-size:0.32rem; color:#266244; }
+.sold-dishes { margin:0.14rem 0; flex-wrap:wrap; gap:0.1rem; }
+.sold-dishes view { padding:0.05rem 0.13rem; background:#fffef5; border-radius:0.18rem; font-size:0.23rem; }
+.sold-dishes img { width:0.46rem; height:0.46rem; margin-right:0.06rem; }
+.host-paid { text-align:center; font-size:0.22rem; }
+.host-menu .farm-between button { color:#9b4a1e; font-size:0.25rem; line-height:0.58rem; font-weight:bold; }
+.host-grade, .host-status { background:#dff2e3; color:#326048; font-size:0.25rem; line-height:0.68rem; }
+.host-status { margin-bottom:0.16rem; }
+.cafe-actions .eating-label { font-size:0.25rem; font-weight:bold; line-height:0.74rem; border-radius:0.24rem; }
 </style></template>
 <script type="module">
     'use strict'
@@ -4719,11 +4794,13 @@ const facilities = [
   { id:'palace', icon:'starlight', name:'豪华餐厅', price:100000, tip:'星夜新装，主单收入 +10%' },
 ]
 const rates = [
-  { id:'cheap', name:'亲民', percent:90, seconds:4, tip:'九折 · 4 秒 · 口碑 +1' },
-  { id:'normal', name:'标准', percent:100, seconds:8, tip:'原价 · 8 秒' },
-  { id:'high', name:'精品', percent:120, seconds:15, tip:'加价 20% · 15 秒 · 不合口味少 1 口碑' },
+  { id:'cheap', name:'亲民', percent:90, seconds:4, minutes:3, tip:'九折 · 4 秒 · 口碑 +1' },
+  { id:'normal', name:'标准', percent:100, seconds:8, minutes:4, tip:'原价 · 8 秒' },
+  { id:'high', name:'精品', percent:120, seconds:15, minutes:5, tip:'加价 20% · 15 秒 · 不合口味少 1 口碑' },
 ]
 const rateOf = id => rates.find(r => r.id === id)
+const interval = rate => rateOf(rate).minutes * 60000
+const offlineLimit = 8 * 3600000
 const categories = { drink:'饮品', meal:'主食', sweet:'甜点' }
 const guests = [
   ['duck','小鸭阿黄','drink','嘎！下次还要坐窗边！'],
@@ -4828,6 +4905,38 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
           return row
         })
       }
+      const {keep,auto} = f.cafe
+      if (keep !== undefined) {
+        check(keep && typeof keep === 'object' && !Array.isArray(keep))
+        c.keep = {}
+        for (const [id,n] of Object.entries(keep)) {
+          check(allowed.has(id) && positive(n) && n <= 9999)
+          c.keep[id] = n
+        }
+      }
+      if (auto !== undefined) {
+        const {best,updated,elapsed,served:n,food,tips,sold,due,reason} = auto
+        check(typeof best === 'boolean' && [updated,elapsed,n,food,tips].every(v=>Number.isSafeInteger(v) && v >= 0))
+        check(n <= served && food + tips <= income && Array.isArray(due) && ['', 'manual','empty','closed'].includes(reason))
+        check(sold && typeof sold === 'object' && !Array.isArray(sold))
+        const counts = {}
+        let sum = 0
+        for (const [id,count] of Object.entries(sold)) {
+          check(allowed.has(id) && positive(count))
+          counts[id] = count
+          sum += count
+        }
+        check(sum >= n && sum <= 2*n)
+        if (reason) check(!due.length)
+        else {
+          check(dish && tables && due.length === tables.length)
+          for (const t of c.tables) {
+            const at = due[t.seat]
+            check(positive(at) && at > updated && at >= (t.until || 0) && at <= updated+interval(t.rate)+15000)
+          }
+        }
+        c.auto = {best,updated,elapsed,served:n,food,tips,sold:counts,due:due.slice(),reason}
+      }
     }
     if (f.specials !== undefined) {
       check(validList(f.specials,id=>allowed.has(id)) && f.specials.length <= capacity(farm.cafe || {}))
@@ -4840,9 +4949,9 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       return group[Math.abs(P.today(now)) % group.length]?.id
     }).filter(Boolean)
   }
-  function choose(f,c,ticket,seat,now,best) {
-    const list = menu(f), hot = popular(list,now), rate = c.rate || 'normal'
-    const choices = f.specials?.length ? list.filter(r=>f.specials.includes(r.id)) : list
+  function choose(f,c,ticket,seat,now,best,stock,rate=c.rate || 'normal') {
+    const list = menu(f), hot = popular(list,now)
+    const choices = stock || (f.specials?.length ? list.filter(r=>f.specials.includes(r.id)) : list)
     const pref = preference(visitor(ticket),rating(f))
     const score = r => (f.bag[r.id] ? 20 : portions(r,f) ? 10 : 0) +
       (pref.likes(r,P.pick(f,r.id,best) || 0,rate) ? 4 : 0) +
@@ -4880,10 +4989,11 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     const sides = []
     if (!preview && !eating && f.bag[r.id]) {
       const options = []
-      if (guest.key === 'bear' && f.bag[r.id] > 1) options.push(r)
+      const left = id=>c.auto?.due.length ? available(f,c,id) : f.bag[id] || 0
+      if (guest.key === 'bear' && left(r.id) > 1) options.push(r)
       for (const [id,cat] of [['bar','drink'],['case','sweet']]) {
         if (has(c,id) && r.category !== cat) {
-          const choice = menu(f).filter(d=>d.category === cat && f.bag[d.id]).sort((a,b)=>f.bag[b.id]-f.bag[a.id])[0]
+          const choice = menu(f).filter(d=>d.category === cat && left(d.id)).sort((a,b)=>left(b.id)-left(a.id))[0]
           if (choice) options.push(choice)
         }
       }
@@ -4902,9 +5012,128 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       dish:r.id, label:r.label, category:r.category, count:f.bag[r.id] || 0, grade:P.ranks[grade], rateName:rate.name,
       taste:pref.text, hot:t.hot, visits, likes, gain, premium, chef, level, pay, sides, bill, tip, gradeIndex:grade }
   }
+  // Both the main dish and any extra portion must come from the delegated menu.
+  function available(f,c,id) {
+    if (f.specials?.length && !f.specials.includes(id)) return 0
+    return Math.max(0,(f.bag[id] || 0) - (c.keep?.[id] || 0))
+  }
+  function listStock(f,c) {
+    return menu(f).filter(r=>available(f,c,r.id))
+  }
+  function finishShift(c,now,reason) {
+    const a = c.auto
+    a.elapsed += Math.max(0,now-a.updated)
+    a.updated = Math.max(a.updated,now)
+    a.reason = reason
+    a.due = []
+  }
+  // Replacing a sold-out dish never changes a seated guest's rate or deadline.
+  function matchStock(f,c,now) {
+    const a = c.auto
+    if (!a?.due.length) return
+    const list = listStock(f,c)
+    if (!list.length) return finishShift(c,now,'empty')
+    for (const t of c.tables) {
+      if (!available(f,c,t.dish)) {
+        const replacement = choose(f,c,t.ticket,t.seat,now,a.best,list,t.rate)
+        t.dish = replacement.dish
+        t.hot = replacement.hot
+      }
+    }
+    c.dish = c.tables[0].dish
+  }
+  function startShift(f,c,now,best) {
+    if (!listStock(f,c).length) return '可售库存为 0，请先备菜或调整保留数量。'
+    c.tables = orders(f,c,now,best)
+    const due = []
+    for (const t of c.tables) due[t.seat] = Math.max(t.until || 0,now) + interval(t.rate)
+    c.auto = {best:!!best,updated:now,elapsed:0,served:0,food:0,tips:0,sold:{},due,reason:''}
+    matchStock(f,c,now)
+    return ''
+  }
+  function serveOrder(f,w,c,slot,row,side,now,best) {
+    const t = c.tables[slot]
+    const id = t.dish
+    P.take(f,id,1,best)
+    if (side) P.take(f,side.id,1,best)
+    const bill = row.pay + (side?.pay || 0)
+    const tier = rollTip(tipChance(row,row.gradeIndex,rating(f)))
+    const tipPercent = tier?.percent || 0
+    const tip = tipAmount(bill,tipPercent)
+    const pay = bill + tip
+    if (!f.fans) f.fans = {}
+    add(f.fans,row.key,1)
+    f.rep = Math.min(1000,(f.rep || 0)+row.gain)
+    P.train(f,'trade',2)
+    c.income += pay
+    c.served++
+    if (!positive(c.income) || !positive(c.served)) throw Error('Invalid cafe totals')
+    w.balance += pay
+    const next = choose(f,c,c.served+c.tables.length,t.seat,now,best)
+    c.tables.splice(slot,1)
+    if (t.legacy) next.lastLegacy = true
+    c.tables.push({...next,until:now+rateOf(t.rate).seconds*1000,last:t.ticket,meal:id,bill,tipPercent})
+    c.dish = c.tables[0].dish
+    return {bill,tip,pay,tier,tipPercent}
+  }
+  // Resolve in chronological order, using the same prices, stock, tips and rewards as manual play.
+  function settleAuto(w,now) {
+    const f = w.farm, c = f?.cafe, a = c?.auto
+    if (!a?.due.length) return false
+    const first = Math.min(...a.due)
+    if (now < first) return false
+    const through = Math.min(now,a.updated + offlineLimit)
+    matchStock(f,c,first)
+    while (a.due.length) {
+      const at = Math.min(...a.due)
+      if (at > through) break
+      const seat = a.due.indexOf(at)
+      const slot = c.tables.findIndex(t=>t.seat === seat)
+      const t = c.tables[slot]
+      const row = quote(f,c,t,a.best,at)
+      const side = row.sides[0]
+      const {bill,tip} = serveOrder(f,w,c,slot,row,side,at,a.best)
+      a.food += bill
+      a.tips += tip
+      a.served++
+      add(a.sold,t.dish,1)
+      if (side) add(a.sold,side.id,1)
+      a.due[seat] = at + interval(c.rate || 'normal')
+      f.traded = true
+      matchStock(f,c,at)
+    }
+    if (a.due.length) {
+      a.elapsed += through-a.updated
+      a.updated = now
+      // Discard time beyond the cap so reopening cannot settle the same absence twice.
+      if (now > through) a.due = a.due.map(at=>at+(now-through))
+    }
+    if (!positive(++f.rev)) throw Error('Invalid farm revision')
+    return true
+  }
+  function shiftDuration(a,now) {
+    const elapsed = a ? a.elapsed + (a.due.length ? Math.max(0,now-a.updated) : 0) : 0
+    const hours = Math.floor(elapsed/3600000)
+    return (hours ? hours + '小时' : '') + Math.floor(elapsed/60000)%60 + '分'
+  }
+  function shiftView(f,c,now) {
+    const a = c.auto
+    const running = !!a?.due.length
+    const selected = !!f.specials?.length
+    const stock = menu(f).filter(r=>selected ? f.specials.includes(r.id) : f.bag[r.id] || c.keep?.[r.id])
+      .map(r=>({id:r.id,name:r.label,count:f.bag[r.id] || 0,keep:c.keep?.[r.id] || 0,left:available(f,c,r.id)}))
+    const sold = Object.entries(a?.sold || {}).map(([id,count])=>({id,name:byId(id).label,count}))
+    return {running,selected,stock,canSell:stock.reduce((n,r)=>n+r.left,0),
+      minutes:rateOf(c.rate || 'normal').minutes, best:a?.best, report:!!a, empty:a?.reason === 'empty',
+      next:running ? Math.min(...a.due) : 0, served:a?.served || 0, sold, portions:sold.reduce((n,r)=>n+r.count,0),
+      food:a?.food || 0, tips:a?.tips || 0, total:(a?.food || 0)+(a?.tips || 0),
+      duration:shiftDuration(a,now) }
+  }
   function cafeView(f,best,now=Date.now()) {
     const c = f.cafe || newCafe(), stars = rating(f), decor = f.decorLevel || 0
     const zones = seats(c)
+    const shift = shiftView(f,c,now)
+    if (shift.running) best = shift.best
     const tables = c.dish ? orders(f,c,now,best).map((t,slot)=>{
       const row = quote(f,c,t,best,now)
       row.sides = row.sides.map(d=>({...d,slot,dish:t.dish,ticket:t.ticket}))
@@ -4912,7 +5141,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     }) : []
     const waiting = tables.filter(t=>!t.eating)
     const first = waiting[0] || tables[0]
-    return { ...first, dish:c.dish, served:c.served, income:c.income, rug:c.rug, stars,
+    return { ...first, shift, dish:c.dish, served:c.served, income:c.income, rug:c.rug, stars,
       starText:'★'.repeat(stars)+'☆'.repeat(5-stars), rep:f.rep || 0, goal:starGoals[stars] || 0,
       decor, next:decorations[decor] || {}, cloth:f.bag.cloth || 0, wool:f.bag.wool || 0,
       deluxe:has(c,'palace'), bar:has(c,'bar'), display:has(c,'case'), fine:has(c,'fine'),
@@ -4944,7 +5173,22 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     const {op,id,best,slot=0,date,input} = action
     const c = f.cafe || newCafe()
     if (c.dish && !c.tables) c.tables = orders(f,c,now,best)
-    if (op === 'feature') {
+    if (c.auto?.due.length && !['stopAuto','closeCafe'].includes(op)) return '请先切回手动营业。'
+    if (op === 'startAuto') {
+      const error = startShift(f,c,now,best)
+      if (error) return error
+      action.note = '小狮子接手啦，离开后也会营业。'
+    } else if (op === 'stopAuto') {
+      if (!c.auto?.due.length) return '小狮子已经休息啦。'
+      finishShift(c,now,'manual')
+      action.note = '已切回手动营业，收入已到账。'
+    } else if (op === 'reserve') {
+      if (!menu(f).some(r=>r.id === id) || !Number.isInteger(action.qty) || action.qty < 0 || action.qty > 9999) return '保留数量无效。'
+      if (!c.keep) c.keep = {}
+      if (action.qty) c.keep[id] = action.qty
+      else delete c.keep[id]
+      action.note = byId(id).label + '自动营业保留 ' + action.qty + ' 份。'
+    } else if (op === 'feature') {
       if (!menu(f).some(r=>r.id === id)) return '请先解锁这道菜。'
       const list = f.specials || []
       if (!list.includes(id) && list.length >= capacity(c)) return '菜单已满，先取消一道吧。'
@@ -4978,6 +5222,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       c.dish = c.tables[0].dish
     } else if (op === 'closeCafe') {
       if (!c.dish || id !== c.dish) return '餐厅状态已更新。'
+      if (c.auto?.due.length) finishShift(c,now,'closed')
       c.dish = ''
     } else {
       const t = c.tables?.[slot]
@@ -4994,28 +5239,10 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
         const row = quote(f,c,t,best,now)
         const side = row.sides.find(d=>d.id === input)
         if (input && !side) return '加点库存已变化。'
-        P.take(f,id,1,best)
-        if (side) P.take(f,side.id,1,best)
-        const bill = row.pay + (side?.pay || 0)
-        const tier = rollTip(tipChance(row,row.gradeIndex,rating(f)))
-        const tipPercent = tier?.percent || 0
-        const tip = tipAmount(bill,tipPercent)
-        const pay = bill + tip
-        if (!f.fans) f.fans = {}
-        add(f.fans,row.key,1)
-        f.rep = Math.min(1000,(f.rep || 0)+row.gain)
-        P.train(f,'trade',2)
+        const {bill,tip,pay,tier,tipPercent} = serveOrder(f,w,c,slot,row,side,now,best)
         const detail = tier ? '餐费 ' + bill + ' · ' + tier.name + ' ' + tipPercent + '%（+' + tip + '）' :
           '「' + (row.likes ? row.review : '谢谢招待～') + '」'
         action.note = row.name + ' ' + detail + ' 合计 +' + pay + ' 币 · 口碑 +' + row.gain
-        c.income += pay
-        c.served++
-        if (!positive(c.income) || !positive(c.served)) throw Error('Invalid cafe totals')
-        w.balance += pay
-        const next = choose(f,c,c.served+c.tables.length,t.seat,now,best)
-        c.tables.splice(slot,1)
-        if (t.legacy) next.lastLegacy = true
-        c.tables.push({...next,until:now+rateOf(t.rate).seconds*1000,last:t.ticket,meal:id,bill,tipPercent})
       }
       c.dish = c.tables[0].dish
     }
@@ -5027,7 +5254,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     f.cafe = c
     return ''
   }
-  return {restoreCafe,cafeView,menuRows,recommendations,runCafe,rating}
+  return {restoreCafe,cafeView,menuRows,recommendations,runCafe,rating,settleAuto,matchStock,shiftDuration}
 }
  })(restaurant)
     const farm = { exports: {} }
@@ -5512,7 +5739,7 @@ const menu = f => cookbook.filter(r => !locked(f, r))
 const portions = (r, f) => Math.min(99, ...Object.entries(r.need).map(([id, n]) => Math.floor(P.stock(f.bag,id) / n)),
   r.grade ? P.counts(f,'snowBerry').slice(r.grade).reduce((a,b) => a+b,0) : 99)
 const quality = n => n >= 8 ? 3 : n >= 3 ? 2 : 1
-const {rating,restoreCafe,cafeView,menuRows,recommendations,runCafe} = require('./restaurant')({P,byId,menu,portions,quality,add,positive})
+const {rating,restoreCafe,cafeView,menuRows,recommendations,runCafe,settleAuto,matchStock,shiftDuration} = require('./restaurant')({P,byId,menu,portions,quality,add,positive})
 
 // Use the live recipe tables for bag links, including generic jam and cheese.
 function guideFor(item,f) {
@@ -5679,7 +5906,7 @@ function groupSeeds(choices) {
 
 const data = {
   ripeningRule, best: false, richNext: false, richStock: 0, skills: [], machines: [], tickets: [], atlas: [], menuRows: [], breeds: [],
-  guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, menuOpen: false, targetTable:{}, decorOpen: false,
+  guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, autoOpen:false, menuOpen: false, targetTable:{}, decorOpen: false,
   feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], landReady: false, ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
   cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
   plots: [], farmRows: [], farmToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
@@ -5695,6 +5922,8 @@ function view(f, panel, shop, previous, slow, best, seed, feedBest, focus) {
   const ready = herd.some(a => a.stage === 'ready')
   const tip = tabs.find(t => t.id === panel).tip || ''
   const seedChoices = crops.map(c => seedInfo(f,c,slow))
+  const cafe = cafeView(f,best,now)
+  cafe.shift.countdown = clock(Math.max(0,Math.ceil((cafe.shift.next-now)/1000)))
   return {
     skills: panel === 'journal' ? P.skillRows(f) : [],
     atlas: panel === 'journal' ? [...crops, ...ranchProducts.map(byId), ...crafted]
@@ -5709,7 +5938,7 @@ function view(f, panel, shop, previous, slow, best, seed, feedBest, focus) {
     tickets: panel === 'order' ? ticketRows(f,now) : [],
     menuRows: panel === 'cafe' ? menuRows(f,now) : [],
     barnCost:barnPrices[f.barn || 0] || 0, freePens:slots(f), richStock:f.bag.enrich || 0,
-    cafe: cafeView(f,best,now), learned: learned(f),
+    cafe, learned: learned(f),
     farmTip: panel === 'ranch' && ready ? '有新鲜的收获啦，点金色按钮收进背包。' : tip,
     stores: filters[panel] || [],
     animals: herd, landReady: landReady(f,now), ranchReady: ready,
@@ -5842,7 +6071,7 @@ function apply(w, action, now) {
     w.balance -= price
     f.barn = (f.barn || 0) + 1
     action.note = '新栏位已开放，挑一位新伙伴吧！'
-  } else if (['openCafe','closeCafe','serve','swapDish','weave','decorate','feature','recommend','pricing','facility'].includes(op)) {
+  } else if (['openCafe','closeCafe','serve','swapDish','weave','decorate','feature','recommend','pricing','facility','startAuto','stopAuto','reserve'].includes(op)) {
     const error = runCafe(f, w, action, now)
     if (error) return error
   } else if (['sowAll', 'waterAll', 'harvestAll'].includes(op)) {
@@ -5972,6 +6201,7 @@ function apply(w, action, now) {
   } else return '请重新选择。'
   if (!Number.isSafeInteger(w.balance)) throw Error('Invalid balance')
   if (['sell', 'deliver', 'expand', 'serve'].includes(op) || (op === 'buy' && item.price > 0)) f.traded = true
+  if (f.cafe?.auto?.due.length) matchStock(f,f.cafe,now)
   if (!positive(++f.rev)) throw Error('Invalid farm revision')
   return ''
 }
@@ -6042,7 +6272,7 @@ const methods = {
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
   openFarm() {
-    this.setData({ mode: 'farm', feedBest:false, best:false, richNext:false, menuOpen:false, targetTable:{}, decorOpen:false, nameId:'', guide:{}, focus:'', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
+    this.setData({ mode: 'farm', feedBest:false, best:false, richNext:false, autoOpen:false,menuOpen:false, targetTable:{}, decorOpen:false, nameId:'', guide:{}, focus:'', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
     this.resumeFarm()
   },
   resumeFarm() {
@@ -6086,6 +6316,14 @@ const methods = {
     const { cafe, farmPanel } = this.data
     if (farmPanel === 'cafe' || farmPanel === 'cook') {
       let changed = false, arrived = false
+      if (farmPanel === 'cafe' && cafe.shift.running) {
+        const left = clock(Math.max(0,Math.ceil((cafe.shift.next-now)/1000)))
+        if (left !== cafe.shift.countdown) {
+          cafe.shift.countdown = left
+          cafe.shift.duration = shiftDuration(this.farmSave.cafe.auto,now)
+          changed = true
+        }
+      }
       for (const table of cafe.tables) if (table.eating) {
         const left = Math.ceil((table.until-now)/1000)
         if (left <= 0) arrived = true
@@ -6147,7 +6385,7 @@ const methods = {
     const choices = filters[target] || []
     if (store && !choices.some(t => t.id === store)) return
     if (this.data.farmPanel === 'outing' && target !== 'outing') this.clearOuting()
-    const patch = { farmPanel: target, guide:{}, focus, nameId:'', menuOpen:false, targetTable:{}, decorOpen:focus === 'decor', store: store || (choices.length ? choices[0].id : 'all'),
+    const patch = { farmPanel: target, guide:{}, focus, nameId:'', autoOpen:false,menuOpen:false, targetTable:{}, decorOpen:focus === 'decor', store: store || (choices.length ? choices[0].id : 'all'),
       farmNote: '', farmToast: '', farmRows: [], deal: data.deal, tasting: '' }
     if (target === 'land' && crops.some(c => c.id === seed)) {
       patch.seed = seed
@@ -6173,17 +6411,18 @@ const methods = {
       this.setData({ guide:item && this.farmSave.bag[id] ? guideFor(item,this.farmSave) : {} })
     }
     if (option === 'rich') this.setData({ richNext:!this.data.richNext, farmNote:this.data.richNext ? '接下来播种不使用品质肥。' : '接下来播种每块地使用 1 袋品质肥，用完自动关闭。' })
-    if (option === 'lobby') this.setData({menuOpen:false,decorOpen:false,targetTable:{}})
+    if (option === 'auto') this.setData({autoOpen:!this.data.autoOpen,menuOpen:false,decorOpen:false,targetTable:{}})
+    if (option === 'lobby') this.setData({autoOpen:false,menuOpen:false,decorOpen:false,targetTable:{}})
     if (option === 'pickDish') {
       const table = this.data.cafe.tables.find(t=>t.ticket === Number(id))
       if (table && !table.eating) {
         const choices = recommendations(this.farmSave,Date.now(),this.data.best,table.ticket)
-        this.setData({menuOpen:true,decorOpen:false,targetTable:{...table,choices}})
+        this.setData({autoOpen:false,menuOpen:true,decorOpen:false,targetTable:{...table,choices}})
         wx.nextTick(()=>wx.pageScrollTo({selector:'.cafe-switch'}))
       }
     }
-    if (option === 'menu') this.setData({ menuOpen:!this.data.menuOpen, targetTable:{}, decorOpen:false })
-    if (option === 'upgrades') this.setData({ decorOpen:!this.data.decorOpen, menuOpen:false,targetTable:{} })
+    if (option === 'menu') this.setData({ autoOpen:false,menuOpen:!this.data.menuOpen, targetTable:{}, decorOpen:false })
+    if (option === 'upgrades') this.setData({ decorOpen:!this.data.decorOpen, autoOpen:false,menuOpen:false,targetTable:{} })
     if (option === 'feedBest') {
       this.setData({feedBest:!this.data.feedBest})
       this.setData(this.farmView(this.farmSave))
@@ -6241,6 +6480,23 @@ const methods = {
     const op = quickSeed ? 'buy' : command
     if (quickSeed && (this.data.farmPanel !== 'land' || !this.data.seedChoices.some(c => c.seedId === id && c.canBuy))) return
     const animal = animals.find(a => a.id === id)
+    if (op === 'reserve' || op === 'startAuto') {
+      const {shift} = this.data.cafe
+      if (this.data.farmPanel !== 'cafe' || shift.running) return
+      const rev = this.farmSave.rev
+      if (op === 'reserve') {
+        const row = shift.stock.find(r=>r.id === id)
+        if (!row) return
+        return this.setData({deal:{op,id,rev,qty:row.keep,stock:row.count,max:9999,unit:0,
+          icon:id,label:'保留 · ' + row.name,button:'保留'}})
+      }
+      if (!shift.canSell) return this.showFarmToast('可售库存为 0，请先备菜或调整保留数量。')
+      const content = (shift.selected ? '仅卖招牌菜' : '菜单留空，所有已解锁料理都可出售') + '，含加点。' +
+        (this.data.best ? '高' : '低') + '品质优先，各品质都可能卖出。当前可售 ' + shift.canSell +
+        ' 份，离线最多结算 8 小时。' + (shift.report ? '开始后将替换上次小结。' : '')
+      return wx.showModal({title:'交给小狮子营业？',content,
+        success:r=>{ if (r.confirm) this.commitFarm({op,rev}) }})
+    }
     if (op === 'expandQueue' || op === 'cancelJob') {
       const machine = this.data.machines.find(m => m.id === id)
       if (this.data.farmPanel !== 'work' || !machine?.owned) return
@@ -6357,7 +6613,7 @@ const methods = {
   },
   setAmount(qty, text) {
     const d = this.data.deal
-    const valid = positive(qty) && qty <= d.max
+    const valid = (positive(qty) || (d.op === 'reserve' && qty === 0)) && qty <= d.max
     const preview = d.op === 'cook' && valid ? batchPreview(this.farmSave,byId(d.id),qty,this.data.best) : {}
     this.setData({ deal: { ...d, ...preview, qty: valid ? qty : text, invalid: !valid, total: valid ? d.unit * qty : '—',
       ...(valid && d.op === 'sell' ? P.quote(this.farmSave,byId(d.id),qty,d.only) : {}) } })
@@ -6367,7 +6623,7 @@ const methods = {
     if (!d.op) return
     const delta = Number(event.currentTarget.dataset.delta)
     if (!Number.isSafeInteger(delta)) return
-    const qty = Math.max(1, Math.min(d.max, (d.invalid ? 0 : d.qty) + delta))
+    const qty = Math.max(d.op === 'reserve' ? 0 : 1, Math.min(d.max, (d.invalid ? 0 : d.qty) + delta))
     this.setAmount(qty)
   },
   toggleSkipSoon() {
@@ -6378,7 +6634,7 @@ const methods = {
   cancelDeal() { this.setData({ deal: data.deal }) },
   confirmDeal() {
     const d = this.data.deal
-    if ((d.isSeed && this.data.balance < d.total) || !d.op || d.invalid || !positive(d.qty) || d.qty > d.max) return
+    if ((d.isSeed && this.data.balance < d.total) || !d.op || d.invalid || (!positive(d.qty) && !(d.op === 'reserve' && d.qty === 0)) || d.qty > d.max) return
     this.cancelDeal()
     if (d.op === 'shop') return this.purchase(d)
     if (d.op === 'sell' && d.highest >= 2) {
@@ -6423,7 +6679,7 @@ const methods = {
     if (saved) {
       if (op === 'openCafe' || op === 'recommend' || op === 'closeCafe') {
         const target = this.data.targetTable.num
-        this.setData({menuOpen:false,decorOpen:false,targetTable:{}})
+        this.setData({autoOpen:false,menuOpen:false,decorOpen:false,targetTable:{}})
         if (op === 'recommend' && target) wx.nextTick(()=>wx.pageScrollTo({selector:'.seat-'+target}))
       }
       if (op === 'openCafe') note = '小狮子系好围裙，开门迎客啦！'
@@ -6503,7 +6759,7 @@ function buyGrocery(w, id, qty) {
   if (!w.farm) w.farm = initial()
   return apply(w, { op: 'buy', id, qty }, Date.now())
 }
-module.exports = { data, methods, readFarm, groceries, buyGrocery }
+module.exports = { data, methods, readFarm, groceries, buyGrocery, settleAuto }
  })(farm, name => {
       if (name === './restaurant') return restaurant.exports
       if (name === './progress') return progress.exports
@@ -6511,7 +6767,7 @@ module.exports = { data, methods, readFarm, groceries, buyGrocery }
     })
     const market = { exports: {} }
     ;(function(module, require) { // The wallet, daily rewards and purchases are committed in a single local write.
-const { readFarm, groceries, buyGrocery } = require('./farm')
+const { readFarm, groceries, buyGrocery, settleAuto } = require('./farm')
 const { achievementDays } = require('../../pages/home/diary')
 const key = 'tuantuan.market'
 const spaces = [
@@ -6710,6 +6966,22 @@ const methods = {
   updateWallet(change) {
     try {
       const w = read()
+      const now = Date.now()
+      const opening = w.balance
+      const served = w.farm?.cafe?.served || 0
+      // Settle from the latest saved inventory before any purchase, cooking or other
+      // mutation. A rejected/stale operation must not undo an already earned receipt.
+      if (settleAuto(w,now)) {
+        const ledger = totals(w,day())
+        ledger.income += w.balance - opening
+        w.ledger = ledger
+        wx.setStorageSync(key,read(w))
+        if (w.balance > opening && (!this.data.mode || this.data.mode === 'kitten')) {
+          clearTimeout(this.coinTimer)
+          this.setData({coinToast:'小狮子招待了 ' + (w.farm.cafe.served-served) + ' 位客人，+' + (w.balance-opening) + ' 币'})
+          this.coinTimer = setTimeout(()=>this.setData({coinToast:''}),3000)
+        }
+      }
       const before = w.balance
       const result = change && change(w)
       // All successful transactions change the wallet once. Save today's totals atomically.
@@ -6722,6 +6994,12 @@ const methods = {
       }
       // Validate newly added progress and keep the same field order as backup imports.
       if (result) wx.setStorageSync(key, read(w))
+      clearTimeout(this.autoTimer)
+      const due = w.farm?.cafe?.auto?.due
+      if (due?.length) {
+        const delay = Math.min(315000,Math.max(1,Math.min(...due)-Date.now()))
+        this.autoTimer = setTimeout(()=>this.updateWallet(),delay)
+      }
       const planter = !!(w.farm && w.farm.bag.planter)
       const changed = planter !== !!this.data.hasPlanter || this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
       const inventory = changed ? this.inventory(w.owned, planter) : {}
@@ -7479,6 +7757,7 @@ Component({
     },
     ready() { this.measure() },
     detached() {
+      clearTimeout(this.autoTimer)
       clearTimeout(this.dayTimer)
       clearInterval(this.plotTimer)
       clearTimeout(this.tasteTimer)
@@ -7503,6 +7782,7 @@ Component({
     },
     resize() { this.cancelFood(); this.endMove(); this.rest(); this.measure() },
     hide() {
+      clearTimeout(this.autoTimer)
       clearTimeout(this.dayTimer)
       if (this.data.mode === 'kitten') this.pauseCat()
       if (this.data.mode === 'farm') this.stopFarm()
@@ -8613,13 +8893,58 @@ Component({
 ({cafe}, item) => (cafe.served),
 ({cafe}, item) => (!cafe.dish),
 ({cafe}, item) => (cafe.dish),
-({menuOpen,decorOpen}, item) => (!menuOpen && !decorOpen),
+({menuOpen,decorOpen,autoOpen}, item) => (!menuOpen && !decorOpen && !autoOpen),
 ({cafe}, item) => (cafe.tables.length),
 ({menuOpen}, item) => (menuOpen),
 ({cafe}, item) => (cafe.featured),
 ({cafe}, item) => (cafe.capacity),
+({autoOpen}, item) => (autoOpen),
 ({decorOpen}, item) => (decorOpen),
-({menuOpen,decorOpen}, item) => (!menuOpen && !decorOpen),
+({autoOpen}, item) => (autoOpen),
+({cafe}, item) => (cafe.shift.running ? '小狮子营业中' : cafe.shift.empty && !cafe.shift.canSell ? '已暂停 · 等待补货' : '小狮子帮忙营业'),
+({cafe}, item) => (cafe.pricing.name),
+({cafe}, item) => (cafe.shift.minutes),
+({cafe}, item) => (cafe.shift.running),
+({cafe}, item) => (cafe.shift.countdown),
+({cafe}, item) => (cafe.shift.canSell),
+({cafe}, item) => (cafe.shift.running),
+({cafe}, item) => (cafe.shift.canSell),
+({cafe}, item) => (cafe.shift.canSell),
+({cafe}, item) => (cafe.shift.report),
+({cafe}, item) => (cafe.shift.running ? '本次营业' : '上次营业小结'),
+({cafe}, item) => (cafe.shift.duration),
+({cafe}, item) => (cafe.shift.served),
+({cafe}, item) => (cafe.shift.portions),
+({cafe}, item) => (cafe.shift.total),
+({cafe}, item) => (cafe.shift.food),
+({cafe}, item) => (cafe.shift.tips),
+({cafe}, item) => (cafe.shift.sold.length),
+({cafe}, item) => (cafe.shift.sold),
+({}, item) => (item.id),
+({}, item) => (item.name),
+({}, item) => (item.count),
+({cafe}, item) => (cafe.shift.served ? '已自动入账，无需领取' : '首桌上菜后会在这里记账'),
+({cafe}, item) => (cafe.shift.selected ? '仅售招牌菜' : '全部料理可售'),
+({cafe}, item) => (!cafe.shift.running),
+({cafe}, item) => (cafe.shift.selected ? '主菜和加点都从招牌中选。' : '未选招牌，新做好的料理也会自动出售。'),
+({cafe}, item) => (cafe.shift.running ? '切回手动后可调整设置。' : '点保留数量，给自己留几份。'),
+({cafe}, item) => (cafe.shift.running),
+({cafe,best}, item) => ((cafe.shift.running ? cafe.shift.best : best) ? '高品质优先' : '低品质优先'),
+({cafe}, item) => (cafe.shift.running ? '' : ' ⇄'),
+({cafe}, item) => (cafe.shift.stock),
+({}, item) => (item.id),
+({}, item) => (item.name),
+({}, item) => (item.count),
+({}, item) => (item.left),
+({}, item) => (item.id),
+({cafe}, item) => (cafe.shift.running),
+({}, item) => (item.keep),
+({cafe}, item) => (cafe.shift.running ? '' : ' ›'),
+({autoOpen,cafe}, item) => (!autoOpen && (cafe.shift.running || cafe.shift.report)),
+({cafe}, item) => (cafe.shift.running ? '小狮子营业中 · ' + cafe.shift.countdown : cafe.shift.empty && !cafe.shift.canSell ? '库存不足，已暂停' : '上次自动营业'),
+({cafe}, item) => (cafe.shift.total),
+({menuOpen,decorOpen,autoOpen}, item) => (!menuOpen && !decorOpen && !autoOpen),
+({cafe}, item) => (!cafe.shift.running),
 ({best}, item) => (best),
 ({best}, item) => (best ? '高品质' : '低品质'),
 ({cafe}, item) => (cafe.pricing.name),
@@ -8643,6 +8968,8 @@ Component({
 ({}, item) => (item.label),
 ({}, item) => (item.eating ? (item.tip ? '餐费 ' + item.bill + ' · 小费 +' + item.tip : '谢谢招待！') : (item.count ? item.grade + ' · 库存' + item.count + ' · ' + item.rateName + '价' : '还没做好 · ' + item.rateName + '价')),
 ({}, item) => (item.eating ? '下一位 ' + item.left + ' 秒' : (item.count ? '' : '约 ') + item.pay + ' 币 · 口碑 +' + item.gain),
+({cafe}, item) => (cafe.shift.running),
+({}, item) => (item.eating ? '用餐中' : '小狮子接待中'),
 ({}, item) => (!item.eating),
 ({}, item) => (item.ticket),
 ({}, item) => (item.eating),
@@ -8652,7 +8979,7 @@ Component({
 ({}, item) => (item.dish),
 ({}, item) => (item.category),
 ({}, item) => (item.dish),
-({cafe}, item) => (cafe.bar || cafe.display || item.sides.length),
+({cafe}, item) => (!cafe.shift.running && (cafe.bar || cafe.display || item.sides.length)),
 ({}, item) => (!item.sides.length),
 ({}, item) => (item.eating ? '这一桌已上齐' : '暂无加点'),
 ({}, item) => (item.sides),
@@ -8666,14 +8993,17 @@ Component({
 ({cafe}, item) => (cafe.dish ? '爱心代表合口味，满星后多赚 5 币。上菜时按整桌餐费（含加点）随机获得 5%～50% 小费。' : '点「开门营业」迎客。菜单留空时，优先点有库存或能做的菜。'),
 ({cafe}, item) => (cafe.income),
 ({cafe}, item) => (cafe.rug ? ' · 桌布每桌 +2 币' : ''),
+({menuOpen,decorOpen,cafe}, item) => ((menuOpen || decorOpen) && cafe.shift.running),
 ({menuOpen}, item) => (menuOpen),
 ({targetTable}, item) => (!targetTable.ticket),
 ({cafe}, item) => (cafe.rates),
+({cafe}, item) => (cafe.shift.running),
 ({}, item) => (item.id),
 ({cafe}, item) => (cafe.pricing.id === item.id),
 ({}, item) => (item.name),
 ({}, item) => (item.percent),
 ({cafe}, item) => (cafe.pricing.tip),
+({cafe}, item) => (cafe.pricing.minutes),
 ({targetTable}, item) => (targetTable.num),
 ({targetTable}, item) => (targetTable.name),
 ({targetTable}, item) => (targetTable.rateName),
@@ -8696,6 +9026,7 @@ Component({
 ({targetTable}, item) => (targetTable.ticket),
 ({}, item) => (item.id),
 ({}, item) => (item.selected ? 'selling' : ''),
+({cafe}, item) => (cafe.shift.running),
 ({}, item) => (item.id),
 ({}, item) => (item.selected ? '已选 ✓' : '招牌'),
 ({decorOpen}, item) => (decorOpen),
@@ -8704,17 +9035,20 @@ Component({
 ({}, item) => (item.name),
 ({}, item) => (item.tip),
 ({}, item) => (item.owned),
+({cafe}, item) => (cafe.shift.running),
 ({}, item) => (item.id),
 ({}, item) => (item.price),
 ({cafe}, item) => (cafe.rug ? '已铺好' : cafe.wool + '/3'),
 ({cafe}, item) => (cafe.income),
 ({cafe}, item) => (!cafe.rug && cafe.wool >= 3),
+({cafe}, item) => (cafe.shift.running),
 ({cafe}, item) => (!cafe.rug && cafe.wool < 3),
 ({cafe}, item) => (cafe.next.price),
 ({cafe}, item) => (cafe.next.name),
 ({cafe}, item) => (cafe.next.stars),
 ({cafe}, item) => (cafe.cloth),
 ({cafe}, item) => (cafe.next.cloth),
+({cafe}, item) => (cafe.shift.running),
 ({cafe}, item) => (cafe.next.price),
 ({farmPanel}, item) => (farmPanel === 'ranch'),
 ({feedBest}, item) => (feedBest),
@@ -9016,13 +9350,16 @@ Component({
 ({deal}, item) => (deal.invalid ? '' : deal.breakdown),
 ({deal}, item) => (deal.max > 1),
 ({deal}, item) => (deal.qty),
+({deal}, item) => (deal.op === 'reserve'),
 ({deal}, item) => (deal.invalid ? 'invalid' : ''),
-({deal}, item) => (deal.invalid ? '请输入 1～' + deal.max + ' 的整数' : '每次最多 ' + deal.max + ' 份'),
+({deal}, item) => (deal.op === 'reserve' ? '请输入 0～9999 的整数' : deal.invalid ? '请输入 1～' + deal.max + ' 的整数' : '每次最多 ' + deal.max + ' 份'),
+({deal}, item) => (deal.op === 'reserve'),
+({deal}, item) => (deal.stock),
 ({deal}, item) => (deal.op === 'cook'),
 ({deal}, item) => (deal.invalid ? '请检查制作份数' : '消耗 ' + deal.info),
 ({deal}, item) => (deal.op === 'cook' && !deal.invalid),
 ({deal}, item) => (deal.estimate),
-({deal}, item) => (deal.op !== 'care' && deal.op !== 'enrichAll' && deal.op !== 'fertilize' && deal.op !== 'fertilizeAll' && deal.op !== 'cook'),
+({deal}, item) => (deal.op !== 'reserve' && deal.op !== 'care' && deal.op !== 'enrichAll' && deal.op !== 'fertilize' && deal.op !== 'fertilizeAll' && deal.op !== 'cook'),
 ({balance}, item) => (balance),
 ({deal}, item) => (deal.op === 'sell' ? '收入' : '花费'),
 ({deal}, item) => (deal.total),

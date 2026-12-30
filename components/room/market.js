@@ -1,5 +1,5 @@
 // The wallet, daily rewards and purchases are committed in a single local write.
-const { readFarm, groceries, buyGrocery } = require('./farm')
+const { readFarm, groceries, buyGrocery, settleAuto } = require('./farm')
 const { achievementDays } = require('../../pages/home/diary')
 const key = 'tuantuan.market'
 const spaces = [
@@ -198,6 +198,22 @@ const methods = {
   updateWallet(change) {
     try {
       const w = read()
+      const now = Date.now()
+      const opening = w.balance
+      const served = w.farm?.cafe?.served || 0
+      // Settle from the latest saved inventory before any purchase, cooking or other
+      // mutation. A rejected/stale operation must not undo an already earned receipt.
+      if (settleAuto(w,now)) {
+        const ledger = totals(w,day())
+        ledger.income += w.balance - opening
+        w.ledger = ledger
+        wx.setStorageSync(key,read(w))
+        if (w.balance > opening && (!this.data.mode || this.data.mode === 'kitten')) {
+          clearTimeout(this.coinTimer)
+          this.setData({coinToast:'小狮子招待了 ' + (w.farm.cafe.served-served) + ' 位客人，+' + (w.balance-opening) + ' 币'})
+          this.coinTimer = setTimeout(()=>this.setData({coinToast:''}),3000)
+        }
+      }
       const before = w.balance
       const result = change && change(w)
       // All successful transactions change the wallet once. Save today's totals atomically.
@@ -210,6 +226,12 @@ const methods = {
       }
       // Validate newly added progress and keep the same field order as backup imports.
       if (result) wx.setStorageSync(key, read(w))
+      clearTimeout(this.autoTimer)
+      const due = w.farm?.cafe?.auto?.due
+      if (due?.length) {
+        const delay = Math.min(315000,Math.max(1,Math.min(...due)-Date.now()))
+        this.autoTimer = setTimeout(()=>this.updateWallet(),delay)
+      }
       const planter = !!(w.farm && w.farm.bag.planter)
       const changed = planter !== !!this.data.hasPlanter || this.data.owned.length !== w.owned.length || w.owned.some(id => !this.data.owned.includes(id))
       const inventory = changed ? this.inventory(w.owned, planter) : {}

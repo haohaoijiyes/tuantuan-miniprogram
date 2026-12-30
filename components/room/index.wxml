@@ -573,12 +573,57 @@
           <button class="door rest" wx:else data-op="closeCafe" data-id="{{cafe.dish}}" bindtap="farmAction">打烊</button>
         </view>
         <view class="cafe-switch">
-          <button data-option="lobby" bindtap="toggleFarm" aria-pressed="{{!menuOpen && !decorOpen}}">大厅 · {{cafe.tables.length}} 桌</button>
+          <button data-option="lobby" bindtap="toggleFarm" aria-pressed="{{!menuOpen && !decorOpen && !autoOpen}}">大厅 {{cafe.tables.length}}桌</button>
           <button data-option="menu" bindtap="toggleFarm" aria-pressed="{{menuOpen}}">菜单 {{cafe.featured}}/{{cafe.capacity}}</button>
-          <button data-option="upgrades" bindtap="toggleFarm" aria-pressed="{{decorOpen}}">餐厅建设</button>
+          <button class="auto-tab" data-option="auto" bindtap="toggleFarm" aria-pressed="{{autoOpen}}">自动营业</button>
+          <button data-option="upgrades" bindtap="toggleFarm" aria-pressed="{{decorOpen}}">建设</button>
         </view>
-        <block wx:if="{{!menuOpen && !decorOpen}}">
-          <view class="farm-between service">
+        <view wx:if="{{autoOpen}}" class="auto-sheet">
+          <view class="host-card">
+            <view class="host-heading">
+              <view class="host-lion">
+                <image class="layer" src="/assets/room/lion.png" />
+                <image class="layer" src="/assets/room/smile.png" />
+              </view>
+              <view>
+                <view class="host-name">{{cafe.shift.running ? '小狮子营业中' : cafe.shift.empty && !cafe.shift.canSell ? '已暂停 · 等待补货' : '小狮子帮忙营业'}}</view>
+                <view>{{cafe.pricing.name}}价 · 每桌 {{cafe.shift.minutes}} 分钟接待 1 位</view>
+              </view>
+            </view>
+            <view wx:if="{{cafe.shift.running}}" class="host-time">下次上菜 {{cafe.shift.countdown}}　·　还可卖 {{cafe.shift.canSell}} 份</view>
+            <view wx:else class="host-info">离开也能卖菜，每次离线最多结算 8 小时。各菜卖到保留数量就停，补货后可重新开启。</view>
+            <button wx:if="{{cafe.shift.running}}" class="host-go stop" data-op="stopAuto" bindtap="farmAction">切回手动营业</button>
+            <button wx:elif="{{cafe.shift.canSell}}" class="host-go" data-op="startAuto" bindtap="farmAction">开启自动营业 · 可售 {{cafe.shift.canSell}} 份</button>
+            <button wx:else class="host-go" data-panel="cook" bindtap="goFarm">去厨房备菜 ›</button>
+          </view>
+          <view wx:if="{{cafe.shift.report}}" class="host-report">
+            <view class="farm-between"><view class="farm-heading">{{cafe.shift.running ? '本次营业' : '上次营业小结'}}</view><view>{{cafe.shift.duration}}</view></view>
+            <view class="host-total"><view>接待 {{cafe.shift.served}} 人 · 售出 {{cafe.shift.portions}} 份</view><view>+{{cafe.shift.total}} 币</view></view>
+            <view class="farm-between"><view>餐费 {{cafe.shift.food}} 币</view><view>小费 {{cafe.shift.tips}} 币</view></view>
+            <view wx:if="{{cafe.shift.sold.length}}" class="sold-dishes">
+              <view wx:for="{{cafe.shift.sold}}" wx:key="id"><image src="/assets/room/{{item.id}}.png" />{{item.name}} ×{{item.count}}</view>
+            </view>
+            <view class="host-paid">{{cafe.shift.served ? '已自动入账，无需领取' : '首桌上菜后会在这里记账'}}</view>
+          </view>
+          <view class="host-menu">
+            <view class="farm-between">
+              <view class="farm-heading">{{cafe.shift.selected ? '仅售招牌菜' : '全部料理可售'}}</view>
+              <button wx:if="{{!cafe.shift.running}}" data-option="menu" bindtap="toggleFarm">设置菜单 ›</button>
+            </view>
+            <view class="host-info">{{cafe.shift.selected ? '主菜和加点都从招牌中选。' : '未选招牌，新做好的料理也会自动出售。'}}{{cafe.shift.running ? '切回手动后可调整设置。' : '点保留数量，给自己留几份。'}}</view>
+            <button class="host-grade" data-option="best" bindtap="toggleFarm" disabled="{{cafe.shift.running}}">{{(cafe.shift.running ? cafe.shift.best : best) ? '高品质优先' : '低品质优先'}}{{cafe.shift.running ? '' : ' ⇄'}} · 各品质都可能卖出</button>
+            <view wx:for="{{cafe.shift.stock}}" wx:key="id" class="mini-row">
+              <image class="seed-icon" src="/assets/room/{{item.id}}.png" />
+              <view class="stock-name">{{item.name}}<view class="stock-info">库存 {{item.count}} · 可售 {{item.left}}</view></view>
+              <button class="stock-act" data-op="reserve" data-id="{{item.id}}" bindtap="farmAction" disabled="{{cafe.shift.running}}">保留 {{item.keep}}{{cafe.shift.running ? '' : ' ›'}}</button>
+            </view>
+          </view>
+        </view>
+        <button wx:if="{{!autoOpen && (cafe.shift.running || cafe.shift.report)}}" class="host-status" data-option="auto" bindtap="toggleFarm">
+          {{cafe.shift.running ? '小狮子营业中 · ' + cafe.shift.countdown : cafe.shift.empty && !cafe.shift.canSell ? '库存不足，已暂停' : '上次自动营业'}}　+{{cafe.shift.total}} 币 · 小结 ›
+        </button>
+        <block wx:if="{{!menuOpen && !decorOpen && !autoOpen}}">
+          <view wx:if="{{!cafe.shift.running}}" class="farm-between service">
             <button data-option="best" bindtap="toggleFarm" aria-pressed="{{best}}">{{best ? '高品质' : '低品质'}}优先 ⇄</button>
             <view>新客{{cafe.pricing.name}}价 · 随机小费</view>
           </view>
@@ -598,12 +643,15 @@
                 <view class="order-detail">{{item.eating ? (item.tip ? '餐费 ' + item.bill + ' · 小费 +' + item.tip : '谢谢招待！') : (item.count ? item.grade + ' · 库存' + item.count + ' · ' + item.rateName + '价' : '还没做好 · ' + item.rateName + '价')}}</view>
                 <view class="order-pay">{{item.eating ? '下一位 ' + item.left + ' 秒' : (item.count ? '' : '约 ') + item.pay + ' 币 · 口碑 +' + item.gain}}</view>
                 <view class="cafe-actions">
-                  <button wx:if="{{!item.eating}}" class="change" data-option="pickDish" data-id="{{item.ticket}}" bindtap="toggleFarm">换菜</button>
-                  <button wx:if="{{item.eating}}" class="eating-label" disabled="true">用餐中</button>
-                  <button wx:elif="{{item.count}}" class="serve-plate" data-op="serve" data-slot="{{item.slot}}" data-date="{{item.ticket}}" data-id="{{item.dish}}" bindtap="farmAction">上菜 ×1</button>
-                  <button wx:else class="serve-plate prep" data-panel="cook" data-store="{{item.category}}" data-focus="{{item.dish}}" bindtap="goFarm">去做菜 ›</button>
+                  <view wx:if="{{cafe.shift.running}}" class="eating-label">{{item.eating ? '用餐中' : '小狮子接待中'}}</view>
+                  <block wx:else>
+                    <button wx:if="{{!item.eating}}" class="change" data-option="pickDish" data-id="{{item.ticket}}" bindtap="toggleFarm">换菜</button>
+                    <button wx:if="{{item.eating}}" class="eating-label" disabled="true">用餐中</button>
+                    <button wx:elif="{{item.count}}" class="serve-plate" data-op="serve" data-slot="{{item.slot}}" data-date="{{item.ticket}}" data-id="{{item.dish}}" bindtap="farmAction">上菜 ×1</button>
+                    <button wx:else class="serve-plate prep" data-panel="cook" data-store="{{item.category}}" data-focus="{{item.dish}}" bindtap="goFarm">去做菜 ›</button>
+                  </block>
                 </view>
-                <view wx:if="{{cafe.bar || cafe.display || item.sides.length}}" class="pairing">
+                <view wx:if="{{!cafe.shift.running && (cafe.bar || cafe.display || item.sides.length)}}" class="pairing">
                   <view wx:if="{{!item.sides.length}}" class="empty-pair">{{item.eating ? '这一桌已上齐' : '暂无加点'}}</view>
                   <button wx:for="{{item.sides}}" wx:key="id" class="side-sale" data-op="serve" data-input="{{item.id}}" data-date="{{item.ticket}}" data-slot="{{item.slot}}" data-id="{{item.dish}}" bindtap="farmAction">一起上 · +{{item.pay}} 币<view>{{item.grade}}{{item.label}} ×1</view></button>
                 </view>
@@ -614,13 +662,14 @@
           <view class="farm-help">{{cafe.dish ? '爱心代表合口味，满星后多赚 5 币。上菜时按整桌餐费（含加点）随机获得 5%～50% 小费。' : '点「开门营业」迎客。菜单留空时，优先点有库存或能做的菜。'}}</view>
           <view class="farm-help">累计收入 {{cafe.income}} 币{{cafe.rug ? ' · 桌布每桌 +2 币' : ''}}</view>
         </block>
+        <button wx:if="{{(menuOpen || decorOpen) && cafe.shift.running}}" class="host-status" data-op="stopAuto" bindtap="farmAction">切回手动营业后可修改 · 立即接手 ›</button>
         <view wx:if="{{menuOpen}}" class="menu-sheet">
           <block wx:if="{{!targetTable.ticket}}">
             <view class="farm-heading">新客定价</view>
             <view class="cafe-switch prices">
-              <button wx:for="{{cafe.rates}}" wx:key="id" data-op="pricing" data-id="{{item.id}}" aria-pressed="{{cafe.pricing.id === item.id}}" bindtap="farmAction">{{item.name}} {{item.percent}}%</button>
+              <button wx:for="{{cafe.rates}}" wx:key="id" disabled="{{cafe.shift.running}}" data-op="pricing" data-id="{{item.id}}" aria-pressed="{{cafe.pricing.id === item.id}}" bindtap="farmAction">{{item.name}} {{item.percent}}%</button>
             </view>
-            <view class="service-note">{{cafe.pricing.tip}}。仅对新客生效，已点单的价格和用餐时间不变。</view>
+            <view class="service-note">手动 · {{cafe.pricing.tip}}。自动 · 每桌 {{cafe.pricing.minutes}} 分钟。仅对新客生效，已点单的价格和用餐时间不变。</view>
             <view class="farm-heading">招牌菜单</view>
             <view class="service-note">每天 3 道热选，设为招牌后每单多赚 6 币。留空自动配菜。下方为普通品质起价。</view>
           </block>
@@ -636,7 +685,7 @@
               <view wx:else class="stock-info">{{item.category}} · 库存 {{item.count}} · {{item.price}} 币起</view>
             </view>
             <button wx:if="{{targetTable.ticket}}" class="stock-act" data-op="recommend" data-slot="{{targetTable.slot}}" data-date="{{targetTable.ticket}}" data-id="{{item.id}}" bindtap="farmAction">推荐</button>
-            <button wx:else class="stock-act {{item.selected ? 'selling' : ''}}" data-op="feature" data-id="{{item.id}}" bindtap="farmAction">{{item.selected ? '已选 ✓' : '招牌'}}</button>
+            <button wx:else class="stock-act {{item.selected ? 'selling' : ''}}" disabled="{{cafe.shift.running}}" data-op="feature" data-id="{{item.id}}" bindtap="farmAction">{{item.selected ? '已选 ✓' : '招牌'}}</button>
           </view>
         </view>
       </view>
@@ -645,14 +694,14 @@
           <image class="stock-img" src="/assets/room/{{item.icon}}.png" />
           <view class="stock-name">{{item.name}}<view class="stock-info">{{item.tip}}</view></view>
           <view wx:if="{{item.owned}}" class="built">已建好</view>
-          <button wx:else class="stock-act selling" data-op="facility" data-id="{{item.id}}" bindtap="farmAction">{{item.price}} 币</button>
+          <button wx:else class="stock-act selling" disabled="{{cafe.shift.running}}" data-op="facility" data-id="{{item.id}}" bindtap="farmAction">{{item.price}} 币</button>
         </view>
         <view class="stock-row cafe-upgrade">
           <image class="stock-img" src="/assets/room/wool.png" aria-hidden="true" />
           <view class="stock-name">羊毛桌布 <text class="stock-num">{{cafe.rug ? '已铺好' : cafe.wool + '/3'}}</text>
             <view class="stock-info">每桌多赚 2 枚 · 总收入 {{cafe.income}}</view>
           </view>
-          <button wx:if="{{!cafe.rug && cafe.wool >= 3}}" class="stock-act" data-op="weave" bindtap="farmAction">用 3 份织</button>
+          <button wx:if="{{!cafe.rug && cafe.wool >= 3}}" class="stock-act" disabled="{{cafe.shift.running}}" data-op="weave" bindtap="farmAction">用 3 份织</button>
           <button wx:if="{{!cafe.rug && cafe.wool < 3}}" class="stock-act" data-panel="ranch" bindtap="goFarm">去牧场 ›</button>
         </view>
         <view wx:if="{{cafe.next.price}}" class="stock-row">
@@ -660,7 +709,7 @@
           <view class="stock-name">{{cafe.next.name}} · {{cafe.next.stars}} 星
             <view class="stock-info">羊毛布 {{cafe.cloth}}/{{cafe.next.cloth}} · 每桌口碑 +1</view>
           </view>
-          <button class="stock-act selling" data-op="decorate" bindtap="farmAction">布置 {{cafe.next.price}} 币</button>
+          <button class="stock-act selling" disabled="{{cafe.shift.running}}" data-op="decorate" bindtap="farmAction">布置 {{cafe.next.price}} 币</button>
         </view>
         <view class="farm-help">每 5 位客人有一位美食家，每 10 位来的品鉴师想尝精品，餐厅四星后想尝传说。投其所好、上精品菜、升级装修都能提升口碑。三星与四星解锁隐藏食谱。</view>
       </view>
@@ -959,13 +1008,15 @@
         <view class="farm-between shortcuts">
           <button data-delta="-10" bindtap="changeAmount">−10</button>
           <button data-delta="10" bindtap="changeAmount">+10</button>
-          <button data-delta="99" bindtap="changeAmount">最大</button>
+          <button wx:if="{{deal.op === 'reserve'}}" data-delta="-9999" bindtap="changeAmount">清零</button>
+          <button wx:else data-delta="99" bindtap="changeAmount">最大</button>
         </view>
-        <view class="amount-note {{deal.invalid ? 'invalid' : ''}}" role="status">{{deal.invalid ? '请输入 1～' + deal.max + ' 的整数' : '每次最多 ' + deal.max + ' 份'}}</view>
+        <view class="amount-note {{deal.invalid ? 'invalid' : ''}}" role="status">{{deal.op === 'reserve' ? '请输入 0～9999 的整数' : deal.invalid ? '请输入 1～' + deal.max + ' 的整数' : '每次最多 ' + deal.max + ' 份'}}</view>
       </block>
+      <view wx:if="{{deal.op === 'reserve'}}" class="batch-info">库存 {{deal.stock}} 份。仅限制小狮子自动营业，填 0 可全部出售。</view>
       <view wx:if="{{deal.op === 'cook'}}" class="batch-info">{{deal.invalid ? '请检查制作份数' : '消耗 ' + deal.info}}</view>
       <view wx:if="{{deal.op === 'cook' && !deal.invalid}}" class="quality-quote">{{deal.estimate}}</view>
-      <view class="reward-line" wx:if="{{deal.op !== 'care' && deal.op !== 'enrichAll' && deal.op !== 'fertilize' && deal.op !== 'fertilizeAll' && deal.op !== 'cook'}}">余额 {{balance}}　{{deal.op === 'sell' ? '收入' : '花费'}}<image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{deal.total}}</view>
+      <view class="reward-line" wx:if="{{deal.op !== 'reserve' && deal.op !== 'care' && deal.op !== 'enrichAll' && deal.op !== 'fertilize' && deal.op !== 'fertilizeAll' && deal.op !== 'cook'}}">余额 {{balance}}　{{deal.op === 'sell' ? '收入' : '花费'}}<image class="farm-coin" src="/assets/room/luoluo.png" aria-hidden="true" />{{deal.total}}</view>
       <view wx:if="{{deal.op !== 'care'}}" class="farm-between">
         <button class="farm-btn alt" bindtap="cancelDeal">取消</button>
         <button wx:if="{{(deal.op === 'shop' && (!deal.available || balance < deal.unit)) || (deal.isSeed && balance < deal.unit)}}" class="farm-btn alt" disabled="disabled">{{deal.isSeed || deal.available ? '还差 ' + (deal.unit - balance) + ' 币' : '明日返场'}}</button>

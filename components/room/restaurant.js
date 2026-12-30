@@ -16,11 +16,13 @@ const facilities = [
   { id:'palace', icon:'starlight', name:'豪华餐厅', price:100000, tip:'星夜新装，主单收入 +10%' },
 ]
 const rates = [
-  { id:'cheap', name:'亲民', percent:90, seconds:4, tip:'九折 · 4 秒 · 口碑 +1' },
-  { id:'normal', name:'标准', percent:100, seconds:8, tip:'原价 · 8 秒' },
-  { id:'high', name:'精品', percent:120, seconds:15, tip:'加价 20% · 15 秒 · 不合口味少 1 口碑' },
+  { id:'cheap', name:'亲民', percent:90, seconds:4, minutes:3, tip:'九折 · 4 秒 · 口碑 +1' },
+  { id:'normal', name:'标准', percent:100, seconds:8, minutes:4, tip:'原价 · 8 秒' },
+  { id:'high', name:'精品', percent:120, seconds:15, minutes:5, tip:'加价 20% · 15 秒 · 不合口味少 1 口碑' },
 ]
 const rateOf = id => rates.find(r => r.id === id)
+const interval = rate => rateOf(rate).minutes * 60000
+const offlineLimit = 8 * 3600000
 const categories = { drink:'饮品', meal:'主食', sweet:'甜点' }
 const guests = [
   ['duck','小鸭阿黄','drink','嘎！下次还要坐窗边！'],
@@ -125,6 +127,38 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
           return row
         })
       }
+      const {keep,auto} = f.cafe
+      if (keep !== undefined) {
+        check(keep && typeof keep === 'object' && !Array.isArray(keep))
+        c.keep = {}
+        for (const [id,n] of Object.entries(keep)) {
+          check(allowed.has(id) && positive(n) && n <= 9999)
+          c.keep[id] = n
+        }
+      }
+      if (auto !== undefined) {
+        const {best,updated,elapsed,served:n,food,tips,sold,due,reason} = auto
+        check(typeof best === 'boolean' && [updated,elapsed,n,food,tips].every(v=>Number.isSafeInteger(v) && v >= 0))
+        check(n <= served && food + tips <= income && Array.isArray(due) && ['', 'manual','empty','closed'].includes(reason))
+        check(sold && typeof sold === 'object' && !Array.isArray(sold))
+        const counts = {}
+        let sum = 0
+        for (const [id,count] of Object.entries(sold)) {
+          check(allowed.has(id) && positive(count))
+          counts[id] = count
+          sum += count
+        }
+        check(sum >= n && sum <= 2*n)
+        if (reason) check(!due.length)
+        else {
+          check(dish && tables && due.length === tables.length)
+          for (const t of c.tables) {
+            const at = due[t.seat]
+            check(positive(at) && at > updated && at >= (t.until || 0) && at <= updated+interval(t.rate)+15000)
+          }
+        }
+        c.auto = {best,updated,elapsed,served:n,food,tips,sold:counts,due:due.slice(),reason}
+      }
     }
     if (f.specials !== undefined) {
       check(validList(f.specials,id=>allowed.has(id)) && f.specials.length <= capacity(farm.cafe || {}))
@@ -137,9 +171,9 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       return group[Math.abs(P.today(now)) % group.length]?.id
     }).filter(Boolean)
   }
-  function choose(f,c,ticket,seat,now,best) {
-    const list = menu(f), hot = popular(list,now), rate = c.rate || 'normal'
-    const choices = f.specials?.length ? list.filter(r=>f.specials.includes(r.id)) : list
+  function choose(f,c,ticket,seat,now,best,stock,rate=c.rate || 'normal') {
+    const list = menu(f), hot = popular(list,now)
+    const choices = stock || (f.specials?.length ? list.filter(r=>f.specials.includes(r.id)) : list)
     const pref = preference(visitor(ticket),rating(f))
     const score = r => (f.bag[r.id] ? 20 : portions(r,f) ? 10 : 0) +
       (pref.likes(r,P.pick(f,r.id,best) || 0,rate) ? 4 : 0) +
@@ -177,10 +211,11 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     const sides = []
     if (!preview && !eating && f.bag[r.id]) {
       const options = []
-      if (guest.key === 'bear' && f.bag[r.id] > 1) options.push(r)
+      const left = id=>c.auto?.due.length ? available(f,c,id) : f.bag[id] || 0
+      if (guest.key === 'bear' && left(r.id) > 1) options.push(r)
       for (const [id,cat] of [['bar','drink'],['case','sweet']]) {
         if (has(c,id) && r.category !== cat) {
-          const choice = menu(f).filter(d=>d.category === cat && f.bag[d.id]).sort((a,b)=>f.bag[b.id]-f.bag[a.id])[0]
+          const choice = menu(f).filter(d=>d.category === cat && left(d.id)).sort((a,b)=>left(b.id)-left(a.id))[0]
           if (choice) options.push(choice)
         }
       }
@@ -199,9 +234,128 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       dish:r.id, label:r.label, category:r.category, count:f.bag[r.id] || 0, grade:P.ranks[grade], rateName:rate.name,
       taste:pref.text, hot:t.hot, visits, likes, gain, premium, chef, level, pay, sides, bill, tip, gradeIndex:grade }
   }
+  // Both the main dish and any extra portion must come from the delegated menu.
+  function available(f,c,id) {
+    if (f.specials?.length && !f.specials.includes(id)) return 0
+    return Math.max(0,(f.bag[id] || 0) - (c.keep?.[id] || 0))
+  }
+  function listStock(f,c) {
+    return menu(f).filter(r=>available(f,c,r.id))
+  }
+  function finishShift(c,now,reason) {
+    const a = c.auto
+    a.elapsed += Math.max(0,now-a.updated)
+    a.updated = Math.max(a.updated,now)
+    a.reason = reason
+    a.due = []
+  }
+  // Replacing a sold-out dish never changes a seated guest's rate or deadline.
+  function matchStock(f,c,now) {
+    const a = c.auto
+    if (!a?.due.length) return
+    const list = listStock(f,c)
+    if (!list.length) return finishShift(c,now,'empty')
+    for (const t of c.tables) {
+      if (!available(f,c,t.dish)) {
+        const replacement = choose(f,c,t.ticket,t.seat,now,a.best,list,t.rate)
+        t.dish = replacement.dish
+        t.hot = replacement.hot
+      }
+    }
+    c.dish = c.tables[0].dish
+  }
+  function startShift(f,c,now,best) {
+    if (!listStock(f,c).length) return '可售库存为 0，请先备菜或调整保留数量。'
+    c.tables = orders(f,c,now,best)
+    const due = []
+    for (const t of c.tables) due[t.seat] = Math.max(t.until || 0,now) + interval(t.rate)
+    c.auto = {best:!!best,updated:now,elapsed:0,served:0,food:0,tips:0,sold:{},due,reason:''}
+    matchStock(f,c,now)
+    return ''
+  }
+  function serveOrder(f,w,c,slot,row,side,now,best) {
+    const t = c.tables[slot]
+    const id = t.dish
+    P.take(f,id,1,best)
+    if (side) P.take(f,side.id,1,best)
+    const bill = row.pay + (side?.pay || 0)
+    const tier = rollTip(tipChance(row,row.gradeIndex,rating(f)))
+    const tipPercent = tier?.percent || 0
+    const tip = tipAmount(bill,tipPercent)
+    const pay = bill + tip
+    if (!f.fans) f.fans = {}
+    add(f.fans,row.key,1)
+    f.rep = Math.min(1000,(f.rep || 0)+row.gain)
+    P.train(f,'trade',2)
+    c.income += pay
+    c.served++
+    if (!positive(c.income) || !positive(c.served)) throw Error('Invalid cafe totals')
+    w.balance += pay
+    const next = choose(f,c,c.served+c.tables.length,t.seat,now,best)
+    c.tables.splice(slot,1)
+    if (t.legacy) next.lastLegacy = true
+    c.tables.push({...next,until:now+rateOf(t.rate).seconds*1000,last:t.ticket,meal:id,bill,tipPercent})
+    c.dish = c.tables[0].dish
+    return {bill,tip,pay,tier,tipPercent}
+  }
+  // Resolve in chronological order, using the same prices, stock, tips and rewards as manual play.
+  function settleAuto(w,now) {
+    const f = w.farm, c = f?.cafe, a = c?.auto
+    if (!a?.due.length) return false
+    const first = Math.min(...a.due)
+    if (now < first) return false
+    const through = Math.min(now,a.updated + offlineLimit)
+    matchStock(f,c,first)
+    while (a.due.length) {
+      const at = Math.min(...a.due)
+      if (at > through) break
+      const seat = a.due.indexOf(at)
+      const slot = c.tables.findIndex(t=>t.seat === seat)
+      const t = c.tables[slot]
+      const row = quote(f,c,t,a.best,at)
+      const side = row.sides[0]
+      const {bill,tip} = serveOrder(f,w,c,slot,row,side,at,a.best)
+      a.food += bill
+      a.tips += tip
+      a.served++
+      add(a.sold,t.dish,1)
+      if (side) add(a.sold,side.id,1)
+      a.due[seat] = at + interval(c.rate || 'normal')
+      f.traded = true
+      matchStock(f,c,at)
+    }
+    if (a.due.length) {
+      a.elapsed += through-a.updated
+      a.updated = now
+      // Discard time beyond the cap so reopening cannot settle the same absence twice.
+      if (now > through) a.due = a.due.map(at=>at+(now-through))
+    }
+    if (!positive(++f.rev)) throw Error('Invalid farm revision')
+    return true
+  }
+  function shiftDuration(a,now) {
+    const elapsed = a ? a.elapsed + (a.due.length ? Math.max(0,now-a.updated) : 0) : 0
+    const hours = Math.floor(elapsed/3600000)
+    return (hours ? hours + '小时' : '') + Math.floor(elapsed/60000)%60 + '分'
+  }
+  function shiftView(f,c,now) {
+    const a = c.auto
+    const running = !!a?.due.length
+    const selected = !!f.specials?.length
+    const stock = menu(f).filter(r=>selected ? f.specials.includes(r.id) : f.bag[r.id] || c.keep?.[r.id])
+      .map(r=>({id:r.id,name:r.label,count:f.bag[r.id] || 0,keep:c.keep?.[r.id] || 0,left:available(f,c,r.id)}))
+    const sold = Object.entries(a?.sold || {}).map(([id,count])=>({id,name:byId(id).label,count}))
+    return {running,selected,stock,canSell:stock.reduce((n,r)=>n+r.left,0),
+      minutes:rateOf(c.rate || 'normal').minutes, best:a?.best, report:!!a, empty:a?.reason === 'empty',
+      next:running ? Math.min(...a.due) : 0, served:a?.served || 0, sold, portions:sold.reduce((n,r)=>n+r.count,0),
+      food:a?.food || 0, tips:a?.tips || 0, total:(a?.food || 0)+(a?.tips || 0),
+      duration:shiftDuration(a,now) }
+  }
   function cafeView(f,best,now=Date.now()) {
     const c = f.cafe || newCafe(), stars = rating(f), decor = f.decorLevel || 0
     const zones = seats(c)
+    const shift = shiftView(f,c,now)
+    if (shift.running) best = shift.best
     const tables = c.dish ? orders(f,c,now,best).map((t,slot)=>{
       const row = quote(f,c,t,best,now)
       row.sides = row.sides.map(d=>({...d,slot,dish:t.dish,ticket:t.ticket}))
@@ -209,7 +363,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     }) : []
     const waiting = tables.filter(t=>!t.eating)
     const first = waiting[0] || tables[0]
-    return { ...first, dish:c.dish, served:c.served, income:c.income, rug:c.rug, stars,
+    return { ...first, shift, dish:c.dish, served:c.served, income:c.income, rug:c.rug, stars,
       starText:'★'.repeat(stars)+'☆'.repeat(5-stars), rep:f.rep || 0, goal:starGoals[stars] || 0,
       decor, next:decorations[decor] || {}, cloth:f.bag.cloth || 0, wool:f.bag.wool || 0,
       deluxe:has(c,'palace'), bar:has(c,'bar'), display:has(c,'case'), fine:has(c,'fine'),
@@ -241,7 +395,22 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     const {op,id,best,slot=0,date,input} = action
     const c = f.cafe || newCafe()
     if (c.dish && !c.tables) c.tables = orders(f,c,now,best)
-    if (op === 'feature') {
+    if (c.auto?.due.length && !['stopAuto','closeCafe'].includes(op)) return '请先切回手动营业。'
+    if (op === 'startAuto') {
+      const error = startShift(f,c,now,best)
+      if (error) return error
+      action.note = '小狮子接手啦，离开后也会营业。'
+    } else if (op === 'stopAuto') {
+      if (!c.auto?.due.length) return '小狮子已经休息啦。'
+      finishShift(c,now,'manual')
+      action.note = '已切回手动营业，收入已到账。'
+    } else if (op === 'reserve') {
+      if (!menu(f).some(r=>r.id === id) || !Number.isInteger(action.qty) || action.qty < 0 || action.qty > 9999) return '保留数量无效。'
+      if (!c.keep) c.keep = {}
+      if (action.qty) c.keep[id] = action.qty
+      else delete c.keep[id]
+      action.note = byId(id).label + '自动营业保留 ' + action.qty + ' 份。'
+    } else if (op === 'feature') {
       if (!menu(f).some(r=>r.id === id)) return '请先解锁这道菜。'
       const list = f.specials || []
       if (!list.includes(id) && list.length >= capacity(c)) return '菜单已满，先取消一道吧。'
@@ -275,6 +444,7 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
       c.dish = c.tables[0].dish
     } else if (op === 'closeCafe') {
       if (!c.dish || id !== c.dish) return '餐厅状态已更新。'
+      if (c.auto?.due.length) finishShift(c,now,'closed')
       c.dish = ''
     } else {
       const t = c.tables?.[slot]
@@ -291,28 +461,10 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
         const row = quote(f,c,t,best,now)
         const side = row.sides.find(d=>d.id === input)
         if (input && !side) return '加点库存已变化。'
-        P.take(f,id,1,best)
-        if (side) P.take(f,side.id,1,best)
-        const bill = row.pay + (side?.pay || 0)
-        const tier = rollTip(tipChance(row,row.gradeIndex,rating(f)))
-        const tipPercent = tier?.percent || 0
-        const tip = tipAmount(bill,tipPercent)
-        const pay = bill + tip
-        if (!f.fans) f.fans = {}
-        add(f.fans,row.key,1)
-        f.rep = Math.min(1000,(f.rep || 0)+row.gain)
-        P.train(f,'trade',2)
+        const {bill,tip,pay,tier,tipPercent} = serveOrder(f,w,c,slot,row,side,now,best)
         const detail = tier ? '餐费 ' + bill + ' · ' + tier.name + ' ' + tipPercent + '%（+' + tip + '）' :
           '「' + (row.likes ? row.review : '谢谢招待～') + '」'
         action.note = row.name + ' ' + detail + ' 合计 +' + pay + ' 币 · 口碑 +' + row.gain
-        c.income += pay
-        c.served++
-        if (!positive(c.income) || !positive(c.served)) throw Error('Invalid cafe totals')
-        w.balance += pay
-        const next = choose(f,c,c.served+c.tables.length,t.seat,now,best)
-        c.tables.splice(slot,1)
-        if (t.legacy) next.lastLegacy = true
-        c.tables.push({...next,until:now+rateOf(t.rate).seconds*1000,last:t.ticket,meal:id,bill,tipPercent})
       }
       c.dish = c.tables[0].dish
     }
@@ -324,5 +476,5 @@ module.exports = function restaurant({P,byId,menu,portions,quality,add,positive}
     f.cafe = c
     return ''
   }
-  return {restoreCafe,cafeView,menuRows,recommendations,runCafe,rating}
+  return {restoreCafe,cafeView,menuRows,recommendations,runCafe,rating,settleAuto,matchStock,shiftDuration}
 }

@@ -479,7 +479,7 @@ const menu = f => cookbook.filter(r => !locked(f, r))
 const portions = (r, f) => Math.min(99, ...Object.entries(r.need).map(([id, n]) => Math.floor(P.stock(f.bag,id) / n)),
   r.grade ? P.counts(f,'snowBerry').slice(r.grade).reduce((a,b) => a+b,0) : 99)
 const quality = n => n >= 8 ? 3 : n >= 3 ? 2 : 1
-const {rating,restoreCafe,cafeView,menuRows,recommendations,runCafe} = require('./restaurant')({P,byId,menu,portions,quality,add,positive})
+const {rating,restoreCafe,cafeView,menuRows,recommendations,runCafe,settleAuto,matchStock,shiftDuration} = require('./restaurant')({P,byId,menu,portions,quality,add,positive})
 
 // Use the live recipe tables for bag links, including generic jam and cheese.
 function guideFor(item,f) {
@@ -646,7 +646,7 @@ function groupSeeds(choices) {
 
 const data = {
   ripeningRule, best: false, richNext: false, richStock: 0, skills: [], machines: [], tickets: [], atlas: [], menuRows: [], breeds: [],
-  guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, menuOpen: false, targetTable:{}, decorOpen: false,
+  guide:{}, focus:'', nameId: '', petName: '', cuddle: '', barnCost: 0, freePens: 0, autoOpen:false, menuOpen: false, targetTable:{}, decorOpen: false,
   feedBest:false, slow: false, farmTabs: tabs, stores: [], farmPanel: 'land', store: 'all', animals: [], landReady: false, ranchReady: false, farmTip: '', seed: 'berryfruit', activeSeed: { id: 'berryfruit' }, seedChoices: [], seedGroups: [],
   cafe: cafeView({ bag: {} }), learned: 0, recipeCount: cookbook.length,
   plots: [], farmRows: [], farmToast: '', expansion: 0, fertilizer: 0, farmNote: '', picnic: false, flowers: false,
@@ -662,6 +662,8 @@ function view(f, panel, shop, previous, slow, best, seed, feedBest, focus) {
   const ready = herd.some(a => a.stage === 'ready')
   const tip = tabs.find(t => t.id === panel).tip || ''
   const seedChoices = crops.map(c => seedInfo(f,c,slow))
+  const cafe = cafeView(f,best,now)
+  cafe.shift.countdown = clock(Math.max(0,Math.ceil((cafe.shift.next-now)/1000)))
   return {
     skills: panel === 'journal' ? P.skillRows(f) : [],
     atlas: panel === 'journal' ? [...crops, ...ranchProducts.map(byId), ...crafted]
@@ -676,7 +678,7 @@ function view(f, panel, shop, previous, slow, best, seed, feedBest, focus) {
     tickets: panel === 'order' ? ticketRows(f,now) : [],
     menuRows: panel === 'cafe' ? menuRows(f,now) : [],
     barnCost:barnPrices[f.barn || 0] || 0, freePens:slots(f), richStock:f.bag.enrich || 0,
-    cafe: cafeView(f,best,now), learned: learned(f),
+    cafe, learned: learned(f),
     farmTip: panel === 'ranch' && ready ? '有新鲜的收获啦，点金色按钮收进背包。' : tip,
     stores: filters[panel] || [],
     animals: herd, landReady: landReady(f,now), ranchReady: ready,
@@ -809,7 +811,7 @@ function apply(w, action, now) {
     w.balance -= price
     f.barn = (f.barn || 0) + 1
     action.note = '新栏位已开放，挑一位新伙伴吧！'
-  } else if (['openCafe','closeCafe','serve','swapDish','weave','decorate','feature','recommend','pricing','facility'].includes(op)) {
+  } else if (['openCafe','closeCafe','serve','swapDish','weave','decorate','feature','recommend','pricing','facility','startAuto','stopAuto','reserve'].includes(op)) {
     const error = runCafe(f, w, action, now)
     if (error) return error
   } else if (['sowAll', 'waterAll', 'harvestAll'].includes(op)) {
@@ -939,6 +941,7 @@ function apply(w, action, now) {
   } else return '请重新选择。'
   if (!Number.isSafeInteger(w.balance)) throw Error('Invalid balance')
   if (['sell', 'deliver', 'expand', 'serve'].includes(op) || (op === 'buy' && item.price > 0)) f.traded = true
+  if (f.cafe?.auto?.due.length) matchStock(f,f.cafe,now)
   if (!positive(++f.rev)) throw Error('Invalid farm revision')
   return ''
 }
@@ -1009,7 +1012,7 @@ const methods = {
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
   openFarm() {
-    this.setData({ mode: 'farm', feedBest:false, best:false, richNext:false, menuOpen:false, targetTable:{}, decorOpen:false, nameId:'', guide:{}, focus:'', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
+    this.setData({ mode: 'farm', feedBest:false, best:false, richNext:false, autoOpen:false,menuOpen:false, targetTable:{}, decorOpen:false, nameId:'', guide:{}, focus:'', slow: false, farmPanel: 'land', store: 'all', farmNote: '选好种子，点空地播种吧。', seed: 'berryfruit' })
     this.resumeFarm()
   },
   resumeFarm() {
@@ -1053,6 +1056,14 @@ const methods = {
     const { cafe, farmPanel } = this.data
     if (farmPanel === 'cafe' || farmPanel === 'cook') {
       let changed = false, arrived = false
+      if (farmPanel === 'cafe' && cafe.shift.running) {
+        const left = clock(Math.max(0,Math.ceil((cafe.shift.next-now)/1000)))
+        if (left !== cafe.shift.countdown) {
+          cafe.shift.countdown = left
+          cafe.shift.duration = shiftDuration(this.farmSave.cafe.auto,now)
+          changed = true
+        }
+      }
       for (const table of cafe.tables) if (table.eating) {
         const left = Math.ceil((table.until-now)/1000)
         if (left <= 0) arrived = true
@@ -1114,7 +1125,7 @@ const methods = {
     const choices = filters[target] || []
     if (store && !choices.some(t => t.id === store)) return
     if (this.data.farmPanel === 'outing' && target !== 'outing') this.clearOuting()
-    const patch = { farmPanel: target, guide:{}, focus, nameId:'', menuOpen:false, targetTable:{}, decorOpen:focus === 'decor', store: store || (choices.length ? choices[0].id : 'all'),
+    const patch = { farmPanel: target, guide:{}, focus, nameId:'', autoOpen:false,menuOpen:false, targetTable:{}, decorOpen:focus === 'decor', store: store || (choices.length ? choices[0].id : 'all'),
       farmNote: '', farmToast: '', farmRows: [], deal: data.deal, tasting: '' }
     if (target === 'land' && crops.some(c => c.id === seed)) {
       patch.seed = seed
@@ -1140,17 +1151,18 @@ const methods = {
       this.setData({ guide:item && this.farmSave.bag[id] ? guideFor(item,this.farmSave) : {} })
     }
     if (option === 'rich') this.setData({ richNext:!this.data.richNext, farmNote:this.data.richNext ? '接下来播种不使用品质肥。' : '接下来播种每块地使用 1 袋品质肥，用完自动关闭。' })
-    if (option === 'lobby') this.setData({menuOpen:false,decorOpen:false,targetTable:{}})
+    if (option === 'auto') this.setData({autoOpen:!this.data.autoOpen,menuOpen:false,decorOpen:false,targetTable:{}})
+    if (option === 'lobby') this.setData({autoOpen:false,menuOpen:false,decorOpen:false,targetTable:{}})
     if (option === 'pickDish') {
       const table = this.data.cafe.tables.find(t=>t.ticket === Number(id))
       if (table && !table.eating) {
         const choices = recommendations(this.farmSave,Date.now(),this.data.best,table.ticket)
-        this.setData({menuOpen:true,decorOpen:false,targetTable:{...table,choices}})
+        this.setData({autoOpen:false,menuOpen:true,decorOpen:false,targetTable:{...table,choices}})
         wx.nextTick(()=>wx.pageScrollTo({selector:'.cafe-switch'}))
       }
     }
-    if (option === 'menu') this.setData({ menuOpen:!this.data.menuOpen, targetTable:{}, decorOpen:false })
-    if (option === 'upgrades') this.setData({ decorOpen:!this.data.decorOpen, menuOpen:false,targetTable:{} })
+    if (option === 'menu') this.setData({ autoOpen:false,menuOpen:!this.data.menuOpen, targetTable:{}, decorOpen:false })
+    if (option === 'upgrades') this.setData({ decorOpen:!this.data.decorOpen, autoOpen:false,menuOpen:false,targetTable:{} })
     if (option === 'feedBest') {
       this.setData({feedBest:!this.data.feedBest})
       this.setData(this.farmView(this.farmSave))
@@ -1208,6 +1220,23 @@ const methods = {
     const op = quickSeed ? 'buy' : command
     if (quickSeed && (this.data.farmPanel !== 'land' || !this.data.seedChoices.some(c => c.seedId === id && c.canBuy))) return
     const animal = animals.find(a => a.id === id)
+    if (op === 'reserve' || op === 'startAuto') {
+      const {shift} = this.data.cafe
+      if (this.data.farmPanel !== 'cafe' || shift.running) return
+      const rev = this.farmSave.rev
+      if (op === 'reserve') {
+        const row = shift.stock.find(r=>r.id === id)
+        if (!row) return
+        return this.setData({deal:{op,id,rev,qty:row.keep,stock:row.count,max:9999,unit:0,
+          icon:id,label:'保留 · ' + row.name,button:'保留'}})
+      }
+      if (!shift.canSell) return this.showFarmToast('可售库存为 0，请先备菜或调整保留数量。')
+      const content = (shift.selected ? '仅卖招牌菜' : '菜单留空，所有已解锁料理都可出售') + '，含加点。' +
+        (this.data.best ? '高' : '低') + '品质优先，各品质都可能卖出。当前可售 ' + shift.canSell +
+        ' 份，离线最多结算 8 小时。' + (shift.report ? '开始后将替换上次小结。' : '')
+      return wx.showModal({title:'交给小狮子营业？',content,
+        success:r=>{ if (r.confirm) this.commitFarm({op,rev}) }})
+    }
     if (op === 'expandQueue' || op === 'cancelJob') {
       const machine = this.data.machines.find(m => m.id === id)
       if (this.data.farmPanel !== 'work' || !machine?.owned) return
@@ -1324,7 +1353,7 @@ const methods = {
   },
   setAmount(qty, text) {
     const d = this.data.deal
-    const valid = positive(qty) && qty <= d.max
+    const valid = (positive(qty) || (d.op === 'reserve' && qty === 0)) && qty <= d.max
     const preview = d.op === 'cook' && valid ? batchPreview(this.farmSave,byId(d.id),qty,this.data.best) : {}
     this.setData({ deal: { ...d, ...preview, qty: valid ? qty : text, invalid: !valid, total: valid ? d.unit * qty : '—',
       ...(valid && d.op === 'sell' ? P.quote(this.farmSave,byId(d.id),qty,d.only) : {}) } })
@@ -1334,7 +1363,7 @@ const methods = {
     if (!d.op) return
     const delta = Number(event.currentTarget.dataset.delta)
     if (!Number.isSafeInteger(delta)) return
-    const qty = Math.max(1, Math.min(d.max, (d.invalid ? 0 : d.qty) + delta))
+    const qty = Math.max(d.op === 'reserve' ? 0 : 1, Math.min(d.max, (d.invalid ? 0 : d.qty) + delta))
     this.setAmount(qty)
   },
   toggleSkipSoon() {
@@ -1345,7 +1374,7 @@ const methods = {
   cancelDeal() { this.setData({ deal: data.deal }) },
   confirmDeal() {
     const d = this.data.deal
-    if ((d.isSeed && this.data.balance < d.total) || !d.op || d.invalid || !positive(d.qty) || d.qty > d.max) return
+    if ((d.isSeed && this.data.balance < d.total) || !d.op || d.invalid || (!positive(d.qty) && !(d.op === 'reserve' && d.qty === 0)) || d.qty > d.max) return
     this.cancelDeal()
     if (d.op === 'shop') return this.purchase(d)
     if (d.op === 'sell' && d.highest >= 2) {
@@ -1390,7 +1419,7 @@ const methods = {
     if (saved) {
       if (op === 'openCafe' || op === 'recommend' || op === 'closeCafe') {
         const target = this.data.targetTable.num
-        this.setData({menuOpen:false,decorOpen:false,targetTable:{}})
+        this.setData({autoOpen:false,menuOpen:false,decorOpen:false,targetTable:{}})
         if (op === 'recommend' && target) wx.nextTick(()=>wx.pageScrollTo({selector:'.seat-'+target}))
       }
       if (op === 'openCafe') note = '小狮子系好围裙，开门迎客啦！'
@@ -1470,4 +1499,4 @@ function buyGrocery(w, id, qty) {
   if (!w.farm) w.farm = initial()
   return apply(w, { op: 'buy', id, qty }, Date.now())
 }
-module.exports = { data, methods, readFarm, groceries, buyGrocery }
+module.exports = { data, methods, readFarm, groceries, buyGrocery, settleAuto }

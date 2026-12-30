@@ -1253,3 +1253,27 @@ button::after { border: 0; }
 .flavor-orangeJam { filter:hue-rotate(30deg) brightness(1.16); }
 .flavor-appleJam { filter:hue-rotate(75deg) brightness(1.15); }
 .flavor-alpineCheese { filter:brightness(1.18) saturate(.45); }
+
+/* Lion's service shift */
+.cafe-switch .auto-tab { color:#99541e; }
+.host-card, .host-report, .host-menu { padding:22rpx 25rpx; margin-bottom:22rpx; border-radius:32rpx; background:#fffcf3; border:2rpx solid #ebcd9c; font-size:25rpx; line-height:38rpx; }
+.host-card { background:linear-gradient(145deg,#fff5ce,#ffe0ac); border-color:#eebb7e; box-shadow:0 6rpx #f4dab3; }
+.host-heading, .host-total, .sold-dishes, .sold-dishes view { display:flex; align-items:center; }
+.host-lion { position:relative; width:108rpx; height:126rpx; margin:-20rpx 22rpx 0 0; }
+.host-name { font-size:34rpx; line-height:54rpx; font-weight:700; }
+.host-info { margin:10rpx 0 16rpx; font-size:24rpx; color:#76492f; }
+.host-go, .host-status, .host-grade { width:100%; border-radius:26rpx; line-height:78rpx; font-size:27rpx; font-weight:bold; }
+.host-go { color:#fffdf3; background:#33715c; box-shadow:0 5rpx #255341; margin-bottom:6rpx; }
+.host-go.stop { background:#fff7e8; box-shadow:0 4rpx #e0ae6b; color:#7d4221; }
+.host-time { font-weight:bold; margin:18rpx 0; color:#336244; text-align:center; }
+.host-report { background:#eff8e8; border-color:#c4dbba; color:#41624c; }
+.host-total { justify-content:space-between; border-top:2rpx dashed #b8d0ac; margin:14rpx 0 7rpx; padding-top:12rpx; font-weight:bold; }
+.host-total view:last-child { font-size:32rpx; color:#266244; }
+.sold-dishes { margin:14rpx 0; flex-wrap:wrap; gap:10rpx; }
+.sold-dishes view { padding:5rpx 13rpx; background:#fffef5; border-radius:18rpx; font-size:23rpx; }
+.sold-dishes img { width:46rpx; height:46rpx; margin-right:6rpx; }
+.host-paid { text-align:center; font-size:22rpx; }
+.host-menu .farm-between button { color:#9b4a1e; font-size:25rpx; line-height:58rpx; font-weight:bold; }
+.host-grade, .host-status { background:#dff2e3; color:#326048; font-size:25rpx; line-height:68rpx; }
+.host-status { margin-bottom:16rpx; }
+.cafe-actions .eating-label { font-size:25rpx; font-weight:bold; line-height:74rpx; border-radius:24rpx; }

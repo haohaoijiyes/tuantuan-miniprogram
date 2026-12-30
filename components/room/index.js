@@ -100,6 +100,7 @@ Component({
     },
     ready() { this.measure() },
     detached() {
+      clearTimeout(this.autoTimer)
       clearTimeout(this.dayTimer)
       clearInterval(this.plotTimer)
       clearTimeout(this.tasteTimer)
@@ -124,6 +125,7 @@ Component({
     },
     resize() { this.cancelFood(); this.endMove(); this.rest(); this.measure() },
     hide() {
+      clearTimeout(this.autoTimer)
       clearTimeout(this.dayTimer)
       if (this.data.mode === 'kitten') this.pauseCat()
       if (this.data.mode === 'farm') this.stopFarm()
