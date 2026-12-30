@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fff1dc">
 <link rel="icon" href="data:,">
-<title>团团和小狮子 V2.33.4</title>
+<title>团团和小狮子 V2.33.5</title>
 <style>html {
   font-size: min(13.333333vw, 60px);
   background: #f6e6d6;
@@ -1711,7 +1711,7 @@ button::after { border: 0; }
             <div wx:if="{{720}}">慢养或喂优良及以上作物可出传说</div>
             <div wx:else>每份独立决定品质，含专属产物</div>
           </div>
-          <div wx:if="{{721}}" class="growth">{{722}}</div>
+          <div wx:if="{{721}}" class="growth">成长 {{722}}/3 · 长大后多收 1 份</div>
           <wx-block wx:if="{{723}}">
             <div class="pen-info">喂食后 {{724}}收{{725}}</div>
             <button class="pen-btn" data-op="adopt" data-id="{{726}}" bindtap="farmAction">{{727}}</button>
@@ -9233,8 +9233,8 @@ Component({
 ({}, item) => (item.label),
 ({}, item) => (item.percent),
 ({}, item) => (item.noLegend),
-({}, item) => (item.stage !== 'empty'),
-({}, item) => (item.rounds === 3 ? '已长大 · 每次多收 1 份' : '成长 ' + item.rounds + '/3 · 收获 3 次长大'),
+({}, item) => (item.stage !== 'empty' && item.rounds < 3),
+({}, item) => (item.rounds),
 ({}, item) => (item.stage === 'empty'),
 ({}, item) => (item.wait),
 ({}, item) => (item.product),

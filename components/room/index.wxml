@@ -772,7 +772,7 @@
             <view wx:if="{{item.noLegend}}">慢养或喂优良及以上作物可出传说</view>
             <view wx:else>每份独立决定品质，含专属产物</view>
           </view>
-          <view wx:if="{{item.stage !== 'empty'}}" class="growth">{{item.rounds === 3 ? '已长大 · 每次多收 1 份' : '成长 ' + item.rounds + '/3 · 收获 3 次长大'}}</view>
+          <view wx:if="{{item.stage !== 'empty' && item.rounds < 3}}" class="growth">成长 {{item.rounds}}/3 · 长大后多收 1 份</view>
           <block wx:if="{{item.stage === 'empty'}}">
             <view class="pen-info">喂食后 {{item.wait}}收{{item.product}}</view>
             <button class="pen-btn" data-op="adopt" data-id="{{item.id}}" bindtap="farmAction">{{item.price ? (freePens ? '领养 ' : '需扩栏 · ') + item.price + ' 币' : '免费领养'}}</button>
