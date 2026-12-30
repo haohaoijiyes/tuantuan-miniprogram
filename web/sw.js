@@ -9,7 +9,10 @@ let repair
 async function populate() {
   // Do not make a partial deployment active, or cache redirects / GitHub error pages.
   const responses = await Promise.all(Array.from(files, async ([url, integrity]) => {
-    const response = await fetch(url + '?build=' + REVISION, {
+    // Pages may redirect index.html to the directory. Request the directory
+    // directly while keeping the same cache key for both home URLs.
+    const source = url === pageURL ? scope : url
+    const response = await fetch(source + '?build=' + REVISION, {
       credentials: 'omit', cache: 'no-store', redirect: 'error', integrity,
     })
     if (!response.ok) throw Error('Resource unavailable')

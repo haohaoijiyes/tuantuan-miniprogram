@@ -1,4 +1,4 @@
-# 不做米糊糊 · 团团和小狮子 V2.33.1
+# 不做米糊糊 · 团团和小狮子 V2.33.2
 
 团团是戴蝴蝶结的小白兔，小狮子负责陪她玩，两位伙伴还可以领养蓝眼睛的小白猫小乖。首页保留六种心情、每种五句陪伴文案、24 秒呼吸引导和本机心情记录。
 
@@ -345,3 +345,7 @@
 首次切换时，在仓库的 Settings → Environments → github-pages 中允许 `web` 分支部署，再在 Settings → Pages 选择 GitHub Actions。保留原站，直到首次部署成功。只需配置一次。随后在 [Actions](https://github.com/haohaoijiyes/tuantuan-miniprogram/actions/workflows/pages.yml) 核对对应提交的 build 和 deploy 结果。
 
 要在本地检查发布包，在没有 `_site/` 的目录执行 `node web/build-pages.cjs`。脚本不会覆盖已有目录，也不会修改 Git 分支或远程站点。需要回退时在 `web` 撤销有问题的提交，重新构建验证后推送。
+
+### Cloudflare Pages 备用站配置
+
+选择 Pages 的「Import an existing Git repository」，关联同一个 GitHub 仓库。生产分支选 `web`，框架选 None，根目录留空，构建命令填 `node web/build-pages.cjs`，输出目录填 `_site`。只发布该目录，预览分支可选 None。部署后在正式网址确认「离线已就绪」，断网重开验证。不同域名的存档互相独立，换站前先导出，导入会替换目标站已有进度。
