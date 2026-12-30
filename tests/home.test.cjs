@@ -3457,6 +3457,8 @@ test('alpine cake uses plain goat cheese and retired dairy jobs can finish or re
   t.mock.timers.tick(180000)
   act('finish','dairy')
   room.goFarm(event({panel:'cook'}))
+  const quote = room.data.farmRows.find(r=>r.id==='alpineCake').preview
+  assert.deepEqual([quote.cost,quote.value,quote.profit],[50,84,34])
   act('cook','alpineCake')
   const {bag} = wallet().farm
   assert.equal(bag.alpineCake,1)

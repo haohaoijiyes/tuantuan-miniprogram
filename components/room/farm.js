@@ -82,7 +82,7 @@ const recipes = [
   { id:'goldRice', label:'黄金蛋包饭', category:'meal', type:'food', need:{goldEgg:1,tomato:1,corn:1}, sell:85, unlock:3 },
   { id:'jadeCustard', label:'翡翠蛋羹', category:'meal', type:'food', need:{jadeEgg:1,milk:1}, sell:83, unlock:3 },
   { id:'whiteSoup', label:'白松露浓汤', category:'meal', type:'food', need:{whiteOil:1,potato:1,milk:1}, sell:166, skill:5 },
-  { id:'alpineCake', label:'高山芝士蛋糕', category:'sweet', type:'food', need:{goatCheese:1,flour:1,egg:1}, sell:148, skill:5 },
+  { id:'alpineCake', label:'高山芝士蛋糕', category:'sweet', type:'food', need:{goatCheese:1,flour:1,egg:1}, sell:84, skill:5 },
   { id:'jamBread', label:'蓝莓果酱面包', category:'meal', type:'food', need:{blueberryJam:1,flour:1,egg:1}, sell:82, unlock:2 },
   { id:'peachJelly', label:'蜜桃奶冻', category:'sweet', type:'food', need:{peachJam:1,milk:1}, sell:65, unlock:2 },
   { id:'pinePie', label:'菠萝派', category:'sweet', type:'food', need:{pineappleJam:1,flour:1,egg:1}, sell:84, unlock:2 },
